@@ -3,6 +3,7 @@ import ReactDOM from "react-dom/client";
 import { App } from "./App";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import "./index.css";
+import "./styles/v12-tokens.css";
 
 const rootElement = document.getElementById("root");
 if (!rootElement) throw new Error("Root element tidak ditemukan.");

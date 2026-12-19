@@ -4,12 +4,12 @@ import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { AppShell } from "./components/layout/AppShell";
 import { ErrorBoundary } from "./components/ErrorBoundary";
+import { V12Shell } from "./components/v12/V12Shell";
 import { GlobalClickFeedbackLayer } from "./components/interaction/GlobalClickFeedbackLayer";
 import { NekoChatMount } from "./components/NekoChatMount";
 import { SplashScreen } from "./components/splash/SplashScreen";
 import { AuditPage } from "./pages/AuditPage";
 import { AuthPortalPage, RoleLoginPage } from "./pages/AuthPage";
-import { DashboardPage } from "./pages/DashboardPage";
 import { LandingPage } from "./pages/LandingPage";
 import { LisaPage } from "./pages/LisaPage";
 import { MlStudioPage } from "./pages/MlStudioPage";
@@ -49,6 +49,11 @@ function RoleRoute({ allow, children }: { allow: Role[]; children: ReactNode }) 
   return <>{children}</>;
 }
 
+/** Penanda rute anak V12 — V12Shell merender 4 halaman sendiri via portal transition. */
+function V12RouteMarker() {
+  return null;
+}
+
 function AppRoutes() {
   const hydrate = useAuthStore((state) => state.hydrate);
   useEffect(() => { void hydrate(); void initNativeBridge().catch(() => undefined); }, [hydrate]);
@@ -57,8 +62,13 @@ function AppRoutes() {
     <Route path="/auth" element={<ErrorBoundary resetKey="auth-portal"><AuthPortalPage /></ErrorBoundary>} />
     <Route path="/auth/:role" element={<ErrorBoundary resetKey="auth-role"><RoleLoginPage /></ErrorBoundary>} />
     <Route path="/showcase" element={<ErrorBoundary resetKey="showcase"><ShowcasePage /></ErrorBoundary>} />
+    <Route path="/app" element={<ProtectedRoute><ErrorBoundary resetKey="v12-shell"><V12Shell /></ErrorBoundary></ProtectedRoute>}>
+      <Route index element={<V12RouteMarker />} />
+      <Route path="analytics" element={<V12RouteMarker />} />
+      <Route path="wallet" element={<V12RouteMarker />} />
+      <Route path="live" element={<V12RouteMarker />} />
+    </Route>
     <Route path="/app" element={<ProtectedRoute><AppShell /></ProtectedRoute>}>
-      <Route index element={<ErrorBoundary resetKey="dashboard"><DashboardPage /></ErrorBoundary>} />
       <Route path="transactions" element={<RoleRoute allow={ALL_ROLES}><ErrorBoundary resetKey="transactions"><TransactionsPage /></ErrorBoundary></RoleRoute>} />
       <Route path="lisa" element={<RoleRoute allow={ALL_ROLES}><ErrorBoundary resetKey="lisa"><LisaPage /></ErrorBoundary></RoleRoute>} />
       <Route path="ml" element={<RoleRoute allow={ALL_ROLES}><ErrorBoundary resetKey="ml"><MlStudioPage /></ErrorBoundary></RoleRoute>} />
