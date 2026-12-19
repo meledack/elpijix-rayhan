@@ -5,7 +5,7 @@ import { useV12Dashboard } from "../../hooks/useV12Dashboard";
 import { useV12Transition, type V12Layer, V12_PAGE_TITLES, type V12PageId } from "../../hooks/useV12Transition";
 import { buildV12Live } from "../../lib/v12Data";
 import { cn } from "../../lib/format";
-import { AnalyticsPage } from "../../pages/v12/AnalyticsPage";
+import { AnalyticsPage } from "../../v12/pages/AnalyticsPage";
 import { LivePage } from "../../pages/v12/LivePage";
 import { OverviewPage } from "../../v12/pages/OverviewPage";
 import type { V12PageProps } from "../../pages/v12/pageProps";

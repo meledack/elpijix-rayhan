@@ -225,8 +225,8 @@ interface SmoothNumberOptions {
 
 export function useSmoothNumber(value: number, options: SmoothNumberOptions = {}): number {
   const { duration = 1.5, delay = 0.1, replayKey, onUpdate } = options;
-  const [current, setCurrent] = useState(0);
-  const currentRef = useRef(0);
+  const [current, setCurrent] = useState(() => (prefersReducedMotion() ? value : 0));
+  const currentRef = useRef(prefersReducedMotion() ? value : 0);
   const settledRef = useRef(false);
   const lastReplayRef = useRef<string | number | undefined>(replayKey);
   const onUpdateRef = useRef(onUpdate);

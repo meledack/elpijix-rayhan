@@ -8,6 +8,8 @@ gsap.registerPlugin(CustomEase);
 export const V12_EASE_FALL = CustomEase.create("v12Fall", "M0,0 C0.22,1 0.36,1 1,1");
 /** cubic-bezier(0.34, 1.56, 0.64, 1) — pop endpoint & scaleY bar. */
 export const V12_EASE_SPRING = CustomEase.create("v12Spring", "M0,0 C0.34,1.56 0.64,1 1,1");
+/** cubic-bezier(0.34, 1.45, 0.64, 1) — stagger bar Analytics (bounce lembut). */
+export const V12_EASE_BAR = CustomEase.create("v12Bar", "M0,0 C0.34,1.45 0.64,1 1,1");
 
 /** Jeda chart/odometer setelah portal mulai (detik). */
 export const V12_REVEAL_DELAY = 0.32;

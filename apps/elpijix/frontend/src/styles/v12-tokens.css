@@ -1999,6 +1999,234 @@
 }
 
 /* ==========================================================================
+   NOVA V12 — ANALYTICS (PHASE 3)
+   ========================================================================== */
+
+:root {
+  /* Fallback berbasis token soft untuk WebView lama (ditimpa color-mix di bawah). */
+  --v12-an-bar-top: var(--v12-accent-secondary);
+  --v12-an-heat-l1: var(--v12-accent-secondary-soft);
+  --v12-an-heat-l2: var(--v12-accent-secondary);
+  --v12-an-heat-l3: var(--v12-accent-primary);
+  --v12-grad-primary-secondary: linear-gradient(90deg, var(--v12-accent-primary), var(--v12-accent-secondary));
+  --v12-grad-secondary-primary: linear-gradient(90deg, var(--v12-accent-secondary), var(--v12-accent-primary));
+  --v12-grad-tertiary-secondary: linear-gradient(90deg, var(--v12-accent-tertiary), var(--v12-accent-secondary));
+  --v12-grad-warning-tertiary: linear-gradient(90deg, var(--v12-accent-warning), var(--v12-accent-tertiary));
+  --v12-grad-secondary-muted: linear-gradient(90deg, var(--v12-accent-secondary), var(--v12-text-muted));
+}
+
+@supports (background: color-mix(in srgb, red 50%, transparent)) {
+  :root {
+    --v12-an-bar-top: color-mix(in srgb, var(--v12-accent-secondary) 80%, transparent);
+    --v12-an-heat-l1: color-mix(in srgb, var(--v12-accent-secondary) 22%, transparent);
+    --v12-an-heat-l2: color-mix(in srgb, var(--v12-accent-secondary) 52%, transparent);
+    --v12-an-heat-l3: color-mix(in srgb, var(--v12-accent-primary) 72%, var(--v12-accent-secondary) 28%);
+    --v12-grad-secondary-muted: linear-gradient(
+      90deg,
+      var(--v12-accent-secondary),
+      color-mix(in srgb, var(--v12-accent-secondary) 45%, var(--v12-text-muted))
+    );
+  }
+}
+
+/* --- Perbandingan Tahunan: bar bounce, ghost, tip dot & pill --- */
+.v12-an-bar-col:focus-visible {
+  outline: 2px solid var(--v12-accent-secondary);
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+
+.v12-an-bar {
+  transform-origin: bottom center;
+  will-change: transform;
+  box-shadow: inset 0 1px 0 var(--v12-sheen);
+}
+
+.v12-an-bar-idle {
+  background: linear-gradient(180deg, var(--v12-an-bar-top) 0%, var(--v12-accent-secondary-soft) 100%);
+}
+
+.v12-an-bar-active {
+  background: linear-gradient(180deg, var(--v12-accent-primary) 0%, var(--v12-accent-secondary) 100%);
+  box-shadow: 0 0 22px var(--v12-accent-primary-glow), inset 0 1px 0 var(--v12-sheen);
+}
+
+.v12-an-ghost {
+  transform-origin: bottom center;
+  will-change: transform;
+}
+
+.v12-an-tip-dot,
+.v12-an-pill {
+  will-change: transform, opacity;
+}
+
+/* --- Aktivitas · 12 Minggu: heatmap 7 × 12 ripple diagonal --- */
+.v12-an-heat-grid,
+.v12-an-heat-days {
+  grid-template-rows: repeat(7, minmax(0, 1fr));
+}
+
+.v12-an-heat-cell {
+  position: relative;
+  border: 1px solid transparent;
+  transform-origin: center;
+  animation: v12AnHeatWave 320ms cubic-bezier(0.34, 1.56, 0.64, 1) backwards;
+  animation-delay: calc(280ms + var(--cell-delay, 0ms));
+  will-change: transform, opacity;
+}
+
+.v12-an-heat-cell[data-level="0"],
+.v12-an-heat-swatch[data-level="0"] {
+  background: var(--v12-surface-track);
+  border: 1px solid var(--v12-border-subtle);
+}
+
+.v12-an-heat-cell[data-level="1"],
+.v12-an-heat-swatch[data-level="1"] {
+  background: var(--v12-an-heat-l1);
+}
+
+.v12-an-heat-cell[data-level="2"],
+.v12-an-heat-swatch[data-level="2"] {
+  background: var(--v12-an-heat-l2);
+}
+
+.v12-an-heat-cell[data-level="3"],
+.v12-an-heat-swatch[data-level="3"] {
+  background: var(--v12-an-heat-l3);
+}
+
+.v12-an-heat-cell[data-level="4"],
+.v12-an-heat-swatch[data-level="4"] {
+  background: var(--v12-accent-primary);
+}
+
+.v12-an-heat-cell[data-level="4"] {
+  box-shadow: 0 0 10px var(--v12-accent-primary-glow);
+}
+
+.v12-an-heat-cell:focus-visible,
+.v12-an-heat-cell[data-active="true"] {
+  transform: scale(1.18);
+  z-index: 10;
+  box-shadow: 0 0 0 2px var(--v12-border-strong), 0 0 12px var(--v12-accent-primary-glow);
+}
+
+/* Hover hanya di perangkat ber-hover: tap sentuh tidak boleh menyisakan skala lengket setelah unpin. */
+@media (hover: hover) {
+  .v12-an-heat-cell:hover {
+    transform: scale(1.18);
+    z-index: 10;
+    box-shadow: 0 0 0 2px var(--v12-border-strong), 0 0 12px var(--v12-accent-primary-glow);
+  }
+}
+
+.v12-an-heat-cell[data-spike]::after {
+  content: "";
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  width: 7px;
+  height: 7px;
+  border-radius: 9999px;
+  background: var(--v12-surface-card-strong);
+  pointer-events: none;
+}
+
+.v12-an-heat-cell[data-spike="tertiary"]::after {
+  border: 1.5px solid var(--v12-accent-tertiary);
+  box-shadow: 0 0 6px var(--v12-accent-tertiary-glow);
+}
+
+.v12-an-heat-cell[data-spike="warning"]::after {
+  border: 1.5px solid var(--v12-accent-warning);
+  box-shadow: 0 0 6px var(--v12-accent-warning-soft);
+}
+
+@keyframes v12AnHeatWave {
+  0% {
+    opacity: 0;
+    transform: scale(0.55);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+/* --- Breakdown Transaksi & Wilayah: progress fill + hover baris --- */
+.v12-an-progress-fill {
+  transform-origin: left center;
+  animation: v12AnFillGrow 0.9s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: var(--fill-delay, 430ms);
+  transition: box-shadow 0.25s ease, filter 0.25s ease;
+  will-change: transform;
+}
+
+@keyframes v12AnFillGrow {
+  0% {
+    transform: scaleX(0);
+  }
+  100% {
+    transform: scaleX(1);
+  }
+}
+
+.v12-an-grad-primary-secondary {
+  background: var(--v12-grad-primary-secondary);
+}
+
+.v12-an-grad-secondary-primary {
+  background: var(--v12-grad-secondary-primary);
+}
+
+.v12-an-grad-tertiary-secondary {
+  background: var(--v12-grad-tertiary-secondary);
+}
+
+.v12-an-grad-warning-tertiary {
+  background: var(--v12-grad-warning-tertiary);
+}
+
+.v12-an-grad-secondary-muted {
+  background: var(--v12-grad-secondary-muted);
+}
+
+.v12-an-row-label {
+  transition: color 0.2s ease;
+}
+
+.v12-an-row:hover .v12-an-row-label {
+  color: var(--v12-text-primary);
+}
+
+.v12-an-row-sub {
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+.v12-an-row:hover .v12-an-row-sub,
+.v12-an-row:focus-within .v12-an-row-sub {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .v12-an-row-sub {
+    opacity: 0.85;
+  }
+}
+
+.v12-an-row:hover .v12-an-progress-fill {
+  box-shadow: 0 0 12px var(--v12-accent-primary-glow), 0 0 18px var(--v12-accent-secondary-glow);
+  filter: brightness(1.06) saturate(1.08);
+}
+
+.v12-an-counter .v12-odo-affix {
+  color: inherit;
+}
+
+/* ==========================================================================
    REDUCED MOTION
    ========================================================================== */
 
@@ -2011,7 +2239,9 @@
   .v12-live-dot::after,
   .v12-bar-dot::after,
   .v12-radar-pulse,
-  .v12-chart-dot-pulse {
+  .v12-chart-dot-pulse,
+  .v12-an-heat-cell,
+  .v12-an-progress-fill {
     animation: none !important;
   }
 
@@ -2029,11 +2259,17 @@
   .v12-rail-btn,
   .v12-dock-btn,
   .v12-icon-btn,
-  .v12-avatar {
+  .v12-avatar,
+  .v12-an-heat-cell,
+  .v12-an-row-label,
+  .v12-an-row-sub,
+  .v12-an-progress-fill {
     transition-duration: 0.001ms !important;
   }
 
-  .v12-donut-pill {
+  .v12-donut-pill,
+  .v12-an-tip-dot,
+  .v12-an-pill {
     transition: none !important;
   }
 }

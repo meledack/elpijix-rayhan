@@ -1002,3 +1002,411 @@ export function formatRupiahJuta(value: number): string {
   const formatted = millions.toLocaleString("id-ID", { maximumFractionDigits: 1 });
   return `Rp ${formatted} Jt`;
 }
+
+/* ==========================================================================
+   NOVA V12 — ANALYTICS (PHASE 3)
+   Dataset seed bertipe untuk 4 kartu (Perbandingan Tahunan, Aktivitas 12
+   Minggu, Saluran Transaksi, Wilayah Distribusi) + adapter opsional yang
+   membaca payload live `nova_analytics` pada `GET /api/dashboard/overview`.
+   ========================================================================== */
+
+export type NovaBreakdownGradient =
+  | "primary-secondary"
+  | "secondary-primary"
+  | "tertiary-secondary"
+  | "warning-tertiary"
+  | "secondary-muted";
+
+export interface NovaAnalyticsMonth {
+  label: string;
+  fullLabel: string;
+  value: number;
+  valueJuta: number;
+  /** Tinggi relatif batang 0–100 terhadap bulan tertinggi (Des = 100). */
+  percent: number;
+  previousValue: number;
+  /** Tinggi ghost tahun lalu relatif kanvas 0–100 (~65–75% batang aktif). */
+  previousPercent: number;
+  deltaYoY: number;
+  cylinders: number;
+}
+
+export interface NovaHeatCell {
+  index: number;
+  week: number;
+  row: number;
+  level: 0 | 1 | 2 | 3 | 4;
+  value: number;
+  transactions: number;
+  isoDate: string;
+  dateLabel: string;
+  /** Penanda sudut opsional untuk sel spike (puncak / lonjakan). */
+  spike?: "tertiary" | "warning";
+}
+
+export interface NovaBreakdownRow {
+  label: string;
+  percent: number;
+  count: number;
+  gradient: NovaBreakdownGradient;
+}
+
+export interface NovaAnalyticsHeatmap {
+  cells: NovaHeatCell[];
+  peak: { dayLabel: string; value: number };
+}
+
+export interface NovaAnalyticsData {
+  annual: {
+    total: number;
+    delta: number;
+    months: NovaAnalyticsMonth[];
+  };
+  heatmap: NovaAnalyticsHeatmap;
+  sources: NovaBreakdownRow[];
+  regions: NovaBreakdownRow[];
+  live: boolean;
+}
+
+/**
+ * Field live opsional pada `/api/dashboard/overview` (mis. `{ ...dashboard, nova_analytics: { ... } }`).
+ * Semua field divalidasi; field yang tidak ada / tidak valid memakai seed NOVA di bawah.
+ */
+export interface NovaAnalyticsLivePayload {
+  annual?: {
+    total?: number;
+    delta?: number;
+    months?: Array<{ label?: string; fullLabel?: string; value?: number; previous?: number; cylinders?: number }>;
+  };
+  heatmap?: {
+    cells?: Array<{
+      week?: number;
+      row?: number;
+      level?: number;
+      value?: number;
+      transactions?: number;
+      date?: string;
+      label?: string;
+    }>;
+  };
+  sources?: Array<{ label?: string; percent?: number; count?: number }>;
+  regions?: Array<{ label?: string; percent?: number; count?: number }>;
+}
+
+const NOVA_MONTH_IDENTITIES = [
+  { label: "Jan", fullLabel: "Januari" },
+  { label: "Feb", fullLabel: "Februari" },
+  { label: "Mar", fullLabel: "Maret" },
+  { label: "Apr", fullLabel: "April" },
+  { label: "Mei", fullLabel: "Mei" },
+  { label: "Jun", fullLabel: "Juni" },
+  { label: "Jul", fullLabel: "Juli" },
+  { label: "Agu", fullLabel: "Agustus" },
+  { label: "Sep", fullLabel: "September" },
+  { label: "Okt", fullLabel: "Oktober" },
+  { label: "Nov", fullLabel: "November" },
+  { label: "Des", fullLabel: "Desember" },
+] as const;
+
+/** Nilai bulanan dalam juta Rupiah (Jan–Des): puncak Des 14,9 jt. */
+const NOVA_ANNUAL_JUTA = [3.8, 4.7, 4.2, 5.9, 5.4, 7.1, 8.2, 7.4, 9.6, 8.9, 11.4, 14.9] as const;
+/** Rasio tinggi ghost tahun lalu terhadap batang aktif (65–75%). */
+const NOVA_ANNUAL_PREV_RATIO = [0.68, 0.7, 0.67, 0.72, 0.66, 0.71, 0.73, 0.69, 0.74, 0.7, 0.72, 0.75] as const;
+
+const NOVA_HEAT_DAY_FACTOR = [0.82, 0.92, 0.86, 0.96, 1.12, 0.52, 0.34] as const;
+const NOVA_HEAT_DAY_FULL = ["Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu", "Minggu"] as const;
+
+const NOVA_SOURCE_ROWS: readonly NovaBreakdownRow[] = [
+  { label: "Pangkalan Langsung · QRIS", percent: 42, count: 1_240, gradient: "primary-secondary" },
+  { label: "Pesanan Warga Online", percent: 29, count: 856, gradient: "secondary-primary" },
+  { label: "WhatsApp & Warung Tetap", percent: 18, count: 531, gradient: "tertiary-secondary" },
+  { label: "Kurir & Mitra Aplikasi", percent: 11, count: 325, gradient: "warning-tertiary" },
+];
+
+const NOVA_REGION_ROWS: readonly NovaBreakdownRow[] = [
+  { label: "Ilir Timur", percent: 38, count: 1_122, gradient: "secondary-primary" },
+  { label: "Sukarami", percent: 27, count: 797, gradient: "primary-secondary" },
+  { label: "Seberang Ulu", percent: 21, count: 620, gradient: "tertiary-secondary" },
+  { label: "Kalidoni", percent: 14, count: 413, gradient: "secondary-muted" },
+];
+
+const NOVA_SOURCE_GRADIENTS: readonly NovaBreakdownGradient[] = [
+  "primary-secondary",
+  "secondary-primary",
+  "tertiary-secondary",
+  "warning-tertiary",
+];
+
+const NOVA_REGION_GRADIENTS: readonly NovaBreakdownGradient[] = [
+  "secondary-primary",
+  "primary-secondary",
+  "tertiary-secondary",
+  "secondary-muted",
+];
+
+function buildSeedAnnualMonths(): NovaAnalyticsMonth[] {
+  const maxJuta = Math.max(...NOVA_ANNUAL_JUTA);
+  return NOVA_MONTH_IDENTITIES.map((month, index) => {
+    const valueJuta = NOVA_ANNUAL_JUTA[index] ?? 0;
+    const value = Math.round(valueJuta * 1_000_000);
+    const percent = Math.round((valueJuta / Math.max(1, maxJuta)) * 1000) / 10;
+    const ratio = NOVA_ANNUAL_PREV_RATIO[index] ?? 0.7;
+    const previousValue = Math.round(value * ratio);
+    const previousPercent = Math.round(percent * ratio * 10) / 10;
+    const deltaYoY = previousValue > 0 ? Math.round(((value - previousValue) / previousValue) * 1000) / 10 : 0;
+    const cylinders = Math.round(valueJuta * 86.2);
+    return {
+      label: month.label,
+      fullLabel: month.fullLabel,
+      value,
+      valueJuta,
+      percent,
+      previousValue,
+      previousPercent,
+      deltaYoY,
+      cylinders,
+    };
+  });
+}
+
+function heatLevelFromValue(value: number): 0 | 1 | 2 | 3 | 4 {
+  if (value >= 301) return 4;
+  if (value >= 181) return 3;
+  if (value >= 81) return 2;
+  if (value > 0) return 1;
+  return 0;
+}
+
+function buildSeedHeatmap(): NovaAnalyticsHeatmap {
+  const today = startOfDay(new Date());
+  const todayWeekday = (today.getDay() + 6) % 7; // Senin = 0 … Minggu = 6
+  const mondayThisWeek = addDays(today, -todayWeekday);
+  const labelFormatter = new Intl.DateTimeFormat("id-ID", {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
+  const cells: NovaHeatCell[] = [];
+  for (let week = 0; week < 12; week += 1) {
+    for (let row = 0; row < 7; row += 1) {
+      const date = addDays(mondayThisWeek, (week - 11) * 7 + row);
+      const trend = 0.32 + (week / 11) * 0.68;
+      const factor = NOVA_HEAT_DAY_FACTOR[row] ?? 0.8;
+      const noise = 0.6 + seededRandom(week + 7, row + 13) * 0.55;
+      let value = Math.round(330 * trend * factor * noise);
+      if (value < 50) value = 0;
+      cells.push({
+        index: week * 7 + row,
+        week,
+        row,
+        level: heatLevelFromValue(value),
+        value,
+        transactions: value > 0 ? Math.round(value / 3.4) : 0,
+        isoDate: toIsoDate(date),
+        dateLabel: labelFormatter.format(date),
+      });
+    }
+  }
+
+  /* Puncak 12 minggu: Jumat pekan terakhir (428 tabung) + penanda spike. */
+  const peakIndex = 11 * 7 + 4;
+  const peakCell = cells[peakIndex];
+  if (peakCell) {
+    peakCell.value = 428;
+    peakCell.transactions = Math.round(428 / 3.4);
+    peakCell.level = 4;
+  }
+  for (const cell of cells) {
+    if (cell.week === 11 && cell.row === 4) cell.spike = "warning";
+    else if (cell.value >= 340) cell.spike = "tertiary";
+  }
+
+  return {
+    cells,
+    peak: { dayLabel: NOVA_HEAT_DAY_FULL[4] ?? "Jumat", value: peakCell?.value ?? 428 },
+  };
+}
+
+function applyLiveAnnual(
+  base: NovaAnalyticsData["annual"],
+  live: NonNullable<NovaAnalyticsLivePayload["annual"]>,
+): { value: NovaAnalyticsData["annual"]; used: boolean } {
+  const rawMonths = live.months;
+  if (!Array.isArray(rawMonths) || rawMonths.length !== 12) return { value: base, used: false };
+  const parsed: Array<{ label: string; fullLabel: string; value: number; previous: number; cylinders: number }> = [];
+  for (let index = 0; index < rawMonths.length; index += 1) {
+    const raw = rawMonths[index];
+    const value = positiveNumber(raw?.value);
+    const previous = positiveNumber(raw?.previous);
+    const cylinders = finiteNumber(raw?.cylinders);
+    if (value === null || previous === null || cylinders === null || cylinders < 0) {
+      return { value: base, used: false };
+    }
+    const identity = NOVA_MONTH_IDENTITIES[index];
+    const label = typeof raw?.label === "string" && raw.label.trim() ? raw.label.trim() : identity?.label ?? "Jan";
+    const fullLabel =
+      typeof raw?.fullLabel === "string" && raw.fullLabel.trim()
+        ? raw.fullLabel.trim()
+        : identity?.fullLabel ?? label;
+    parsed.push({
+      label,
+      fullLabel,
+      value: Math.round(value),
+      previous: Math.round(previous),
+      cylinders: Math.round(cylinders),
+    });
+  }
+  const maxValue = Math.max(1, ...parsed.map((month) => month.value));
+  const months: NovaAnalyticsMonth[] = parsed.map((month) => {
+    const percent = Math.round((month.value / maxValue) * 1000) / 10;
+    const previousPercent = Math.min(100, Math.round((month.previous / maxValue) * 1000) / 10);
+    const deltaYoY = month.previous > 0 ? Math.round(((month.value - month.previous) / month.previous) * 1000) / 10 : 0;
+    return {
+      label: month.label,
+      fullLabel: month.fullLabel,
+      value: month.value,
+      valueJuta: Math.round((month.value / 1_000_000) * 10) / 10,
+      percent,
+      previousValue: month.previous,
+      previousPercent,
+      deltaYoY,
+      cylinders: month.cylinders,
+    };
+  });
+  const sum = months.reduce((total, month) => total + month.value, 0);
+  const total = positiveNumber(live.total) ?? sum;
+  const delta = finiteNumber(live.delta) ?? base.delta;
+  return { value: { total: Math.round(total), delta, months }, used: true };
+}
+
+function applyLiveHeatmap(
+  base: NovaAnalyticsHeatmap,
+  live: NonNullable<NovaAnalyticsLivePayload["heatmap"]>,
+): { value: NovaAnalyticsHeatmap; used: boolean } {
+  const rawCells = live.cells;
+  if (!Array.isArray(rawCells) || rawCells.length !== 84) return { value: base, used: false };
+  const cells: NovaHeatCell[] = [];
+  for (let index = 0; index < rawCells.length; index += 1) {
+    const raw = rawCells[index];
+    const weekRaw = finiteNumber(raw?.week);
+    const rowRaw = finiteNumber(raw?.row);
+    const valueRaw = finiteNumber(raw?.value);
+    const transactionsRaw = finiteNumber(raw?.transactions);
+    const levelRaw = finiteNumber(raw?.level);
+    if (weekRaw === null || rowRaw === null || valueRaw === null || transactionsRaw === null || levelRaw === null) {
+      return { value: base, used: false };
+    }
+    const week = Math.trunc(weekRaw);
+    const row = Math.trunc(rowRaw);
+    if (week < 0 || week > 11 || row < 0 || row > 6 || valueRaw < 0 || transactionsRaw < 0) {
+      return { value: base, used: false };
+    }
+    const cellIndex = week * 7 + row;
+    const baseCell = base.cells[cellIndex];
+    cells.push({
+      index: cellIndex,
+      week,
+      row,
+      level: clamp(Math.round(levelRaw), 0, 4) as 0 | 1 | 2 | 3 | 4,
+      value: Math.round(valueRaw),
+      transactions: Math.round(transactionsRaw),
+      isoDate: baseCell?.isoDate ?? "",
+      dateLabel: baseCell?.dateLabel ?? "",
+      spike: baseCell?.spike,
+    });
+  }
+  cells.sort((a, b) => a.index - b.index);
+  for (let index = 0; index < cells.length; index += 1) {
+    if (cells[index]?.index !== index) return { value: base, used: false };
+  }
+  const peakCell = cells.reduce<NovaHeatCell | null>(
+    (best, cell) => (best === null || cell.value > best.value ? cell : best),
+    null,
+  );
+  return {
+    value: {
+      cells,
+      peak: {
+        dayLabel: peakCell ? NOVA_HEAT_DAY_FULL[peakCell.row] ?? base.peak.dayLabel : base.peak.dayLabel,
+        value: peakCell?.value ?? base.peak.value,
+      },
+    },
+    used: true,
+  };
+}
+
+function applyLiveBreakdown(
+  base: NovaBreakdownRow[],
+  live: Array<{ label?: string; percent?: number; count?: number }> | undefined,
+  gradients: readonly NovaBreakdownGradient[],
+): { value: NovaBreakdownRow[]; used: boolean } {
+  if (!Array.isArray(live) || live.length !== 4) return { value: base, used: false };
+  const rows: NovaBreakdownRow[] = [];
+  for (let index = 0; index < live.length; index += 1) {
+    const raw = live[index];
+    const label = typeof raw?.label === "string" && raw.label.trim() ? raw.label.trim() : null;
+    const percent = finiteNumber(raw?.percent);
+    const count = finiteNumber(raw?.count);
+    if (label === null || percent === null || count === null || percent <= 0 || percent > 100 || count < 0) {
+      return { value: base, used: false };
+    }
+    rows.push({
+      label,
+      percent: Math.round(percent * 10) / 10,
+      count: Math.round(count),
+      gradient: gradients[index] ?? "primary-secondary",
+    });
+  }
+  return { value: rows, used: true };
+}
+
+/**
+ * Bangun view-model 4 kartu Analytics NOVA V12.
+ * - Payload live opsional dibaca dari `data.nova_analytics`; field valid menimpa seed.
+ * - Tanpa payload live / field tidak valid, seed bertipe dipakai sehingga kartu
+ *   selalu terisi penuh (tidak pernah kosong / nol).
+ */
+export function buildNovaAnalytics(data: DashboardOverview | undefined | null): NovaAnalyticsData {
+  const seed: NovaAnalyticsData = {
+    annual: {
+      total: V12_FALLBACK.analyticsTotal,
+      delta: 31,
+      months: buildSeedAnnualMonths(),
+    },
+    heatmap: buildSeedHeatmap(),
+    sources: NOVA_SOURCE_ROWS.map((row) => ({ ...row })),
+    regions: NOVA_REGION_ROWS.map((row) => ({ ...row })),
+    live: false,
+  };
+
+  const live = (data as (DashboardOverview & { nova_analytics?: NovaAnalyticsLivePayload }) | null | undefined)
+    ?.nova_analytics;
+  if (!live || typeof live !== "object") return seed;
+
+  let usedLive = false;
+  let next = seed;
+
+  if (live.annual) {
+    const result = applyLiveAnnual(next.annual, live.annual);
+    next = { ...next, annual: result.value };
+    usedLive = usedLive || result.used;
+  }
+  if (live.heatmap) {
+    const result = applyLiveHeatmap(next.heatmap, live.heatmap);
+    next = { ...next, heatmap: result.value };
+    usedLive = usedLive || result.used;
+  }
+  if (live.sources) {
+    const result = applyLiveBreakdown(next.sources, live.sources, NOVA_SOURCE_GRADIENTS);
+    next = { ...next, sources: result.value };
+    usedLive = usedLive || result.used;
+  }
+  if (live.regions) {
+    const result = applyLiveBreakdown(next.regions, live.regions, NOVA_REGION_GRADIENTS);
+    next = { ...next, regions: result.value };
+    usedLive = usedLive || result.used;
+  }
+
+  return { ...next, live: usedLive };
+}
