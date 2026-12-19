@@ -24,6 +24,9 @@
   --v12-card-radius: 22px;
   --v12-card-shadow: 0 18px 42px -14px rgba(15, 23, 42, 0.11), inset 0 1px 0 rgba(255, 255, 255, 0.9);
   --v12-card-shadow-hover: 0 24px 52px -14px rgba(2, 132, 199, 0.18), inset 0 1px 0 rgba(255, 255, 255, 1);
+  --v12-card-chip-grad: linear-gradient(135deg, #FDE68A 0%, #F59E0B 52%, #B45309 100%);
+  --v12-card-chip-line: rgba(120, 53, 15, 0.45);
+  --v12-card-orb: radial-gradient(circle, rgba(255, 255, 255, 0.24) 0%, rgba(255, 255, 255, 0.04) 68%, transparent 100%);
 
   /* === LAYER 2: TYPOGRAPHY & INK === */
   --v12-text-primary: #0F172A;
@@ -2227,6 +2230,467 @@
 }
 
 /* ==========================================================================
+   NOVA V12 — WALLET (PHASE 4)
+   ========================================================================== */
+
+.v12-wallet-stage {
+  perspective: 900px;
+}
+
+.v12-wallet-card {
+  position: relative;
+  background: var(--v12-anchor-grad);
+  border: 1px solid var(--v12-border-on-anchor);
+  box-shadow: var(--v12-shadow-pay);
+  color: var(--v12-text-inverse);
+  transform-style: preserve-3d;
+  will-change: transform;
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.35s ease, border-color 0.35s ease;
+}
+
+/* Kartu anchor tidak boleh ikut hover/active glass global `.v12-carte:hover` maupun
+   tactile `[role="button"]:hover` di index.css (lift -2px / border hijau). Tilt hanya via GSAP inline. */
+.v12-wallet-card:hover,
+.v12-wallet-card:focus-visible,
+.v12-wallet-card:active {
+  background: var(--v12-anchor-grad);
+  border-color: var(--v12-border-on-anchor);
+  box-shadow: var(--v12-shadow-pay);
+  transform: none;
+}
+
+.v12-wallet-card.is-tilting {
+  transition: transform 0.08s linear, box-shadow 0.35s ease;
+}
+
+.v12-wallet-wash {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(120% 110% at 0% 100%, var(--v12-accent-primary-glow) 0%, transparent 55%),
+    radial-gradient(110% 100% at 100% 0%, var(--v12-accent-secondary-glow) 0%, transparent 56%);
+  opacity: 0.62;
+}
+
+.v12-wallet-orb {
+  background: var(--v12-card-orb);
+  filter: blur(1px);
+}
+
+.v12-wallet-glint {
+  position: absolute;
+  inset: -20%;
+  pointer-events: none;
+  background: linear-gradient(115deg, transparent 35%, rgba(255, 255, 255, 0.12) 50%, transparent 65%);
+  transform: translate3d(var(--v12-wallet-glint-x, -16%), 0, 0);
+  transition: transform 0.35s ease;
+}
+
+.v12-wallet-glare {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(circle at var(--v12-wallet-glare-x, 50%) var(--v12-wallet-glare-y, 50%), rgba(255, 255, 255, 0.18) 0%, transparent 55%);
+  opacity: 0;
+  transition: opacity 0.25s ease;
+}
+
+.v12-wallet-card:hover .v12-wallet-glare,
+.v12-wallet-card.is-tilting .v12-wallet-glare {
+  opacity: 1;
+}
+
+.v12-wallet-sheen {
+  position: absolute;
+  inset: -30% -40%;
+  pointer-events: none;
+  background: linear-gradient(100deg, transparent 30%, rgba(255, 255, 255, 0.28) 48%, transparent 64%);
+  transform: translate3d(-130%, 0, 0) skewX(-10deg);
+  animation: v12WalletSheen 1.15s cubic-bezier(0.22, 1, 0.36, 1) 0.45s both;
+}
+
+@keyframes v12WalletSheen {
+  0% { opacity: 0; transform: translate3d(-130%, 0, 0) skewX(-10deg); }
+  12% { opacity: 1; }
+  100% { opacity: 0; transform: translate3d(130%, 0, 0) skewX(-10deg); }
+}
+
+.v12-wallet-chip {
+  background: var(--v12-card-chip-grad);
+  box-shadow: inset 0 0 0 1px var(--v12-card-chip-line), 0 3px 8px -3px var(--v12-anchor-mid);
+}
+
+.v12-wallet-number {
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 1px 0 var(--v12-anchor-mid);
+}
+
+/* Balance action buttons */
+.v12-wallet-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 44px;
+  border-radius: 16px;
+  border: 1px solid var(--v12-border-subtle);
+  font-size: 13.5px;
+  font-weight: 600;
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease, border-color 0.25s ease, background-color 0.25s ease;
+}
+
+.v12-wallet-action.is-primary {
+  background: var(--v12-cta-grad);
+  border-color: var(--v12-border-on-anchor);
+  color: var(--v12-text-inverse);
+  box-shadow: var(--v12-shadow-glow-primary);
+}
+
+.v12-wallet-action.is-secondary {
+  background: var(--v12-surface-card-strong);
+  border-color: var(--v12-border-subtle);
+  color: var(--v12-text-primary);
+}
+
+.v12-wallet-action.is-secondary:hover {
+  border-color: var(--v12-border-strong);
+  background: var(--v12-surface-card-hover);
+}
+
+.v12-wallet-action.is-primary:hover {
+  box-shadow: var(--v12-shadow-glow-secondary);
+}
+
+/* Ledger rows */
+.v12-wallet-row {
+  animation: v12RowIn 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  transition: background-color 0.2s ease, opacity 0.2s ease;
+}
+
+@keyframes v12RowIn {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.v12-wallet-row:hover {
+  background: var(--v12-surface-track);
+}
+
+@supports (background: color-mix(in srgb, white 50%, transparent)) {
+  .v12-wallet-row:hover {
+    background: color-mix(in srgb, var(--v12-surface-track) 60%, transparent);
+  }
+}
+
+.v12-wallet-row.is-hit {
+  background: var(--v12-accent-primary-soft);
+}
+
+.v12-wallet-row.is-hit:hover {
+  background: color-mix(in srgb, var(--v12-accent-primary-soft) 76%, var(--v12-surface-card-strong));
+}
+
+.v12-wallet-row.is-dim {
+  opacity: 0.35 !important;
+}
+
+/* Modal forms, quick actions, receipt */
+.v12-wallet-modal {
+  width: min(100%, 500px);
+}
+
+.v12-wallet-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.v12-wallet-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.v12-wallet-label {
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--v12-text-muted);
+}
+
+.v12-wallet-input {
+  width: 100%;
+  height: 44px;
+  padding: 0 14px;
+  border-radius: 14px;
+  border: 1px solid var(--v12-border-subtle);
+  background: var(--v12-surface-input);
+  color: var(--v12-text-primary);
+  font-size: 12.5px;
+  font-weight: 600;
+  outline: none;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease;
+}
+
+.v12-wallet-input::placeholder {
+  color: var(--v12-text-muted);
+  font-weight: 500;
+}
+
+.v12-wallet-input:focus {
+  border-color: var(--v12-border-strong);
+  background: var(--v12-surface-card-strong);
+  box-shadow: 0 0 0 3px var(--v12-accent-primary-soft);
+}
+
+.v12-wallet-amount-wrap {
+  position: relative;
+}
+
+.v12-wallet-amount-prefix {
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--v12-text-muted);
+  pointer-events: none;
+}
+
+.v12-wallet-input.v12-wallet-amount-input {
+  height: 52px;
+  padding-left: 40px;
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.v12-wallet-chip-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 30px;
+  padding: 0 10px;
+  border-radius: 9999px;
+  border: 1px solid var(--v12-border-subtle);
+  background: var(--v12-surface-chip);
+  color: var(--v12-text-secondary);
+  font-size: 10.5px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  transition: border-color 0.18s ease, background-color 0.18s ease, color 0.18s ease;
+}
+
+.v12-wallet-chip-btn:hover,
+.v12-wallet-chip-btn.is-selected {
+  border-color: var(--v12-border-strong);
+  background: var(--v12-accent-primary-soft);
+  color: var(--v12-accent-positive);
+}
+
+.v12-wallet-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  border: 1px solid var(--v12-border-subtle);
+  background: var(--v12-surface-chip);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--v12-text-muted);
+}
+
+.v12-wallet-summary strong {
+  font-size: 12.5px;
+  font-weight: 800;
+  color: var(--v12-text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.v12-wallet-error {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--v12-accent-warning);
+}
+
+.v12-wallet-note {
+  margin: 0;
+  font-size: 10.5px;
+  font-weight: 500;
+  color: var(--v12-text-muted);
+}
+
+.v12-wallet-modal-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  height: 44px;
+  border-radius: 15px;
+  border: 1px solid var(--v12-border-subtle);
+  background: var(--v12-surface-card-strong);
+  color: var(--v12-text-primary);
+  font-size: 12.5px;
+  font-weight: 700;
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease, background-color 0.22s ease;
+}
+
+.v12-wallet-modal-btn.is-primary {
+  border-color: var(--v12-border-on-anchor);
+  background: var(--v12-cta-grad);
+  color: var(--v12-text-inverse);
+  box-shadow: var(--v12-shadow-glow-primary);
+}
+
+.v12-wallet-modal-btn:hover {
+  transform: translateY(-2px);
+}
+
+.v12-wallet-modal-btn:active {
+  transform: scale(0.97);
+}
+
+.v12-wallet-modal-btn:disabled {
+  opacity: 0.55;
+  transform: none;
+}
+
+.v12-wallet-segment {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  padding: 4px;
+  border-radius: 14px;
+  border: 1px solid var(--v12-border-subtle);
+  background: var(--v12-surface-chip);
+}
+
+.v12-wallet-segment button {
+  height: 34px;
+  border: 0;
+  border-radius: 11px;
+  background: transparent;
+  color: var(--v12-text-muted);
+  font-size: 11.5px;
+  font-weight: 700;
+  transition: background-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.v12-wallet-segment button.is-selected {
+  background: var(--v12-surface-card-strong);
+  color: var(--v12-text-primary);
+  box-shadow: var(--v12-shadow-chip);
+}
+
+.v12-wallet-preview {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px;
+  border-radius: 16px;
+  border: 1px solid var(--v12-border-subtle);
+  background: var(--v12-surface-chip);
+}
+
+.v12-wallet-qr {
+  display: grid;
+  grid-template-columns: repeat(13, minmax(0, 1fr));
+  gap: 2px;
+  width: 96px;
+  height: 96px;
+  padding: 6px;
+  border-radius: 12px;
+  background: var(--v12-surface-card-strong);
+  box-shadow: inset 0 0 0 1px var(--v12-border-subtle);
+  flex-shrink: 0;
+}
+
+.v12-wallet-qr-cell {
+  border-radius: 1px;
+  background: transparent;
+}
+
+.v12-wallet-qr-cell.is-on {
+  background: var(--v12-text-primary);
+}
+
+.v12-wallet-va {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 17px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: var(--v12-text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.v12-wallet-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  width: 100%;
+  padding: 11px 12px;
+  border-radius: 15px;
+  border: 1px solid var(--v12-border-subtle);
+  background: var(--v12-surface-chip);
+  color: var(--v12-text-primary);
+  text-align: left;
+  transition: border-color 0.18s ease, background-color 0.18s ease, transform 0.18s ease;
+}
+
+.v12-wallet-menu-item:hover {
+  border-color: var(--v12-border-strong);
+  background: var(--v12-surface-card-hover);
+  transform: translateY(-1px);
+}
+
+.v12-wallet-menu-icon {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  border-radius: 12px;
+  background: var(--v12-accent-primary-soft);
+  color: var(--v12-accent-positive);
+}
+
+.v12-wallet-mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11px;
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.v12-wallet-receipt-hero {
+  padding: 16px;
+  border-radius: 18px;
+  border: 1px solid var(--v12-border-subtle);
+  background: var(--v12-surface-chip);
+  text-align: center;
+}
+
+.v12-wallet-mini-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 14px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: var(--v12-anchor-grad);
+  color: var(--v12-text-inverse);
+  box-shadow: var(--v12-shadow-pay);
+}
+
+/* ==========================================================================
    REDUCED MOTION
    ========================================================================== */
 
@@ -2241,8 +2705,14 @@
   .v12-radar-pulse,
   .v12-chart-dot-pulse,
   .v12-an-heat-cell,
-  .v12-an-progress-fill {
+  .v12-an-progress-fill,
+  .v12-wallet-sheen,
+  .v12-wallet-row {
     animation: none !important;
+  }
+
+  .v12-wallet-sheen {
+    opacity: 0 !important;
   }
 
   .v12-page-layer {
@@ -2263,7 +2733,16 @@
   .v12-an-heat-cell,
   .v12-an-row-label,
   .v12-an-row-sub,
-  .v12-an-progress-fill {
+  .v12-an-progress-fill,
+  .v12-wallet-card,
+  .v12-wallet-glint,
+  .v12-wallet-glare,
+  .v12-wallet-row,
+  .v12-wallet-action,
+  .v12-wallet-modal-btn,
+  .v12-wallet-chip-btn,
+  .v12-wallet-menu-item,
+  .v12-wallet-input {
     transition-duration: 0.001ms !important;
   }
 

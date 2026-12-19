@@ -9,7 +9,7 @@ import { AnalyticsPage } from "../../v12/pages/AnalyticsPage";
 import { LivePage } from "../../pages/v12/LivePage";
 import { OverviewPage } from "../../v12/pages/OverviewPage";
 import type { V12PageProps } from "../../pages/v12/pageProps";
-import { WalletPage } from "../../pages/v12/WalletPage";
+import { WalletPage } from "../../v12/pages/WalletPage";
 import { V12Header } from "./V12Header";
 
 interface V12NavItem {
@@ -37,9 +37,17 @@ function V12Ambient() {
   );
 }
 
-function V12PageView({ page, search, revealVersion }: V12PageProps & { page: V12PageId }) {
+function V12PageView({ page, search, revealVersion, onSearchChange }: V12PageProps & { page: V12PageId }) {
   if (page === "analytics") return <AnalyticsPage search={search} revealVersion={revealVersion} />;
-  if (page === "wallet") return <WalletPage search={search} revealVersion={revealVersion} />;
+  if (page === "wallet") {
+    return (
+      <WalletPage
+        search={search}
+        revealVersion={revealVersion}
+        onSearchChange={onSearchChange}
+      />
+    );
+  }
   if (page === "live") return <LivePage search={search} revealVersion={revealVersion} />;
   return <OverviewPage search={search} revealVersion={revealVersion} />;
 }
@@ -66,7 +74,12 @@ function PageLayer({ layer, role, search, onSearchChange, alerts, interactive }:
       <div className="v12-page-content">
         <V12Header page={layer.page} search={search} onSearchChange={onSearchChange} alerts={alerts} />
         <main className="v12-container pb-28 pt-5 md:pb-12 md:pt-6">
-          <V12PageView page={layer.page} search={search} revealVersion={layer.version} />
+          <V12PageView
+            page={layer.page}
+            search={search}
+            revealVersion={layer.version}
+            onSearchChange={onSearchChange}
+          />
         </main>
       </div>
     </div>

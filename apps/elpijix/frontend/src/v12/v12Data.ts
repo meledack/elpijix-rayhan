@@ -1,4 +1,4 @@
-import type { DashboardOverview, Transaction } from "../types";
+import type { DashboardOverview, Role, Transaction, TransactionPage, UserProfile } from "../types";
 
 /* ==========================================================================
    ELPIJI-X V12 — Data view-models
@@ -1409,4 +1409,211 @@ export function buildNovaAnalytics(data: DashboardOverview | undefined | null): 
   }
 
   return { ...next, live: usedLive };
+}
+
+/* -------------------------------------------------------------------------- */
+/* NOVA WALLET (PHASE 4)                                                       */
+/* -------------------------------------------------------------------------- */
+
+export type NovaWalletIcon =
+  | "store"
+  | "factory"
+  | "handshake"
+  | "truck"
+  | "users"
+  | "landmark"
+  | "receipt"
+  | "building"
+  | "pin";
+
+export type NovaWalletTxType = "income" | "expense";
+
+export interface NovaWalletTx {
+  id: string;
+  title: string;
+  time: string;
+  amount: number;
+  type: NovaWalletTxType;
+  icon: NovaWalletIcon;
+  counterparty: string;
+  variant: string;
+  paymentMethod: string;
+  reference: string;
+  status: "Berhasil" | "Diproses" | "Dibatalkan";
+  category: string;
+}
+
+export interface NovaWalletQuota {
+  applicable: boolean;
+  used: number;
+  total: number;
+  remaining: number;
+  percent: number;
+}
+
+export interface NovaWalletData {
+  balance: number;
+  holderName: string;
+  role: Role;
+  cardNumberMasked: string;
+  cardNumberFull: string;
+  expiry: string;
+  transactions: NovaWalletTx[];
+  quota: NovaWalletQuota;
+  live: boolean;
+}
+
+const NOVA_WALLET_HOLDER: Record<Role, string> = {
+  admin: "RAHMAT HIDAYAT",
+  petugas: "SITI PUSPITA",
+  warga: "BUDI SANTOSO",
+};
+
+const NOVA_WALLET_CARD_MASKED = "5412  ••••  ••••  4821";
+const NOVA_WALLET_CARD_FULL = "5412 8940 3102 4821";
+const NOVA_WALLET_EXPIRY = "08/29";
+
+/** Format waktu transaksi dompet: `Hari ini · 14:22`, `17 Des · 10:30`. */
+export function formatWalletTxTime(value: string | Date): string {
+  const formatted = formatV12TxTime(value);
+  const match = formatted.match(/^(.*?), (\d{2})\.(\d{2})$/);
+  if (!match) return formatted;
+  const [, dayPart, hourPart, minutePart] = match;
+  return `${dayPart ?? formatted} · ${hourPart ?? "00"}:${minutePart ?? "00"}`;
+}
+
+function walletSeedTx(
+  id: string,
+  title: string,
+  time: string,
+  amount: number,
+  type: NovaWalletTxType,
+  icon: NovaWalletIcon,
+  paymentMethod: string,
+  variant: string,
+  category: string,
+  reference: string,
+  counterparty = title,
+): NovaWalletTx {
+  return {
+    id,
+    title,
+    time,
+    amount,
+    type,
+    icon,
+    counterparty,
+    variant,
+    paymentMethod,
+    reference,
+    status: "Berhasil",
+    category,
+  };
+}
+
+export const NOVA_WALLET_SEED_TX: readonly NovaWalletTx[] = [
+  walletSeedTx("wallet-seed-1", "Toko Berkah LPG", "Hari ini · 14:22", 85_000, "expense", "store", "QRIS", "LPG 3 kg (Melon)", "Penjualan LPG 3 kg (Melon)", "ELX-2601-1422"),
+  walletSeedTx("wallet-seed-2", "Pemasok SPPBE", "Hari ini · 11:05", 1_250_000, "expense", "factory", "Transfer Bank", "LPG 3 kg (Melon)", "Penebusan LO Pertamina / SPPBE", "ELX-2601-1105"),
+  walletSeedTx("wallet-seed-3", "Langganan Mitra", "Kemarin · 19:40", 45_000, "expense", "handshake", "SeaBank", "Non-Tabung / Operasional", "Insentif & Margin Distribusi", "ELX-2519-1940"),
+  walletSeedTx("wallet-seed-4", "Armada Kurir", "Kemarin · 16:12", 18_500, "expense", "truck", "Tunai / Cash", "Non-Tabung / Operasional", "Operasional Armada & BBM Truk", "ELX-2519-1612"),
+  walletSeedTx("wallet-seed-5", "Pelanggan Ilir Timur", "17 Des · 10:30", 310_000, "income", "users", "QRIS", "Elpiji 12 kg", "Penjualan Elpiji 12 kg", "ELX-2517-1030"),
+  walletSeedTx("wallet-seed-6", "Tarik Saldo SeaBank", "16 Des · 20:15", 200_000, "expense", "landmark", "SeaBank", "Non-Tabung / Operasional", "Retribusi & Keamanan Pangkalan", "ELX-2516-2015"),
+  walletSeedTx("wallet-seed-7", "Pesanan #1247", "16 Des · 13:48", 145_000, "income", "receipt", "GoPay", "Bright Gas 5.5 kg", "Penjualan Bright Gas 5.5 kg", "ELX-2516-1348"),
+  walletSeedTx("wallet-seed-8", "Transfer Bank Sumsel", "15 Des · 09:20", 540_000, "expense", "building", "Transfer Bank", "Non-Tabung / Operasional", "Bongkar Muat & Upah Petugas", "ELX-2515-0920"),
+  walletSeedTx("wallet-seed-9", "Pelanggan Sukarami", "14 Des · 17:05", 680_000, "income", "pin", "DANA", "LPG 3 kg (Melon)", "Penjualan LPG 3 kg (Melon)", "ELX-2514-1705"),
+];
+
+function walletIconForTransaction(tx: Transaction): NovaWalletIcon {
+  const haystack = `${tx.category} ${tx.title} ${tx.counterparty_name}`.toLowerCase();
+  if (/sppbe|pertamina|penebusan|pemasok|\blo\b/.test(haystack)) return "factory";
+  if (/armada|truk|kurir|bbm|transport/.test(haystack)) return "truck";
+  if (/mitra|kemitraan|langganan|agen/.test(haystack)) return "handshake";
+  if (/tarik|bank|transfer|seabank/.test(haystack)) return "landmark";
+  if (/pesanan|order|invoice|nota/.test(haystack)) return "receipt";
+  if (/toko|warung|pangkalan/.test(haystack)) return "store";
+  if (/pelanggan|warga|rumah/.test(haystack)) return "users";
+  return tx.type === "income" ? "users" : "building";
+}
+
+/** Petakan `Transaction` FastAPI menjadi baris ledger dompet NOVA V12. */
+export function mapNovaWalletTransaction(tx: Transaction): NovaWalletTx {
+  const date = tx.transaction_date || tx.created_at;
+  return {
+    id: `live-${tx.id}`,
+    title: tx.title || tx.category || "Transaksi",
+    time: formatWalletTxTime(date),
+    amount: Math.abs(Number(tx.amount) || 0),
+    type: tx.type === "income" ? "income" : "expense",
+    icon: walletIconForTransaction(tx),
+    counterparty: tx.counterparty_name || tx.user_name || "ELPIJI-X",
+    variant: tx.cylinder_variant || "Non-Tabung / Operasional",
+    paymentMethod: tx.payment_method || "Tunai / Cash",
+    reference: `ELX-${String(tx.id).padStart(6, "0")}`,
+    status: "Berhasil",
+    category: tx.category || (tx.type === "income" ? "Pemasukan" : "Pengeluaran"),
+  };
+}
+
+function buildWalletQuota(
+  data: DashboardOverview | undefined | null,
+  fallbackUser: UserProfile | null | undefined,
+  role: Role,
+): NovaWalletQuota {
+  if (role !== "warga") {
+    return { applicable: false, used: 0, total: 0, remaining: 0, percent: 0 };
+  }
+  const live = data?.quota;
+  const liveApplicable = Boolean(live?.applicable);
+  const total = liveApplicable
+    ? safeInt(live?.total)
+    : safeInt(fallbackUser?.monthly_subsidy_quota ?? data?.user?.monthly_subsidy_quota ?? 6);
+  const used = liveApplicable
+    ? safeInt(live?.used)
+    : safeInt(fallbackUser?.used_subsidy_quota ?? data?.user?.used_subsidy_quota ?? 2);
+  const safeTotal = Math.max(0, total);
+  const safeUsed = clamp(used, 0, safeTotal > 0 ? safeTotal : used);
+  const remaining = Math.max(0, safeTotal - safeUsed);
+  const percent = safeTotal > 0 ? Math.round((safeUsed / safeTotal) * 1000) / 10 : 0;
+  return { applicable: true, used: safeUsed, total: safeTotal, remaining, percent };
+}
+
+/**
+ * Bangun view-model Wallet NOVA V12.
+ * - Saldo live dari `hero.cash_balance`; fallback `4.215.750` saat dashboard belum tersedia.
+ * - Sembilan baris dari `GET /api/transactions?page_size=9`, fallback seed LPG bertipe.
+ * - Nama pemegang kartu mengikuti user live / peran (admin, petugas, warga).
+ */
+export function buildNovaWallet(
+  data: DashboardOverview | undefined | null,
+  transactions?: TransactionPage | null,
+  fallbackUser?: UserProfile | null,
+): NovaWalletData {
+  const role: Role = data?.user?.role ?? data?.role ?? fallbackUser?.role ?? "admin";
+  const holderName = (data?.user?.full_name || fallbackUser?.full_name || NOVA_WALLET_HOLDER[role]).toUpperCase();
+  const hasLiveDashboard = Boolean(data?.user);
+  const liveBalance = Math.round(Number(data?.hero?.cash_balance ?? data?.hero?.balance ?? 0));
+  const balance = hasLiveDashboard
+    ? Math.max(0, Number.isFinite(liveBalance) ? liveBalance : 0)
+    : V12_FALLBACK.walletBalance;
+  const sourceTransactions = transactions?.items?.length
+    ? transactions.items
+    : data?.recent_transactions ?? [];
+  const liveTransactions = sourceTransactions.slice(0, 9).map(mapNovaWalletTransaction);
+  const rows = liveTransactions.length > 0
+    ? liveTransactions
+    : hasLiveDashboard
+      ? []
+      : NOVA_WALLET_SEED_TX.map((tx) => ({ ...tx }));
+
+  return {
+    balance,
+    holderName,
+    role,
+    cardNumberMasked: NOVA_WALLET_CARD_MASKED,
+    cardNumberFull: NOVA_WALLET_CARD_FULL,
+    expiry: NOVA_WALLET_EXPIRY,
+    transactions: rows,
+    quota: buildWalletQuota(data, fallbackUser, role),
+    live: liveTransactions.length > 0,
+  };
 }

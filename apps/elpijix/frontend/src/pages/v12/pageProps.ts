@@ -3,4 +3,6 @@ export interface V12PageProps {
   search: string;
   /** Dinaikkan tiap transisi `ouvrir()` agar counter, chart, heatmap & radar replay dari 0. */
   revealVersion: number;
+  /** Reset / ubah query topbar (dipakai tombol reset pencarian Wallet). */
+  onSearchChange?: (value: string) => void;
 }
