@@ -7,7 +7,7 @@ import { buildV12Live } from "../../lib/v12Data";
 import { cn } from "../../lib/format";
 import { AnalyticsPage } from "../../pages/v12/AnalyticsPage";
 import { LivePage } from "../../pages/v12/LivePage";
-import { OverviewPage } from "../../pages/v12/OverviewPage";
+import { OverviewPage } from "../../v12/pages/OverviewPage";
 import type { V12PageProps } from "../../pages/v12/pageProps";
 import { WalletPage } from "../../pages/v12/WalletPage";
 import { V12Header } from "./V12Header";

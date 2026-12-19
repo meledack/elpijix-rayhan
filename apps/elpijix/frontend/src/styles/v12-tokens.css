@@ -117,13 +117,58 @@
 }
 
 .v12-carte {
-  transition: box-shadow 0.35s ease, border-color 0.35s ease, background-color 0.35s ease;
+  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.35s ease, border-color 0.35s ease,
+    background-color 0.35s ease, opacity 0.25s ease;
+}
+
+/* Selama portal entrance GSAP memegang transform + opacity kartu; matikan transisi CSS agar tidak fight. */
+.v12-page-incoming .v12-carte {
+  transition: none !important;
 }
 
 .v12-carte:hover {
   background: var(--v12-surface-card-hover);
   border-color: var(--v12-border-strong);
   box-shadow: var(--v12-card-shadow-hover);
+}
+
+/* Pencarian topbar: kartu cocok mendapat ring `--v12-border-strong`, yang lain meredup tanpa ubah geometri. */
+.v12-carte.v12-search-hit {
+  border-color: var(--v12-border-strong);
+  box-shadow: 0 0 0 2px var(--v12-border-strong), var(--v12-card-shadow-hover);
+}
+
+.v12-carte.v12-search-dim {
+  opacity: 0.55;
+}
+
+/* Donut Target Bulanan — glow menguat saat kartu di-hover. */
+.v12-donut-halo {
+  opacity: 0.5;
+  transition: opacity 0.3s ease;
+}
+
+.v12-donut-group:hover .v12-donut-halo {
+  opacity: 1;
+}
+
+.v12-donut-arc {
+  transition: filter 0.3s ease;
+}
+
+.v12-donut-group:hover .v12-donut-arc {
+  filter: drop-shadow(0 0 12px var(--v12-accent-primary-glow)) drop-shadow(0 0 18px var(--v12-accent-tertiary-glow));
+}
+
+/* Bar KPI Total Pesanan — brighten halus saat hover. */
+.v12-kpi-bar {
+  transition: filter 0.18s ease;
+}
+
+/* Teks SVG di dalam grafik tidak boleh menangkap seleksi/gestur. */
+.v12-carte svg {
+  -webkit-user-select: none;
+  user-select: none;
 }
 
 /* ==========================================================================
@@ -1975,6 +2020,9 @@
   }
 
   .v12-carte,
+  .v12-donut-halo,
+  .v12-donut-arc,
+  .v12-kpi-bar,
   .v12-pay-card,
   .v12-pay-gloss,
   .v12-action-btn,
@@ -1983,5 +2031,9 @@
   .v12-icon-btn,
   .v12-avatar {
     transition-duration: 0.001ms !important;
+  }
+
+  .v12-donut-pill {
+    transition: none !important;
   }
 }
