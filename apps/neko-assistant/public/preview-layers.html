@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Preview Layer — Neko Assistant</title>
+  <style>
+    :root {
+      --pink: #f06292;
+      --pink-dark: #c2185b;
+      --ink: #2d2433;
+      --muted: #7a6c80;
+      --card: #ffffff;
+      --line: #f1dfe8;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 8% 0%, #ffe4f0 0%, transparent 42%),
+        radial-gradient(circle at 100% 100%, #e9e2ff 0%, transparent 40%),
+        #fbf7fa;
+      min-height: 100vh;
+      padding: 28px 18px 48px;
+    }
+    .wrap { max-width: 1120px; margin: 0 auto; }
+    header.page-head { text-align: center; margin-bottom: 22px; }
+    .page-head .badge {
+      display: inline-flex; align-items: center; gap: 8px;
+      background: #ffe3ef; color: var(--pink-dark);
+      font-weight: 700; font-size: 12px; letter-spacing: .08em; text-transform: uppercase;
+      padding: 6px 14px; border-radius: 999px; margin-bottom: 10px;
+    }
+    .page-head h1 { margin: 0 0 6px; font-size: clamp(24px, 4vw, 34px); }
+    .page-head p { margin: 0; color: var(--muted); font-size: 14px; }
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1.25fr) minmax(280px, .75fr);
+      gap: 22px;
+      align-items: start;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 24px;
+      box-shadow: 0 18px 44px rgba(194, 24, 91, 0.08);
+      padding: 18px;
+    }
+    .checker {
+      position: relative;
+      border-radius: 18px;
+      overflow: hidden;
+      aspect-ratio: 1 / 1;
+      background-color: #f6f2f5;
+      background-image:
+        linear-gradient(45deg, #ece4ea 25%, transparent 25%, transparent 75%, #ece4ea 75%),
+        linear-gradient(45deg, #ece4ea 25%, transparent 25%, transparent 75%, #ece4ea 75%);
+      background-size: 28px 28px;
+      background-position: 0 0, 14px 14px;
+      border: 1px solid var(--line);
+    }
+    .checker.light { background: #fff7fb; background-image: none; }
+    .checker.dark { background: #2a2030; background-image: none; }
+    .checker.dark::after {
+      content: "Latar gelap untuk uji halo transparansi";
+      position: absolute; left: 12px; top: 10px; z-index: 20;
+      font-size: 11px; color: rgba(255,255,255,.65);
+    }
+    #stage { width: 100%; height: 100%; border-radius: 0; box-shadow: none; background: transparent; display: block; }
+    #stage .neko-layer { transition: opacity .12s linear; }
+    /* Sembunyikan layer yang tidak dicentang tanpa menghapusnya dari kanvas */
+    .layer-hidden { opacity: 0 !important; }
+    .stage-toolbar {
+      display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between;
+      margin-top: 14px;
+    }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 8px; }
+    button {
+      font: inherit; font-size: 13px; font-weight: 600; cursor: pointer;
+      border-radius: 999px; padding: 8px 14px; border: 1px solid var(--line);
+      background: #fff; color: var(--ink); transition: .15s ease;
+    }
+    button:hover { border-color: #f5a8c4; color: var(--pink-dark); transform: translateY(-1px); }
+    button.primary { background: var(--pink); border-color: var(--pink); color: #fff; }
+    button.primary:hover { background: var(--pink-dark); color: #fff; }
+    button.soft { background: #fff0f6; border-color: #ffd3e4; color: var(--pink-dark); }
+    button:disabled { opacity: .5; cursor: not-allowed; transform: none; }
+    .meta { font-size: 12px; color: var(--muted); margin-top: 10px; line-height: 1.55; }
+    .panel h2 { margin: 0 0 4px; font-size: 17px; }
+    .panel .sub { margin: 0 0 12px; color: var(--muted); font-size: 13px; line-height: 1.5; }
+    .bg-picker { display: flex; gap: 6px; margin-bottom: 14px; }
+    .bg-picker button.active { background: #2d2433; color: #fff; border-color: #2d2433; }
+    .layer-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+    .layer-item {
+      display: flex; align-items: center; gap: 10px;
+      border: 1px solid var(--line); border-radius: 14px; padding: 9px 11px;
+      background: #fffdfe; cursor: pointer; transition: .15s ease;
+      user-select: none;
+    }
+    .layer-item:hover { border-color: #f5a8c4; }
+    .layer-item input { position: absolute; opacity: 0; pointer-events: none; }
+    .layer-item .swatch {
+      width: 36px; height: 36px; border-radius: 10px; flex: none;
+      background: #f7eef4; border: 1px solid var(--line);
+      display: grid; place-items: center; overflow: hidden;
+    }
+    .layer-item .swatch img { width: 100%; height: 100%; object-fit: contain; display: block; }
+    .layer-item .info { flex: 1; min-width: 0; }
+    .layer-item .name { font-weight: 700; font-size: 13px; display: flex; align-items: center; gap: 6px; }
+    .layer-item .name code { font-size: 11px; font-weight: 600; color: var(--muted); background: #f6eef2; padding: 1px 6px; border-radius: 6px; }
+    .layer-item .desc { font-size: 11.5px; color: var(--muted); margin-top: 2px; line-height: 1.35; }
+    .layer-item .toggle {
+      width: 40px; height: 23px; border-radius: 999px; background: #e8d7df; position: relative; flex: none;
+      transition: background .15s ease;
+    }
+    .layer-item .toggle::after {
+      content: ""; position: absolute; top: 3px; left: 3px; width: 17px; height: 17px;
+      border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.25); transition: transform .15s ease;
+    }
+    .layer-item input:checked ~ .toggle { background: var(--pink); }
+    .layer-item input:checked ~ .toggle::after { transform: translateX(17px); }
+    .layer-item input:focus-visible ~ .toggle { outline: 2px solid var(--pink-dark); outline-offset: 2px; }
+    .layer-item.is-on { border-color: #ffc2da; background: #fff6fa; }
+    .note {
+      margin-top: 14px; font-size: 12px; line-height: 1.55; color: #6b5a72;
+      background: #faf3fb; border: 1px dashed #e6cfe8; border-radius: 14px; padding: 10px 12px;
+    }
+    .note b { color: var(--ink); }
+    .legend { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+    .chip { font-size: 11px; font-weight: 700; padding: 4px 9px; border-radius: 999px; background: #f6edf2; color: #6c5870; }
+    .chip.z { background: #fff0f6; color: var(--pink-dark); }
+    .footer-links { text-align: center; margin-top: 22px; display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+    a.link-btn {
+      text-decoration: none; font-size: 13px; font-weight: 700; color: var(--pink-dark);
+      background: #ffe3ef; border-radius: 999px; padding: 9px 16px; transition: .15s ease;
+    }
+    a.link-btn:hover { background: #ffd0e4; transform: translateY(-1px); }
+    @media (max-width: 860px) {
+      .layout { grid-template-columns: 1fr; }
+    }
+  </style>
+  <link rel="stylesheet" href="css/character-animation.css" />
+</head>
+<body>
+  <div class="wrap">
+    <header class="page-head">
+      <div class="badge">Bagian 1 · Layer Split Preview</div>
+      <h1>Preview Layer Karakter Neko</h1>
+      <p>Semua layer memakai kanvas 2048 × 2048 yang sama sehingga saling menimpa dengan presisi.</p>
+    </header>
+
+    <div class="layout">
+      <!-- Panggung komposisi -->
+      <section class="card">
+        <div class="checker" id="checker">
+          <div class="neko-avatar-stage" id="stage" role="img" aria-label="Komposisi layer karakter Neko">
+            <img class="neko-layer neko-layer-ear-left" data-layer="ear_left" src="assets/character/ear_left.png" alt="" draggable="false" />
+            <img class="neko-layer neko-layer-ear-right" data-layer="ear_right" src="assets/character/ear_right.png" alt="" draggable="false" />
+            <img class="neko-layer neko-layer-base-body" data-layer="base_body" src="assets/character/base_body.png" alt="" draggable="false" />
+            <img class="neko-layer neko-layer-eyeballs" data-layer="eyeballs" src="assets/character/eyeballs.png" alt="" draggable="false" />
+            <img class="neko-layer neko-layer-eyelids-closed" data-layer="eyelids_closed" src="assets/character/eyelids_closed.png" alt="" draggable="false" />
+            <img class="neko-layer neko-layer-glasses-lashes" data-layer="glasses_and_lashes" src="assets/character/glasses_and_lashes.png" alt="" draggable="false" />
+          </div>
+        </div>
+
+        <div class="stage-toolbar">
+          <div class="btn-row">
+            <button class="soft" id="btnAll" type="button">Tampilkan Semua</button>
+            <button class="soft" id="btnOnlyEyes" type="button">Hanya Mata</button>
+            <button class="primary" id="btnBlink" type="button">Simulasi Kedip</button>
+          </div>
+          <div class="bg-picker" role="group" aria-label="Pilih latar panggung">
+            <button type="button" data-bg="checker" class="active">Checker</button>
+            <button type="button" data-bg="light">Terang</button>
+            <button type="button" data-bg="dark">Gelap</button>
+          </div>
+        </div>
+        <div class="meta" id="statusLine">6 dari 6 layer aktif · sumber: assets/raw/character.png (2048×2048).</div>
+      </section>
+
+      <!-- Panel layer -->
+      <aside class="card panel">
+        <h2>Kontrol Layer</h2>
+        <p class="sub">Centang / matikan layer untuk memeriksa hasil pemisahan. Layer ditumpuk sesuai urutan <code>z-index</code>.</p>
+        <ul class="layer-list" id="layerList">
+          <!-- item diisi oleh skrip di bawah, urut tampilan z6 -> z1 -->
+        </ul>
+        <div class="legend">
+          <span class="chip z">z6 glasses_and_lashes</span>
+          <span class="chip z">z5 eyelids_closed</span>
+          <span class="chip z">z4 eyeballs</span>
+          <span class="chip z">z3 base_body</span>
+          <span class="chip z">z2 ear_right</span>
+          <span class="chip z">z1 ear_left</span>
+        </div>
+        <div class="note">
+          <b>Catatan kedip:</b> saat <code>eyelids_closed</code> diaktifkan, layer <code>glasses_and_lashes</code>
+          otomatis disembunyikan dan <code>eyeballs</code> ditutup — persis seperti mekanisme kedip di animator.
+          Layer kelopak sudah membawa salinan bingkai kacamata &amp; alis.
+        </div>
+      </aside>
+    </div>
+
+    <div class="footer-links">
+      <a class="link-btn" href="test-animation.html">Lihat Test Animasi (Bagian 2) →</a>
+      <a class="link-btn" href="index.html">Halaman E-LPG Rayhan (Bagian 3) →</a>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+      var LAYERS = [
+        { key: 'glasses_and_lashes', name: 'glasses_and_lashes', z: 6, on: true, desc: 'Bingkai kacamata, alis, & bulu mata terbuka.' },
+        { key: 'eyelids_closed', name: 'eyelids_closed', z: 5, on: false, desc: 'Kelopak mata tertutup + lengkung bulu mata + salinan bingkai & alis.' },
+        { key: 'eyeballs', name: 'eyeballs', z: 4, on: true, desc: 'Iris / bola mata kiri & kanan (direkonstruksi di bawah bulu mata).' },
+        { key: 'base_body', name: 'base_body', z: 3, on: true, desc: 'Badan & kepala tanpa telinga, bola mata, kacamata, alis, dan bulu mata.' },
+        { key: 'ear_right', name: 'ear_right', z: 2, on: true, desc: 'Telinga kanan (di belakang kepala; berputar pada pivot 83% 25.9%).' },
+        { key: 'ear_left', name: 'ear_left', z: 1, on: true, desc: 'Telinga kiri (di belakang kepala; berputar pada pivot 26.8% 22.1%).' }
+      ];
+
+      var stage = document.getElementById('stage');
+      var checker = document.getElementById('checker');
+      var listEl = document.getElementById('layerList');
+      var statusEl = document.getElementById('statusLine');
+      var state = {};
+      LAYERS.forEach(function (l) { state[l.key] = l.on; });
+      var blinkTimer = null;
+
+      function layerImg(key) { return stage.querySelector('[data-layer="' + key + '"]'); }
+
+      /* Terapkan aturan tampil/sembunyi termasuk mode kedip preview */
+      function apply() {
+        var blinkPreview = !!state.eyelids_closed;
+        LAYERS.forEach(function (l) {
+          var img = layerImg(l.key);
+          var visible = state[l.key];
+          if (blinkPreview) {
+            if (l.key === 'eyeballs' || l.key === 'glasses_and_lashes') visible = false;
+            if (l.key === 'eyelids_closed') visible = true;
+          }
+          img.classList.toggle('layer-hidden', !visible || (!state[l.key] && l.key !== 'eyelids_closed'));
+          img.style.opacity = visible ? '1' : '0';
+        });
+        /* Tombol kelopak mengikuti state; saat aktif, kacamata & mata ditutup */
+        var onCount = 0;
+        LAYERS.forEach(function (l) {
+          var effective = state[l.key];
+          if (l.key === 'eyelids_closed') effective = state.eyelids_closed && state[l.key];
+          if (effective) onCount++;
+        });
+        statusEl.textContent = (blinkPreview
+          ? 'Mode kedip aktif: eyeballs & glasses_and_lashes disembunyikan otomatis, eyelids_closed ditampilkan. '
+          : '') + onCount + ' dari 6 layer aktif · sumber: assets/raw/character.png (2048×2048).';
+      }
+
+      /* Bangun daftar kontrol layer */
+      LAYERS.forEach(function (l) {
+        var li = document.createElement('li');
+        var label = document.createElement('label');
+        label.className = 'layer-item';
+        label.setAttribute('for', 'chk-' + l.key);
+        label.innerHTML =
+          '<input type="checkbox" id="chk-' + l.key + '" data-key="' + l.key + '"' + (l.on ? ' checked' : '') + ' />' +
+          '<span class="swatch"><img src="assets/character/' + l.key + '.png" alt="" draggable="false" /></span>' +
+          '<span class="info">' +
+            '<span class="name"><code>z' + l.z + '</code> ' + l.name + '</span>' +
+            '<span class="desc">' + l.desc + '</span>' +
+          '</span>' +
+          '<span class="toggle" aria-hidden="true"></span>';
+        li.appendChild(label);
+        listEl.appendChild(li);
+        var chk = label.querySelector('input');
+        chk.addEventListener('change', function () {
+          state[l.key] = chk.checked;
+          label.classList.toggle('is-on', chk.checked);
+          /* Jika pengguna menyalakan kacamata saat mode kedip, matikan kelopak dulu */
+          if (l.key === 'glasses_and_lashes' && chk.checked && state.eyelids_closed) {
+            state.eyelids_closed = false;
+            document.getElementById('chk-eyelids_closed').checked = false;
+            document.getElementById('chk-eyelids_closed').closest('.layer-item').classList.remove('is-on');
+          }
+          apply();
+        });
+        label.classList.toggle('is-on', l.on);
+      });
+
+      function syncCheckboxes() {
+        LAYERS.forEach(function (l) {
+          var chk = document.getElementById('chk-' + l.key);
+          if (chk) {
+            chk.checked = !!state[l.key];
+            chk.closest('.layer-item').classList.toggle('is-on', !!state[l.key]);
+          }
+        });
+      }
+
+      document.getElementById('btnAll').addEventListener('click', function () {
+        LAYERS.forEach(function (l) { state[l.key] = (l.key !== 'eyelids_closed'); });
+        syncCheckboxes(); apply();
+      });
+      document.getElementById('btnOnlyEyes').addEventListener('click', function () {
+        /* Tampilkan base + eyeballs + glasses (tanpa telinga & kelopak) */
+        LAYERS.forEach(function (l) {
+          state[l.key] = ['base_body', 'eyeballs', 'glasses_and_lashes'].indexOf(l.key) !== -1;
+        });
+        syncCheckboxes(); apply();
+      });
+      document.getElementById('btnBlink').addEventListener('click', function () {
+        /* Simulasi kedip: tampilkan kelopak ±140ms lalu kembali */
+        var prevEyes = state.eyelids_closed;
+        state.eyelids_closed = true;
+        syncCheckboxes(); apply();
+        clearTimeout(blinkTimer);
+        blinkTimer = setTimeout(function () {
+          state.eyelids_closed = prevEyes;
+          syncCheckboxes(); apply();
+        }, 160);
+      });
+
+      /* Pemilih latar */
+      Array.prototype.forEach.call(document.querySelectorAll('.bg-picker button'), function (btn) {
+        btn.addEventListener('click', function () {
+          Array.prototype.forEach.call(document.querySelectorAll('.bg-picker button'), function (b) { b.classList.remove('active'); });
+          btn.classList.add('active');
+          checker.classList.remove('light', 'dark');
+          if (btn.dataset.bg !== 'checker') checker.classList.add(btn.dataset.bg);
+        });
+      });
+
+      apply();
+    })();
+  </script>
+</body>
+</html>

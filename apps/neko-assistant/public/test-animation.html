@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Test Animasi — Neko Assistant</title>
+  <link rel="stylesheet" href="css/character-animation.css" />
+  <style>
+    :root {
+      --pink: #f06292;
+      --pink-dark: #c2185b;
+      --purple: #7c4dff;
+      --ink: #2d2433;
+      --muted: #7a6c80;
+      --card: #ffffff;
+      --line: #f1dfe8;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 0% 0%, #ffe1ee 0%, transparent 40%),
+        radial-gradient(circle at 100% 10%, #e8e0ff 0%, transparent 36%),
+        #fbf7fa;
+      min-height: 100vh;
+      padding: 26px 16px 48px;
+    }
+    .wrap { max-width: 1080px; margin: 0 auto; }
+    .page-head { text-align: center; margin-bottom: 20px; }
+    .badge {
+      display: inline-flex; align-items: center; gap: 8px;
+      background: #ffe3ef; color: var(--pink-dark);
+      font-weight: 700; font-size: 12px; letter-spacing: .08em; text-transform: uppercase;
+      padding: 6px 14px; border-radius: 999px; margin-bottom: 10px;
+    }
+    .page-head h1 { margin: 0 0 6px; font-size: clamp(24px, 4vw, 34px); }
+    .page-head p { margin: 0; color: var(--muted); font-size: 14px; }
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(300px, .9fr) minmax(320px, 1.1fr);
+      gap: 22px;
+      align-items: start;
+    }
+    .card {
+      background: var(--card); border: 1px solid var(--line); border-radius: 26px;
+      box-shadow: 0 18px 44px rgba(194, 24, 91, .08); padding: 20px;
+    }
+    /* ---- Panggung ---- */
+    .stage-card { display: flex; flex-direction: column; align-items: center; gap: 14px; }
+    .stage-shell {
+      position: relative; width: min(100%, 380px); aspect-ratio: 1/1;
+      display: grid; place-items: center; border-radius: 30px;
+      background:
+        radial-gradient(circle at 50% 35%, #fff 0%, #fff0f7 45%, #ffd9eb 100%);
+      border: 1px solid var(--line);
+      overflow: hidden;
+    }
+    .stage-shell::before {
+      content: ""; position: absolute; inset: 18px; border-radius: 24px;
+      border: 2px dashed rgba(240, 98, 146, .18); pointer-events: none;
+    }
+    #mainStage { --neko-size: 340px; width: min(340px, 86%); height: auto; aspect-ratio: 1/1; cursor: pointer; border-radius: 32px; }
+    .state-pill {
+      display: inline-flex; align-items: center; gap: 8px;
+      background: #fff0f6; color: var(--pink-dark); border: 1px solid #ffd3e4;
+      padding: 7px 14px; border-radius: 999px; font-size: 13px; font-weight: 700;
+    }
+    .state-pill .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--pink); box-shadow: 0 0 0 4px rgba(240, 98, 146, .18); }
+    .state-pill[data-state="listening"] { background: #e9f7ff; color: #0b6a91; border-color: #bfe6f7; }
+    .state-pill[data-state="listening"] .dot { background: #1aa3d8; box-shadow: 0 0 0 4px rgba(26, 163, 216, .18); }
+    .state-pill[data-state="thinking"] { background: #f1ecff; color: #5b34c7; border-color: #dcd0ff; }
+    .state-pill[data-state="thinking"] .dot { background: var(--purple); box-shadow: 0 0 0 4px rgba(124, 77, 255, .18); }
+    .state-pill[data-state="speaking"] { background: #fff6e5; color: #9a6100; border-color: #ffe2b0; }
+    .state-pill[data-state="speaking"] .dot { background: #ffa726; box-shadow: 0 0 0 4px rgba(255, 167, 38, .2); }
+    .hint { margin: 0; font-size: 12.5px; color: var(--muted); text-align: center; line-height: 1.55; }
+    .hint kbd {
+      background: #f6eef2; border: 1px solid #ead6e1; border-bottom-width: 2px; border-radius: 6px;
+      padding: 1px 6px; font-size: 11px; font-family: inherit; font-weight: 700; color: #6c5870;
+    }
+    .eye-readout { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+    .eye-readout span {
+      font-size: 11.5px; font-weight: 700; color: #6c5870; background: #faf3fb;
+      border: 1px solid #eddcf0; border-radius: 999px; padding: 4px 10px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* ---- Panel debug ---- */
+    .panel h2 { margin: 0 0 4px; font-size: 18px; }
+    .panel .sub { margin: 0 0 14px; color: var(--muted); font-size: 13px; line-height: 1.5; }
+    .section { margin-bottom: 16px; }
+    .section-title {
+      font-size: 11.5px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase;
+      color: #9a829c; margin: 0 0 8px;
+    }
+    .btn-grid { display: flex; flex-wrap: wrap; gap: 8px; }
+    button {
+      font: inherit; font-size: 13px; font-weight: 700; cursor: pointer;
+      border-radius: 999px; padding: 9px 14px; border: 1px solid var(--line);
+      background: #fff; color: var(--ink); transition: .15s ease;
+    }
+    button:hover { border-color: #f5a8c4; color: var(--pink-dark); transform: translateY(-1px); }
+    button:active { transform: translateY(0) scale(.98); }
+    button.pink { background: var(--pink); border-color: var(--pink); color: #fff; }
+    button.pink:hover { background: var(--pink-dark); color: #fff; }
+    button.soft { background: #fff0f6; border-color: #ffd3e4; color: var(--pink-dark); }
+    button.state-btn.active { background: #2d2433; color: #fff; border-color: #2d2433; }
+    .state-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+    .state-row button { padding: 9px 6px; }
+    .slider-row { display: grid; grid-template-columns: 128px 1fr 62px; gap: 10px; align-items: center; margin-bottom: 8px; }
+    .slider-row label { font-size: 12.5px; font-weight: 600; color: #5c4c64; }
+    .slider-row output { font-size: 12px; font-weight: 700; color: var(--pink-dark); text-align: right; font-variant-numeric: tabular-nums; }
+    input[type="range"] { width: 100%; accent-color: var(--pink); cursor: pointer; }
+    .calib-box { background: #faf5fc; border: 1px dashed #e6cfe8; border-radius: 16px; padding: 12px; }
+    .calib-box .mini-title { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+    .calib-box .mini-title b { font-size: 12.5px; }
+    .link-btn-sm { font-size: 11.5px; font-weight: 700; color: var(--pink-dark); background: #ffe3ef; border: 0; padding: 5px 10px; }
+    .link-btn-sm:hover { background: #ffd0e4; color: var(--pink-dark); }
+    .toggle-row { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: #5c4c64; margin-top: 4px; }
+    .toggle-row input { accent-color: var(--pink); width: 16px; height: 16px; }
+    .footer-links { text-align: center; margin-top: 22px; display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+    a.link-btn {
+      text-decoration: none; font-size: 13px; font-weight: 700; color: var(--pink-dark);
+      background: #ffe3ef; border-radius: 999px; padding: 9px 16px; transition: .15s ease;
+    }
+    a.link-btn:hover { background: #ffd0e4; transform: translateY(-1px); }
+    @media (max-width: 880px) { .layout { grid-template-columns: 1fr; } }
+    @media (max-width: 420px) {
+      .state-row { grid-template-columns: repeat(2, 1fr); }
+      .slider-row { grid-template-columns: 104px 1fr 54px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="page-head">
+      <div class="badge">Bagian 2 · Character Animator</div>
+      <h1>Test Animasi Neko Assistant</h1>
+      <p>Uji eye tracking, kedip acak, kedutan telinga, dan state animasi dari <code>NekoCharacterAnimator</code>.</p>
+    </header>
+
+    <div class="layout">
+      <!-- Panggung utama -->
+      <section class="card stage-card">
+        <div class="stage-shell" id="stageShell">
+          <div class="neko-avatar-stage" id="mainStage" aria-label="Neko Assistant — uji animasi">
+            <img class="neko-layer neko-layer-ear-left" src="assets/character/ear_left.png" alt="" draggable="false" />
+            <img class="neko-layer neko-layer-ear-right" src="assets/character/ear_right.png" alt="" draggable="false" />
+            <img class="neko-layer neko-layer-base-body" src="assets/character/base_body.png" alt="" draggable="false" />
+            <img class="neko-layer neko-layer-eyeballs" src="assets/character/eyeballs.png" alt="" draggable="false" />
+            <img class="neko-layer neko-layer-eyelids-closed" src="assets/character/eyelids_closed.png" alt="" draggable="false" />
+            <img class="neko-layer neko-layer-glasses-lashes" src="assets/character/glasses_and_lashes.png" alt="" draggable="false" />
+          </div>
+        </div>
+
+        <div class="state-pill" id="statePill" data-state="idle">
+          <span class="dot"></span>
+          <span>State: <b id="stateLabel">idle</b></span>
+        </div>
+
+        <p class="hint">
+          Gerakkan kursor atau sentuh layar di mana saja — mata mengikuti pointer dan kembali ke tengah
+          setelah <b>4 detik</b> diam. <kbd>Hover</kbd> / <kbd>Klik</kbd> karakter untuk kedutan dua telinga + kedip cepat.
+        </p>
+
+        <div class="eye-readout">
+          <span id="readoutEye">eye: 0.00, 0.00 px</span>
+          <span id="readoutBlink">blink: siap</span>
+          <span id="readoutTwitch">twitch: siap</span>
+        </div>
+      </section>
+
+      <!-- Panel debug -->
+      <aside class="card panel">
+        <h2>Debug Panel</h2>
+        <p class="sub">Semua kontrol memanggil API publik <code>NekoCharacterAnimator</code>. Angka dapat diubah langsung untuk kalibrasi.</p>
+
+        <div class="section">
+          <p class="section-title">Aksi Cepat</p>
+          <div class="btn-grid">
+            <button type="button" class="pink" id="btnBlink">Trigger Blink</button>
+            <button type="button" class="soft" id="btnBlinkDouble">Double Blink</button>
+            <button type="button" class="soft" id="btnTwitchLeft">Twitch Left Ear</button>
+            <button type="button" class="soft" id="btnTwitchRight">Twitch Right Ear</button>
+            <button type="button" class="soft" id="btnTwitchBoth">Twitch Both Ears</button>
+          </div>
+        </div>
+
+        <div class="section">
+          <p class="section-title">State Animasi</p>
+          <div class="state-row" id="stateRow">
+            <button type="button" class="state-btn active" data-state="idle">idle</button>
+            <button type="button" class="state-btn" data-state="listening">listening</button>
+            <button type="button" class="state-btn" data-state="thinking">thinking</button>
+            <button type="button" class="state-btn" data-state="speaking">speaking</button>
+          </div>
+        </div>
+
+        <div class="section">
+          <p class="section-title">Kalibrasi Telinga (CSS Variables)</p>
+          <div class="calib-box">
+            <div class="mini-title">
+              <b>--ear-left-origin</b>
+              <button type="button" class="link-btn-sm" id="btnResetEarL">Reset</button>
+            </div>
+            <div class="slider-row">
+              <label for="earLX">Pivot X kiri (%)</label>
+              <input type="range" id="earLX" min="0" max="100" step="0.1" value="26.8" />
+              <output id="earLXOut">26.8%</output>
+            </div>
+            <div class="slider-row">
+              <label for="earLY">Pivot Y kiri (%)</label>
+              <input type="range" id="earLY" min="0" max="100" step="0.1" value="22.1" />
+              <output id="earLYOut">22.1%</output>
+            </div>
+            <div class="mini-title" style="margin-top:12px">
+              <b>--ear-right-origin</b>
+              <button type="button" class="link-btn-sm" id="btnResetEarR">Reset</button>
+            </div>
+            <div class="slider-row">
+              <label for="earRX">Pivot X kanan (%)</label>
+              <input type="range" id="earRX" min="0" max="100" step="0.1" value="83" />
+              <output id="earRXOut">83.0%</output>
+            </div>
+            <div class="slider-row">
+              <label for="earRY">Pivot Y kanan (%)</label>
+              <input type="range" id="earRY" min="0" max="100" step="0.1" value="25.9" />
+              <output id="earRYOut">25.9%</output>
+            </div>
+          </div>
+        </div>
+
+        <div class="section">
+          <p class="section-title">Kalibrasi Mata</p>
+          <div class="slider-row">
+            <label for="maxOffset">maxOffset (px)</label>
+            <input type="range" id="maxOffset" min="0" max="8" step="0.1" value="4" />
+            <output id="maxOffsetOut">4.0 px</output>
+          </div>
+          <p class="hint" style="text-align:left;margin:2px 0 0">
+            Offset efektif = <code>maxOffset × (lebar panggung / 220)</code>. Nilai yang disarankan 3.5–4.5px.
+          </p>
+          <label class="toggle-row" for="chkGrid">
+            <input type="checkbox" id="chkGrid" />
+            Tampilkan panduan silang &amp; titik pivot
+          </label>
+        </div>
+      </aside>
+    </div>
+
+    <div class="footer-links">
+      <a class="link-btn" href="preview-layers.html">← Preview Layer (Bagian 1)</a>
+      <a class="link-btn" href="index.html">Halaman E-LPG Rayhan (Bagian 3) →</a>
+    </div>
+  </div>
+
+  <!-- Panduan pivot (opsional) -->
+  <script src="js/character-animator.js"></script>
+  <script>
+    (function () {
+      'use strict';
+      var stage = document.getElementById('mainStage');
+      var animator = new NekoCharacterAnimator(stage, {
+        maxOffset: 4,
+        earLeftOrigin: '26.8% 22.1%',
+        earRightOrigin: '83.0% 25.9%',
+        // percepat sedikit agar mudah diamati saat pengujian
+        blinkMinDelay: 2400,
+        blinkMaxDelay: 4600,
+        earTwitchMinDelay: 3500,
+        earTwitchMaxDelay: 6500
+      });
+      window.animator = animator;   // memudahkan debugging di console
+
+      var stateLabel = document.getElementById('stateLabel');
+      var statePill = document.getElementById('statePill');
+      var stateButtons = document.querySelectorAll('.state-btn');
+
+      function setState(state) {
+        animator.setState(state);
+        stateLabel.textContent = animator.getState();
+        statePill.setAttribute('data-state', animator.getState());
+        Array.prototype.forEach.call(stateButtons, function (b) {
+          b.classList.toggle('active', b.dataset.state === animator.getState());
+        });
+      }
+      Array.prototype.forEach.call(stateButtons, function (b) {
+        b.addEventListener('click', function () { setState(b.dataset.state); });
+      });
+      setState('idle');
+
+      /* Tombol aksi */
+      document.getElementById('btnBlink').addEventListener('click', function () { animator.blink(); });
+      document.getElementById('btnBlinkDouble').addEventListener('click', function () {
+        animator.blink(true);
+        setTimeout(function () { animator.blink(true); }, 150);
+      });
+      document.getElementById('btnTwitchLeft').addEventListener('click', function () { animator.twitchEar('left'); });
+      document.getElementById('btnTwitchRight').addEventListener('click', function () { animator.twitchEar('right'); });
+      document.getElementById('btnTwitchBoth').addEventListener('click', function () { animator.twitchEar('both'); });
+
+      /* Slider origin telinga */
+      var earInputs = {
+        lx: document.getElementById('earLX'), ly: document.getElementById('earLY'),
+        rx: document.getElementById('earRX'), ry: document.getElementById('earRY')
+      };
+      var earOut = {
+        lx: document.getElementById('earLXOut'), ly: document.getElementById('earLYOut'),
+        rx: document.getElementById('earRXOut'), ry: document.getElementById('earRYOut')
+      };
+      function fmt(v) { return (Math.round(parseFloat(v) * 10) / 10).toFixed(1) + '%'; }
+      function applyEarOrigins() {
+        Object.keys(earInputs).forEach(function (k) { earOut[k].textContent = fmt(earInputs[k].value); });
+        animator.setEarOrigins(
+          fmt(earInputs.lx.value) + ' ' + fmt(earInputs.ly.value),
+          fmt(earInputs.rx.value) + ' ' + fmt(earInputs.ry.value)
+        );
+      }
+      Object.keys(earInputs).forEach(function (k) { earInputs[k].addEventListener('input', applyEarOrigins); });
+      document.getElementById('btnResetEarL').addEventListener('click', function () {
+        earInputs.lx.value = 26.8; earInputs.ly.value = 22.1; applyEarOrigins();
+      });
+      document.getElementById('btnResetEarR').addEventListener('click', function () {
+        earInputs.rx.value = 83; earInputs.ry.value = 25.9; applyEarOrigins();
+      });
+
+      /* Slider maxOffset */
+      var maxOffsetInput = document.getElementById('maxOffset');
+      var maxOffsetOut = document.getElementById('maxOffsetOut');
+      maxOffsetInput.addEventListener('input', function () {
+        var v = parseFloat(maxOffsetInput.value);
+        maxOffsetOut.textContent = v.toFixed(1) + ' px';
+        animator.setMaxOffset(v);
+      });
+
+      /* Panduan pivot & silang */
+      var gridEl = null;
+      var chkGrid = document.getElementById('chkGrid');
+      function updateGuide() {
+        if (!gridEl) return;
+        var cs = getComputedStyle(stage);
+        var lo = cs.getPropertyValue('--ear-left-origin').trim().split(/\s+/);
+        var ro = cs.getPropertyValue('--ear-right-origin').trim().split(/\s+/);
+        var dots = gridEl.querySelectorAll('.pivot-dot');
+        if (dots.length === 2 && lo.length === 2 && ro.length === 2) {
+          dots[0].style.left = lo[0]; dots[0].style.top = lo[1];
+          dots[1].style.left = ro[0]; dots[1].style.top = ro[1];
+        }
+      }
+      chkGrid.addEventListener('change', function () {
+        if (chkGrid.checked) {
+          if (!gridEl) {
+            gridEl = document.createElement('div');
+            gridEl.style.cssText = 'position:absolute;inset:0;pointer-events:none;z-index:30;';
+            gridEl.innerHTML =
+              '<div style="position:absolute;left:50%;top:0;bottom:0;width:1px;background:rgba(33,150,243,.45)"></div>' +
+              '<div style="position:absolute;top:50%;left:0;right:0;height:1px;background:rgba(33,150,243,.45)"></div>' +
+              '<div class="pivot-dot" style="position:absolute;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;background:#2196f3;border:2px solid #fff;box-shadow:0 0 0 1px #2196f3"></div>' +
+              '<div class="pivot-dot" style="position:absolute;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;background:#9c27b0;border:2px solid #fff;box-shadow:0 0 0 1px #9c27b0"></div>';
+            stage.appendChild(gridEl);
+          }
+          gridEl.style.display = 'block';
+          updateGuide();
+        } else if (gridEl) {
+          gridEl.style.display = 'none';
+        }
+      });
+      stage.addEventListener('input', updateGuide);
+
+      /* Readout langsung */
+      var readoutEye = document.getElementById('readoutEye');
+      var readoutBlink = document.getElementById('readoutBlink');
+      var readoutTwitch = document.getElementById('readoutTwitch');
+      var lastBlink = false, lastTwitchL = false, lastTwitchR = false;
+      setInterval(function () {
+        var e = animator._eye;
+        readoutEye.textContent = 'eye: ' + e.x.toFixed(2) + ', ' + e.y.toFixed(2) + ' px';
+        var blinkNow = stage.classList.contains('is-blinking');
+        if (blinkNow !== lastBlink) {
+          lastBlink = blinkNow;
+          readoutBlink.textContent = blinkNow ? 'blink: menutup…' : 'blink: selesai';
+        }
+        var tl = animator.earLeft.classList.contains('twitch-left');
+        var tr = animator.earRight.classList.contains('twitch-right');
+        if (tl !== lastTwitchL || tr !== lastTwitchR) {
+          lastTwitchL = tl; lastTwitchR = tr;
+          readoutTwitch.textContent = (tl || tr) ? 'twitch: aktif' : 'twitch: siap';
+        }
+      }, 60);
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,14 @@
+{
+  "name": "e-lpg-rayhan-ai-platform",
+  "private": true,
+  "version": "1.0.0",
+  "description": "E-LPG Rayhan AI — full-stack finance intelligence platform",
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "build": "npm --prefix frontend run build",
+    "typecheck": "npm --prefix frontend run typecheck",
+    "test:backend": "node scripts/test-backend.mjs",
+    "test:e2e": "node frontend/scripts/e2e.mjs",
+    "android:build": "npm --prefix frontend run android:build"
+  }
+}

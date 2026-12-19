@@ -1,0 +1,6 @@
+# Dependency Python untuk scripts/split_layers.py (Bagian 1)
+opencv-python>=4.8
+Pillow>=10.0
+numpy>=1.24
+# Opsional: hapus background otomatis jika gambar sumber belum transparan
+# rembg>=2.0

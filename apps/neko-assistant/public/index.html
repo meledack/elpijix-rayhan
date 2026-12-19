@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Neko Assistant — asisten virtual Pangkalan Gas E-LPG Rayhan untuk informasi harga, stok, dan cara pesan Tabung Gas Elpiji 3 kg." />
+  <title>Neko Assistant — E-LPG Rayhan</title>
+  <link rel="stylesheet" href="css/character-animation.css" />
+  <link rel="stylesheet" href="css/chatbot-widget.css" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🐱%3C/text%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --pink: #f06292;
+      --pink-dark: #c2185b;
+      --green: #10b981;
+      --green-dark: #047857;
+      --ink: #22302b;
+      --muted: #64746e;
+      --line: #dceee6;
+      --card: #ffffff;
+      --font: "Segoe UI", "Plus Jakarta Sans", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: var(--font);
+      color: var(--ink);
+      line-height: 1.6;
+      background:
+        radial-gradient(900px 480px at 88% -8%, #ffe1ef 0%, transparent 60%),
+        radial-gradient(800px 480px at -10% 20%, #dcfce7 0%, transparent 55%),
+        linear-gradient(180deg, #fffafc 0%, #f8fdfa 100%);
+    }
+    .container { width: min(1080px, calc(100% - 40px)); margin: 0 auto; }
+    .nav { border-bottom: 1px solid var(--line); background: rgba(255, 255, 255, .78); backdrop-filter: blur(12px); position: sticky; top: 0; z-index: 20; }
+    .nav-inner { height: 68px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 900; font-size: 19px; color: var(--ink); text-decoration: none; }
+    .brand-logo { width: 40px; height: 40px; border-radius: 13px; display: grid; place-items: center; background: linear-gradient(140deg, #34d399, #059669); color: #fff; font-size: 20px; }
+    .brand b { color: var(--green-dark); }
+    .nav-links { display: flex; gap: 20px; list-style: none; margin: 0; padding: 0; }
+    .nav-links a { color: var(--muted); text-decoration: none; font-weight: 700; font-size: 14px; }
+    .nav-links a:hover { color: var(--green-dark); }
+    .btn { display: inline-flex; align-items: center; gap: 8px; border: 0; cursor: pointer; font-family: inherit; font-weight: 800; font-size: 14px; padding: 12px 18px; border-radius: 14px; text-decoration: none; transition: .18s ease; }
+    .btn-primary { background: linear-gradient(140deg, #10b981, #047857); color: #fff; box-shadow: 0 12px 26px rgba(5, 150, 105, .28); }
+    .btn-primary:hover { transform: translateY(-1px); }
+    .btn-ghost { background: #fff; color: var(--green-dark); border: 1px solid var(--line); }
+    .btn-pink { background: linear-gradient(140deg, #ff8fb8, #e91e63); color: #fff; box-shadow: 0 12px 26px rgba(233, 30, 99, .24); }
+    .hero { padding: 68px 0 44px; }
+    .hero-grid { display: grid; grid-template-columns: 1.15fr .85fr; gap: 44px; align-items: center; }
+    .eyebrow { display: inline-flex; align-items: center; gap: 8px; background: #ecfdf5; color: var(--green-dark); border: 1px solid #bbf7d0; padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 800; letter-spacing: .02em; }
+    h1 { font-size: clamp(30px, 5vw, 48px); line-height: 1.1; letter-spacing: -.03em; margin: 16px 0 14px; }
+    h1 span { color: var(--green-dark); }
+    .lead { color: var(--muted); font-size: 16px; max-width: 560px; }
+    .hero-cta { display: flex; flex-wrap: wrap; gap: 10px; margin: 24px 0 20px; }
+    .stats { display: flex; flex-wrap: wrap; gap: 8px; }
+    .chip { background: #fff; border: 1px solid var(--line); border-radius: 999px; padding: 7px 12px; font-size: 12px; font-weight: 700; color: #3c4f48; }
+    .hero-card { background: linear-gradient(160deg, #ffffff 0%, #fff5fa 100%); border: 1px solid var(--line); border-radius: 28px; padding: 26px; box-shadow: 0 22px 50px rgba(4, 120, 87, .12); text-align: center; }
+    .hero-card .mini { font-size: 12px; font-weight: 800; color: var(--pink-dark); letter-spacing: .08em; text-transform: uppercase; }
+    .hero-card h3 { margin: 8px 0 6px; font-size: 21px; }
+    .hero-card p { color: var(--muted); font-size: 13.5px; margin: 0 0 16px; }
+    .info-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin: 8px 0 44px; }
+    .info-card { background: #fff; border: 1px solid var(--line); border-radius: 18px; padding: 16px; box-shadow: 0 8px 20px rgba(4, 120, 87, .06); }
+    .info-card .k { font-size: 10px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: #8aa198; }
+    .info-card .v { font-size: 17px; font-weight: 900; margin-top: 3px; }
+    .info-card .s { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+    section.block { padding: 44px 0; }
+    .head { text-align: center; max-width: 640px; margin: 0 auto 28px; }
+    .head .tag { display: inline-block; background: #ecfdf5; color: var(--green-dark); border: 1px solid #bbf7d0; padding: 5px 12px; border-radius: 999px; font-size: 11.5px; font-weight: 800; }
+    .head h2 { font-size: clamp(24px, 3.4vw, 34px); letter-spacing: -.02em; margin: 10px 0 8px; }
+    .head p { color: var(--muted); margin: 0; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+    .card { background: #fff; border: 1px solid var(--line); border-radius: 20px; padding: 22px; }
+    .card .ico { width: 46px; height: 46px; border-radius: 14px; display: grid; place-items: center; font-size: 22px; background: #ecfdf5; margin-bottom: 12px; }
+    .card h3 { margin: 0 0 6px; font-size: 17px; }
+    .card p { margin: 0; color: var(--muted); font-size: 13.5px; }
+    .faq { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    details.faq-item { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 14px 18px; }
+    details.faq-item summary { font-weight: 800; cursor: pointer; font-size: 14px; }
+    details.faq-item .body { color: var(--muted); font-size: 13px; margin-top: 8px; }
+    .embed-card { background: linear-gradient(135deg, #064e3b, #047857); color: #fff; border-radius: 24px; padding: 32px; display: grid; grid-template-columns: 1fr auto; gap: 24px; align-items: center; margin: 10px 0 44px; }
+    .embed-card h2 { margin: 0 0 8px; font-size: 24px; }
+    .embed-card p { margin: 0; color: #bbf7d0; font-size: 13.5px; max-width: 560px; }
+    .embed-card code { display: inline-block; margin-top: 12px; background: rgba(255, 255, 255, .12); border: 1px solid rgba(255, 255, 255, .2); border-radius: 10px; padding: 9px 12px; font-size: 12px; word-break: break-all; }
+    footer { border-top: 1px solid var(--line); padding: 22px 0 34px; color: var(--muted); font-size: 12.5px; }
+    .foot-inner { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; }
+    footer a { color: var(--green-dark); font-weight: 700; text-decoration: none; }
+    @media (max-width: 860px) {
+      .hero-grid, .faq, .embed-card { grid-template-columns: 1fr; }
+      .info-grid { grid-template-columns: repeat(2, 1fr); }
+      .grid-3 { grid-template-columns: 1fr; }
+      .nav-links { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <header class="nav">
+    <div class="container nav-inner">
+      <a class="brand" href="#top" aria-label="E-LPG Rayhan beranda">
+        <span class="brand-logo" aria-hidden="true">🐱</span>
+        <span>Neko <b>E-LPG Rayhan</b></span>
+      </a>
+      <ul class="nav-links">
+        <li><a href="#layanan">Layanan</a></li>
+        <li><a href="#info">Info Gas 3 kg</a></li>
+        <li><a href="#faq">FAQ</a></li>
+      </ul>
+      <button type="button" class="btn btn-pink" data-open-chat>💬 Buka Chat Neko</button>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="hero">
+      <div class="container hero-grid">
+        <div>
+          <span class="eyebrow"><span>●</span> Asisten Virtual Pangkalan Gas E-LPG Rayhan</span>
+          <h1>Butuh gas 3 kg? Tanya <span>Neko</span> dulu 🐾</h1>
+          <p class="lead">
+            Neko siap membantu kamu soal harga Tabung Gas Elpiji 3 kg, stok terkini, cara pesan antar atau ambil di tempat,
+            pembayaran tunai (COD), jam buka, dan lokasi pangkalan E-LPG Rayhan di Palembang.
+          </p>
+          <div class="hero-cta">
+            <button type="button" class="btn btn-primary" data-open-chat>💬 Mulai Chat dengan Neko</button>
+            <a class="btn btn-ghost" href="#info">Lihat Info Gas 3 kg ↓</a>
+          </div>
+          <div class="stats">
+            <span class="chip">💰 Harga &amp; stok real-time</span>
+            <span class="chip">🛵 Antar rumah / ambil sendiri</span>
+            <span class="chip">💵 Bayar tunai (COD)</span>
+            <span class="chip">🕒 Setiap hari 07.00–21.00 WIB</span>
+          </div>
+        </div>
+        <div class="hero-card">
+          <div class="mini">Knowledge Base</div>
+          <h3>Terhubung ke data E-LPG Rayhan</h3>
+          <p>Jawaban Neko mengikuti knowledge base E-LPG Rayhan dan mengambil harga serta stok terbaru langsung dari API aplikasi.</p>
+          <button type="button" class="btn btn-pink" data-ask="Berapa harga gas 3 kg sekarang?">💰 Tanya Harga Gas</button>
+        </div>
+      </div>
+    </section>
+
+    <div class="container" id="info">
+      <div class="info-grid">
+        <div class="info-card">
+          <div class="k">Produk</div>
+          <div class="v">Gas 3 kg</div>
+          <div class="s">Tabung Gas Elpiji bersubsidi</div>
+        </div>
+        <div class="info-card">
+          <div class="k">Harga aktif</div>
+          <div class="v">Rp 22.000</div>
+          <div class="s">Per tabung (dapat berubah)</div>
+        </div>
+        <div class="info-card">
+          <div class="k">Pembayaran</div>
+          <div class="v">Tunai / COD</div>
+          <div class="s">Saat pesanan diterima</div>
+        </div>
+        <div class="info-card">
+          <div class="k">Jam operasional</div>
+          <div class="v">07.00–21.00</div>
+          <div class="s">Setiap hari, WIB</div>
+        </div>
+      </div>
+    </div>
+
+    <section class="block" id="layanan">
+      <div class="container">
+        <div class="head">
+          <span class="tag">Yang bisa ditanyakan ke Neko</span>
+          <h2>Ada yang bisa Neko bantu?</h2>
+          <p>Klik salah satu kartu untuk langsung bertanya ke Neko Assistant di widget pojok kanan bawah.</p>
+        </div>
+        <div class="grid-3">
+          <article class="card">
+            <div class="ico">💰</div>
+            <h3>Harga &amp; Stok</h3>
+            <p>Tanyakan harga aktif per tabung dan ketersediaan stok gas 3 kg sebelum memesan.</p>
+            <button type="button" class="btn btn-ghost" style="margin-top:12px;" data-ask="Berapa harga dan stok gas 3 kg sekarang?">Tanya Harga &amp; Stok →</button>
+          </article>
+          <article class="card">
+            <div class="ico">🛒</div>
+            <h3>Cara Pesan</h3>
+            <p>Panduan daftar/login, memilih jumlah tabung, antar ke rumah atau ambil di pangkalan, sampai pantau status pesanan.</p>
+            <button type="button" class="btn btn-ghost" style="margin-top:12px;" data-ask="Bagaimana cara memesan gas 3 kg?">Tanya Cara Pesan →</button>
+          </article>
+          <article class="card">
+            <div class="ico">📍</div>
+            <h3>Lokasi &amp; Jam Buka</h3>
+            <p>Alamat pangkalan di Jl. Rambutan Dalam No.1453, 30 Ilir, Palembang, serta jam operasional dan kontak WhatsApp.</p>
+            <button type="button" class="btn btn-ghost" style="margin-top:12px;" data-ask="Di mana lokasi dan jam buka pangkalan E-LPG Rayhan?">Tanya Lokasi →</button>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="block" id="faq">
+      <div class="container">
+        <div class="head">
+          <span class="tag">FAQ</span>
+          <h2>Pertanyaan yang sering ditanyakan</h2>
+          <p>Belum menemukan jawabannya? Tanyakan langsung pada Neko lewat widget chat.</p>
+        </div>
+        <div class="faq">
+          <details class="faq-item" open>
+            <summary>Berapa harga gas 3 kg di E-LPG Rayhan?</summary>
+            <div class="body">Harga aktif saat ini Rp 22.000 per tabung. Harga dapat berubah sesuai pengaturan pangkalan; Neko mengambil data harga dan stok terbaru dari aplikasi E-LPG Rayhan.</div>
+          </details>
+          <details class="faq-item">
+            <summary>Bagaimana cara memesan gas 3 kg?</summary>
+            <div class="body">Daftar/login sebagai pelanggan, buka menu <b>Pesan Gas</b> (<code>/pesan</code>), pilih jumlah tabung dan jenis pesanan (antar ke rumah atau ambil di tempat), lalu kirim pesanan. Pantau status di <b>Pesanan Saya</b>.</div>
+          </details>
+          <details class="faq-item">
+            <summary>Bagaimana cara pembayaran?</summary>
+            <div class="body">Pembayaran hanya tunai (COD) saat pesanan diterima atau saat diambil di pangkalan. Tidak ada pembayaran online di aplikasi.</div>
+          </details>
+          <details class="faq-item">
+            <summary>Apakah Neko bisa membuat atau membatalkan pesanan?</summary>
+            <div class="body">Tidak. Neko hanya membantu informasi. Pemesanan dan pembatalan dilakukan sendiri lewat menu <b>Pesan Gas</b> / <b>Pesanan Saya</b> setelah login, atau hubungi WhatsApp pangkalan di 0813-6902-7814.</div>
+          </details>
+        </div>
+
+        <div class="embed-card" style="margin-top:28px;">
+          <div>
+            <h2>Widget Neko siap dipakai di halaman lain 🔌</h2>
+            <p>Halaman E-LPG Rayhan sudah memuat widget ini secara otomatis. Untuk halaman HTML lain, cukup tempel satu baris skrip berikut sebelum <code>&lt;/body&gt;</code>.</p>
+            <code>&lt;script src="http://localhost:3000/js/neko-embed.js" defer&gt;&lt;/script&gt;</code>
+          </div>
+          <div style="display:flex; flex-direction:column; gap:10px;">
+            <button type="button" class="btn btn-pink" data-open-chat>💬 Coba Chat Neko</button>
+            <a class="btn btn-ghost" href="http://localhost:8080" target="_blank" rel="noopener">Buka Aplikasi E-LPG Rayhan →</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container foot-inner">
+      <span>© 2026 E-LPG Rayhan — Neko Assistant (chatbot AI Gemini).</span>
+      <span>
+        <a href="http://localhost:8080/tentang">Tentang</a> ·
+        <a href="http://localhost:8080/lokasi">Lokasi</a> ·
+        <a href="https://wa.me/6281369027814" target="_blank" rel="noopener">WhatsApp 0813-6902-7814</a>
+      </span>
+    </div>
+  </footer>
+
+  <!-- Widget Neko Assistant (memuat CSS, DOM, dan animator otomatis) -->
+  <script src="js/neko-embed.js" defer></script>
+  <script>
+    (function () {
+      'use strict';
+      function openChat() {
+        if (window.nekoChat && typeof window.nekoChat.open === 'function') {
+          window.nekoChat.open();
+        }
+      }
+      Array.prototype.forEach.call(document.querySelectorAll('[data-open-chat]'), function (btn) {
+        btn.addEventListener('click', openChat);
+      });
+      Array.prototype.forEach.call(document.querySelectorAll('[data-ask]'), function (btn) {
+        btn.addEventListener('click', function () {
+          openChat();
+          if (window.nekoChat && typeof window.nekoChat.sendMessage === 'function') {
+            window.nekoChat.sendMessage(btn.getAttribute('data-ask'));
+          }
+        });
+      });
+    })();
+  </script>
+</body>
+</html>

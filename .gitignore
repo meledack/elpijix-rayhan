@@ -1,0 +1,57 @@
+# Dependensi
+node_modules/
+vendor/
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Build & cache
+dist/
+build/
+.next/
+coverage/
+*.tsbuildinfo
+apps/pangkalan/bootstrap/cache/*.php
+apps/pangkalan/storage/framework/cache/data/*
+apps/pangkalan/storage/framework/sessions/*
+apps/pangkalan/storage/framework/views/*
+apps/pangkalan/storage/logs/*.log
+
+# Lingkungan & rahasia
+.env
+.env.*
+!.env.example
+*.sqlite
+*.sqlite3
+*.sqlite-journal
+*.sqlite-wal
+*.db
+*.db-shm
+*.db-wal
+database/*.sqlite
+apps/pangkalan/database/*.sqlite
+apps/pangkalan/ai-platform/backend/data/
+apps/elpijix/backend/data/
+apps/neko-assistant/server/data/
+
+# Android / Gradle
+apps/elpijix/frontend/android/.gradle/
+apps/elpijix/frontend/android/app/build/
+apps/elpijix/frontend/android/build/
+*.apk
+*.aab
+
+# Editor & OS
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Log & sementara
+*.log
+tmp/
+temp/

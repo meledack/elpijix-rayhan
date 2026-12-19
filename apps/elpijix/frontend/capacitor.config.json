@@ -1,0 +1,8 @@
+{
+  "appId": "com.elpijix.distribusi.ai",
+  "appName": "E-LPG Rayhan",
+  "webDir": "dist",
+  "server": { "androidScheme": "http", "cleartext": true },
+  "android": { "allowMixedContent": true },
+  "plugins": { "SplashScreen": { "launchShowDuration": 600 } }
+}

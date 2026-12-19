@@ -1,0 +1,112 @@
+# Catatan Integrasi
+
+Dokumen ini mencatat apa yang digabungkan, apa yang sengaja dipertahankan terpisah, dan cara memverifikasi hasilnya.
+
+## 1. Yang Digabungkan
+
+- **Satu folder root** `elpijix-rayhan` berisi kedua codebase.
+- **Satu produk utama E-LPG Rayhan** dengan **Dasbor Pintar** React di `/dasbor`, disajikan Laravel dari `storage/app/dasbor`.
+- **Satu README** dengan arsitektur, port, akun demo, dan quick start.
+- **Satu set launcher** PowerShell untuk menjalankan mesin dasbor, E-LPG Rayhan, portal, dan layanan AI/ML.
+- **Satu portal** statis sebagai pintu masuk E-LPG Rayhan.
+- **Neko Assistant** (`apps/neko-assistant`) sebagai chatbot E-LPG Rayhan mengambang dengan maskot kucing beranimasi, streaming Gemini, knowledge base E-LPG, dan harga/stok live dari API Laravel; di-embed di Laravel (kecuali `/chat`) dan Dasbor Pintar React.
+- **Dokumentasi arsitektur & integrasi** di `docs/`.
+- **REST API Pangkalan** di `apps/pangkalan/routes/api.php` sebagai jalur integrasi resmi.
+- **Build khusus Laravel** lewat `npm run build:laravel` / `.\build-dasbor.ps1`.
+
+## 2. Yang Tidak Diubah
+
+- UI, routing, state management, 3D viewer, dan animasi dasbor (kini bermerek E-LPG Rayhan).
+- Backend FastAPI dan skema SQLite `elpijix_schema_v5`.
+- Seluruh halaman Blade, controller web, dan alur bisnis E-LPG Rayhan.
+- Skema MySQL `gas_rayhan` yang sudah ada (kecuali tabel token Sanctum).
+- Konfigurasi AI/ML yang sudah berjalan.
+
+## 3. Pemetaan Folder
+
+| Asal | Tujuan |
+| --- | --- |
+| `C:\pro\elpiji-x` | `apps/elpijix` |
+| `C:\pro\e-lpg-rayhan` | `apps/pangkalan` |
+| `e-lpg-rayhan\ai-platform` | `apps/pangkalan/ai-platform` |
+| `e-lpg-rayhan\ml-service` | `apps/pangkalan/ml-service` |
+| `yang harus di kerjakan` | `apps/neko-assistant` |
+
+Dependency berat yang tidak portabel tidak disalin:
+
+- `.venv` milik `ai-platform` dan `ml-service` (dibuat ulang dengan `python -m venv`).
+- `node_modules` milik `ai-platform/frontend` (jalankan `npm install`).
+- `.git` kedua proyek asli (riwayat tetap ada di folder asal).
+
+Dependency yang disalin agar langsung dapat dijalankan:
+
+- `apps/elpijix/frontend/node_modules`
+- `apps/pangkalan/vendor`
+- `.env` lokal kedua aplikasi (jangan di-commit)
+
+## 4. Perubahan Konfigurasi
+
+- E-LPG Rayhan dijalankan di **port 8080** (sebelumnya 8000) agar tidak bentrok dengan FastAPI mesin dasbor.
+- **Dasbor Pintar** disajikan di `http://localhost:8080/dasbor`; asetnya dibangun dengan base `/dasbor/`.
+- Vite dev server untuk pengembangan dasbor dijalankan di **port 5180**.
+- Portal di **port 5500**.
+- AI Platform di **port 8020** (backend) dan **5174** (frontend).
+- ML Service tetap di **port 8100**.
+- Neko Assistant berjalan di **port 3000** (`.\start-neko.ps1`, juga dijalankan `.\start-all.ps1`).
+- Laravel memuat widget Neko lewat `partials/neko-chat.blade.php` di `layouts/app.blade.php` (kecuali halaman `/chat`); alamat backend diatur `NEKO_CHAT_URL` di `apps/pangkalan/.env` (default `http://localhost:3000`).
+- Dasbor Pintar memuat widget lewat komponen `NekoChatMount.tsx`; alamat backend diatur `VITE_NEKO_CHAT_URL` di `apps/elpijix/frontend/.env` (default `http://localhost:3000`). Setelah perubahan frontend, jalankan ulang `npm run build:laravel`.
+- Tombol mengambang lama GasAI (`partials/chat-float.blade.php`) tidak lagi di-include di layout; halaman chat penuh `/chat` tetap tersedia lewat sidebar **Tanya E-LPG AI**.
+- **Persona & data E-LPG:** `server/knowledge-base.md` + system instruction di `server/index.js` sudah diganti ke Neko E-LPG Rayhan. Harga & stok live diambil dari `GET /api/v1/meta` Laravel (`pangkalan`, `gas_3kg`), di-cache 60 detik; atur lewat `ELPG_META_URL`. Widget mengirim `greeting`, `brandTitle`, `brandSubtitle`, dan `quickReplies` E-LPG dari partial Blade dan `NekoChatMount.tsx`. Mesin administrasi LISA dimatikan dengan `NEKO_ADMIN_ENGINE=off`.
+
+Nilai port dapat diubah lewat script launcher atau environment variable.
+
+## 5. Keamanan
+
+- Token Sanctum disimpan di tabel `personal_access_tokens` dan hanya ditampilkan sekali saat dibuat.
+- Password di-hash dengan bcrypt.
+- Endpoint tulis dibatasi middleware peran.
+- Aset dan halaman `/dasbor` hanya dilayani untuk sesi Laravel yang sudah login.
+- Jembatan demo `?peran=` hanya berlaku di `/dasbor/auth` dan mengikuti peran sesi
+  Laravel (`admin` → admin, `pelanggan` → warga, lainnya → petugas). Permintaan peran
+  lain ditolak/diarahkan ke portal peran yang sesuai, sehingga URL tidak bisa menaikkan
+  hak akses. Di luar `/dasbor/auth`, `?peran=` tidak memicu auto-login; di halaman `/auth`
+  parameter itu hanya mengarahkan ke `/auth/<peran>`.
+- File `.env` berisi kredensial lokal; sudah masuk `.gitignore`.
+- Kunci Gemini Neko Assistant asli tidak disimpan di repo: `apps/neko-assistant/server/.env` hanya placeholder `your_api_key_here` dan diabaikan `.gitignore`. Kunci asli diberikan lewat environment saat menjalankan server (tidak pernah dicetak/di-commit).
+- Data runtime aksi administrasi Neko (`apps/neko-assistant/server/data/`) diabaikan `.gitignore` dan tidak dibuat saat server hanya berjalan.
+- Jangan gunakan kredensial demo di lingkungan produksi.
+
+## 6. Verifikasi Cepat
+
+```powershell
+# Dasbor Pintar
+cd apps\elpijix\frontend
+npm run typecheck
+npm run build:laravel
+
+cd ..\backend
+.\.venv\Scripts\python.exe -m pytest tests -q
+
+# E-LPG Rayhan
+cd ..\..\pangkalan
+php artisan test
+php artisan route:list --path=api
+php artisan route:list --path=dasbor
+
+# Neko Assistant
+cd ..\..\neko-assistant\server
+npm test
+# lalu cek http://localhost:3000/api/health saat server berjalan
+```
+
+Cek embed: buka `http://localhost:8080/login` dan `http://localhost:8080/dasbor`; loader `http://localhost:3000/js/neko-embed.js` harus termuat dan launcher maskot tampil di kanan bawah. Di halaman `/chat`, widget disembunyikan. Saat mencetak halaman, widget juga disembunyikan.
+
+Cek integrasi E-LPG: buka widget lalu tanyakan "Berapa harga gas 3 kg sekarang?" — jawaban harus menyebut harga dari Pengaturan Harga (mis. Rp 22.000) dan stok dari `/api/v1/meta`, bukan layanan NekoWeb. `GET http://localhost:3000/api/health` harus menunjukkan `adminEngine:false` dan `liveMetaConfigured:true`.
+
+## 7. Roadmap Integrasi Lanjutan
+
+1. **Penyatuan data** — Dasbor Pintar membaca data pangkalan asli lewat `/api/v1` (produk, pesanan, transaksi, stok) alih-alih data pilot.
+2. **SSO penuh** — sesi Laravel langsung menjadi identitas dasbor tanpa demo bridge `?peran=`.
+3. **Webhook & antrean** — notifikasi perubahan pesanan/stok antara Laravel dan mesin dasbor.
+4. **API versi 2** — penambahan endpoint khusus sinkronisasi.
+5. **Android** — arahkan `VITE_API_URL` ke API pangkalan atau mesin dasbor sesuai modul.

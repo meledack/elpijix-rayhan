@@ -1,0 +1,24 @@
+{
+  "name": "neko-assistant-server",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Backend streaming API & static server untuk Neko Assistant (Interactive Animated Website Chatbot Widget)",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js",
+    "dev": "node --watch index.js",
+    "test": "node test-admin-engine.js && node test-api.js",
+    "test:engine": "node test-admin-engine.js",
+    "test:api": "node test-api.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "@google/genai": "^1.0.0",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.5",
+    "express": "^4.21.2",
+    "express-rate-limit": "^7.5.0"
+  }
+}

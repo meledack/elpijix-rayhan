@@ -1,0 +1,54 @@
+"""Pytest fixtures sharing one isolated seeded ELPIJI-X test database."""
+
+from __future__ import annotations
+
+import os
+from collections.abc import Generator
+from pathlib import Path
+from tempfile import mkdtemp
+
+import pytest
+from fastapi.testclient import TestClient
+
+ROOT = Path(mkdtemp(prefix="elpijix-tests-", dir=os.getenv("TEMP", r"C:\Windows\Temp\opencode")))
+DATA_DIR = ROOT / "data"
+DATA_DIR.mkdir(parents=True, exist_ok=True)
+DATABASE = ROOT / "test.db"
+
+os.environ["ELPIJI_DATA_DIR"] = str(DATA_DIR)
+os.environ["ELPIJI_DATABASE_URL"] = f"sqlite:///{DATABASE.as_posix()}"
+os.environ["ELPIJI_SKIP_ML_WARMUP"] = "1"
+os.environ["ELPIJI_JWT_SECRET"] = "tests-secret-not-for-production-32-bytes"
+for _secret in ("DEEPSEEK_API_KEY", "OPENAI_API_KEY", "GROQ_API_KEY", "LLM_API_KEY", "LLM_BASE_URL", "LLM_MODEL"):
+    os.environ.pop(_secret, None)
+os.environ["ELPIJI_LLM_ENABLED"] = "0"
+
+from app.main import app  # noqa: E402
+
+
+@pytest.fixture(scope="session")
+def client() -> Generator[TestClient, None, None]:
+    with TestClient(app) as test_client:
+        yield test_client
+
+
+def _headers(client: TestClient, role: str) -> dict[str, str]:
+    response = client.post(f"/api/auth/demo/{role}")
+    assert response.status_code == 200, response.text
+    token = response.json()["access_token"]
+    return {"Authorization": f"Bearer {token}"}
+
+
+@pytest.fixture(scope="session")
+def admin_headers(client: TestClient) -> dict[str, str]:
+    return _headers(client, "admin")
+
+
+@pytest.fixture(scope="session")
+def petugas_headers(client: TestClient) -> dict[str, str]:
+    return _headers(client, "petugas")
+
+
+@pytest.fixture(scope="session")
+def warga_headers(client: TestClient) -> dict[str, str]:
+    return _headers(client, "warga")

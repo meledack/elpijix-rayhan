@@ -1,0 +1,237 @@
+/* =====================================================================
+   character-animation.css — Neko Assistant (Bagian 2)
+   Mengatur panggung karakter, urutan z-index layer, dan animasi:
+   - telinga (idle sway, twitch acak, interaksi hover/klik)
+   - kedip mata (eyeballs <-> eyelids_closed)
+   - transisi state: idle | listening | thinking | speaking
+
+   Semua layer memakai kanvas 2048x2048 yang sama dan saling menimpa
+   dengan object-fit: contain di dalam .neko-avatar-stage.
+   ===================================================================== */
+
+.neko-avatar-stage {
+  /* Ukuran panggung; bisa di-override lewat inline style / class */
+  --neko-size: 220px;
+  --neko-max-offset: 4px;            /* offset mata maksimum pada skala 220px */
+
+  /* Titik putar telinga (dikalibrasi dari karakter, ruang 2048px) */
+  --ear-left-origin: 26.8% 22.1%;
+  --ear-right-origin: 83.0% 25.9%;
+
+  /* Durasi & easing */
+  --neko-blink-duration: 125ms;      /* 110–140ms */
+  --neko-ear-sway-duration: 4s;
+  --neko-pupil-transition: 70ms;
+
+  position: relative;
+  width: var(--neko-size);
+  height: var(--neko-size);
+  display: inline-block;
+  flex: none;
+  overflow: visible;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  isolation: isolate;
+  /* Gaya dasar: karakter chibi pink dengan latar lembut */
+  border-radius: 28px;
+  background:
+    radial-gradient(circle at 50% 38%, #fff7fb 0%, #ffe7f2 52%, #ffd3e7 100%);
+  box-shadow:
+    0 10px 28px rgba(240, 98, 146, 0.22),
+    inset 0 0 0 2px rgba(255, 255, 255, 0.75);
+}
+
+.neko-avatar-stage *,
+.neko-avatar-stage *::before,
+.neko-avatar-stage *::after {
+  box-sizing: border-box;
+}
+
+/* ---------- Layar karakter (semua layer menumpuk penuh) ---------- */
+.neko-avatar-stage .neko-layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: center;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-drag: none;
+  will-change: transform, opacity;
+}
+
+/* Urutan z-index sesuai spesifikasi:
+   1 ear_left | 2 ear_right | 3 base_body | 4 eyeballs | 5 eyelids_closed | 6 glasses_and_lashes */
+.neko-avatar-stage .neko-layer-ear-left        { z-index: 1; transform-origin: var(--ear-left-origin); }
+.neko-avatar-stage .neko-layer-ear-right       { z-index: 2; transform-origin: var(--ear-right-origin); }
+.neko-avatar-stage .neko-layer-base-body       { z-index: 3; }
+.neko-avatar-stage .neko-layer-eyeballs        { z-index: 4; opacity: 1; transition: opacity 40ms linear; }
+.neko-avatar-stage .neko-layer-eyelids-closed  { z-index: 5; opacity: 0; transition: opacity 40ms linear; }
+.neko-avatar-stage .neko-layer-glasses-lashes  { z-index: 6; opacity: 1; transition: opacity 40ms linear; }
+
+/* ---------- Kedip mata ----------
+   Saat .is-blinking aktif (dipasang oleh NekoCharacterAnimator):
+   - eyeballs (z4) disembunyikan
+   - eyelids_closed (z5) ditampilkan (sudah berisi salinan bingkai kacamata + alis)
+   - glasses_and_lashes (z6, berisi bulu mata terbuka) disembunyikan agar
+     bulu mata tidak menumpuk di atas kelopak yang tertutup.
+   Kelas manual .is-eyelids-closed dapat dipakai di halaman preview layer. */
+.neko-avatar-stage.is-blinking .neko-layer-eyeballs,
+.neko-avatar-stage.is-eyelids-closed .neko-layer-eyeballs {
+  opacity: 0;
+}
+.neko-avatar-stage.is-blinking .neko-layer-eyelids-closed,
+.neko-avatar-stage.is-eyelids-closed .neko-layer-eyelids-closed {
+  opacity: 1;
+}
+.neko-avatar-stage.is-blinking .neko-layer-glasses-lashes,
+.neko-avatar-stage.is-eyelids-closed .neko-layer-glasses-lashes {
+  opacity: 0;
+}
+
+/* ---------- Animasi telinga ---------- */
+.neko-avatar-stage .neko-layer-ear-left {
+  animation: neko-ear-sway-left var(--neko-ear-sway-duration) ease-in-out infinite;
+}
+.neko-avatar-stage .neko-layer-ear-right {
+  animation: neko-ear-sway-right var(--neko-ear-sway-duration) ease-in-out infinite;
+  animation-delay: -1.6s;
+}
+
+@keyframes neko-ear-sway-left {
+  0%, 100% { transform: rotate(-1.5deg); }
+  50%      { transform: rotate(1.5deg); }
+}
+@keyframes neko-ear-sway-right {
+  0%, 100% { transform: rotate(1.5deg); }
+  50%      { transform: rotate(-1.5deg); }
+}
+
+/* Twitch telinga dipicu lewat kelas .twitch-left / .twitch-right / .twitch-both
+   (durasi total 350ms: -6deg -> 2deg -> 0deg). Kelas dilepas otomatis oleh JS. */
+.neko-avatar-stage .neko-layer-ear-left.twitch-left,
+.neko-avatar-stage .neko-layer-ear-right.twitch-right {
+  animation: neko-ear-twitch 350ms ease-in-out;
+}
+@keyframes neko-ear-twitch {
+  0%   { transform: rotate(0deg); }
+  28%  { transform: rotate(-6deg); }
+  68%  { transform: rotate(2deg); }
+  100% { transform: rotate(0deg); }
+}
+/* Cermin arah untuk telinga kanan agar terlihat alami */
+.neko-avatar-stage .neko-layer-ear-right.twitch-right {
+  animation-name: neko-ear-twitch-right;
+}
+@keyframes neko-ear-twitch-right {
+  0%   { transform: rotate(0deg); }
+  28%  { transform: rotate(6deg); }
+  68%  { transform: rotate(-2deg); }
+  100% { transform: rotate(0deg); }
+}
+
+/* ---------- State animasi (setState) ---------- */
+/* idle: default, napas pelan */
+.neko-avatar-stage.state-idle .neko-layer-base-body {
+  animation: neko-idle-bob 3.6s ease-in-out infinite;
+}
+@keyframes neko-idle-bob {
+  0%, 100% { transform: translateY(0) scale(1); }
+  50%      { transform: translateY(-0.8%) scale(1.006); }
+}
+
+/* listening: condong sedikit mendengarkan + telinga lebih waspada */
+.neko-avatar-stage.state-listening .neko-layer-base-body {
+  animation: neko-listen-tilt 1.6s ease-in-out infinite;
+}
+.neko-avatar-stage.state-listening {
+  --neko-ear-sway-duration: 2.2s;
+}
+@keyframes neko-listen-tilt {
+  0%, 100% { transform: rotate(-1.2deg) scale(1.012); }
+  50%      { transform: rotate(1deg) scale(1.018); }
+}
+.neko-avatar-stage.state-listening .neko-layer-ear-left,
+.neko-avatar-stage.state-listening .neko-layer-ear-right {
+  animation-duration: 2.2s;
+}
+
+/* thinking: memiringkan kepala bergantian + telinga sesekali bergerak */
+.neko-avatar-stage.state-thinking .neko-layer-base-body {
+  animation: neko-think-sway 2.8s ease-in-out infinite;
+}
+@keyframes neko-think-sway {
+  0%, 100% { transform: rotate(0deg); }
+  25%      { transform: rotate(-2.2deg); }
+  60%      { transform: rotate(1.8deg); }
+}
+.neko-avatar-stage.state-thinking .neko-layer-ear-left {
+  animation: neko-think-ear-left 2.8s ease-in-out infinite;
+}
+.neko-avatar-stage.state-thinking .neko-layer-ear-right {
+  animation: neko-think-ear-right 2.8s ease-in-out infinite;
+}
+@keyframes neko-think-ear-left {
+  0%, 100% { transform: rotate(-1.5deg); }
+  40%      { transform: rotate(-5deg); }
+  70%      { transform: rotate(2.5deg); }
+}
+@keyframes neko-think-ear-right {
+  0%, 100% { transform: rotate(1.5deg); }
+  40%      { transform: rotate(5deg); }
+  70%      { transform: rotate(-2.5deg); }
+}
+
+/* speaking: gerakan mengangguk kecil & telinga berayun lebih hidup */
+.neko-avatar-stage.state-speaking .neko-layer-base-body {
+  animation: neko-speak-nod 0.9s ease-in-out infinite;
+}
+@keyframes neko-speak-nod {
+  0%, 100% { transform: translateY(0) rotate(-0.8deg); }
+  50%      { transform: translateY(-1.6%) rotate(0.8deg); }
+}
+.neko-avatar-stage.state-speaking .neko-layer-ear-left {
+  animation: neko-speak-ear-left 0.9s ease-in-out infinite;
+}
+.neko-avatar-stage.state-speaking .neko-layer-ear-right {
+  animation: neko-speak-ear-right 0.9s ease-in-out infinite;
+}
+@keyframes neko-speak-ear-left {
+  0%, 100% { transform: rotate(-3deg); }
+  50%      { transform: rotate(2.5deg); }
+}
+@keyframes neko-speak-ear-right {
+  0%, 100% { transform: rotate(3deg); }
+  50%      { transform: rotate(-2.5deg); }
+}
+
+/* Glow lembut untuk tiap state */
+.neko-avatar-stage.state-listening {
+  box-shadow: 0 10px 28px rgba(240, 98, 146, 0.28), 0 0 0 4px rgba(240, 98, 146, 0.28), inset 0 0 0 2px rgba(255, 255, 255, 0.8);
+}
+.neko-avatar-stage.state-thinking {
+  box-shadow: 0 10px 28px rgba(124, 77, 255, 0.22), 0 0 0 4px rgba(186, 104, 200, 0.26), inset 0 0 0 2px rgba(255, 255, 255, 0.8);
+}
+.neko-avatar-stage.state-speaking {
+  box-shadow: 0 10px 28px rgba(240, 98, 146, 0.3), 0 0 0 4px rgba(255, 183, 77, 0.34), inset 0 0 0 2px rgba(255, 255, 255, 0.8);
+}
+
+/* Reduced motion: kurangi animasi non-esensial */
+@media (prefers-reduced-motion: reduce) {
+  .neko-avatar-stage .neko-layer-ear-left,
+  .neko-avatar-stage .neko-layer-ear-right,
+  .neko-avatar-stage .neko-layer-base-body {
+    animation: none !important;
+  }
+}
+
+/* Pada ukuran kecil (launcher / avatar header) sudut lebih membulat & shadow ringan */
+.neko-avatar-stage.neko-avatar-mini {
+  border-radius: 50%;
+  box-shadow: 0 6px 16px rgba(240, 98, 146, 0.28), inset 0 0 0 2px rgba(255, 255, 255, 0.85);
+}
+.neko-avatar-stage.neko-avatar-mini .neko-layer-base-body {
+  animation: none;
+}
