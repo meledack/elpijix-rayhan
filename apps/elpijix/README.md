@@ -96,6 +96,10 @@ PRAGMA busy_timeout=30000;
 
 On a clean DB, startup creates schemas and seeds **180 days**, roughly **600+ realistic LPG transactions**, multi-pangkalan cylinder stock, orders, goals, budgets, recurring schedules, chat history, and audit entries. Five deliberate anomalies are embedded (including sudden bulk purchase of **90 LPG 3 kg cylinders**, an abnormal SPPBE maintenance spike, unusual volume/nominal/waktu, and suspicious penimbunan). Additional statistical outliers may be flagged by the ML scanner; all can be reviewed/dismissed.
 
+An existing DB is **preserved across restarts** (no wipe); startup only creates missing tables and seeds when the DB has no users. Set `ELPIJI_RESET_DB=1` once to wipe and reseed the demo DB.
+
+To start recording real transactions from zero, stop the backend and run `.\.venv\Scripts\python.exe scripts\reset_data.py` from `backend`. It deletes all transactions and orders, zeroes cylinder stock counts (`full_cylinders`/`empty_cylinders`), used subsidy quota, and savings-goal balances, while keeping user accounts, login passwords, stock master rows (pangkalan/variant/price/capacity), budgets, and recurring schedules.
+
 ### 2. Frontend
 
 ```powershell

@@ -6,7 +6,7 @@ import asyncio
 import csv
 import io
 import json
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta, timezone
 from typing import Any
 
 import pytest
@@ -1390,3 +1390,93 @@ def test_profit_prediction_key_falls_back_to_shared_groq_key(monkeypatch: pytest
 
     monkeypatch.setenv("PROFIT_PREDICTION_API_KEY", "dedicated-profit-key-for-test")
     assert Settings().profit_prediction_api_key == "dedicated-profit-key-for-test"
+
+
+def test_reset_ledger_data_zeroes_activity_and_keeps_accounts(tmp_path: Any) -> None:
+    from pathlib import Path
+
+    from sqlalchemy import create_engine, func, select
+    from sqlalchemy.orm import Session
+
+    from app.database import Base
+    from app.models import CylinderOrder, CylinderStock, SavingsGoal, Transaction, User
+    from app.services.reset import reset_ledger_data
+
+    db_path = Path(str(tmp_path)) / "reset.db"
+    engine = create_engine(f"sqlite:///{db_path.as_posix()}")
+    Base.metadata.create_all(engine)
+    try:
+        with Session(engine) as db:
+            user = User(
+                full_name="Warga Tes",
+                email="reset-test@example.id",
+                hashed_password="not-a-real-hash",
+                role="warga",
+                organization_name="Rumah Tangga",
+                monthly_subsidy_quota=10,
+                used_subsidy_quota=4,
+            )
+            stock = CylinderStock(
+                variant="LPG 3 kg (Melon)",
+                full_cylinders=12,
+                empty_cylinders=3,
+                max_capacity=100,
+                unit_price=20_000.0,
+                fill_percent=12.0,
+                pangkalan_name="Pangkalan Tes",
+            )
+            db.add_all([user, stock])
+            db.flush()
+            order = CylinderOrder(
+                order_code="ELP-RESET1",
+                warga_id=user.id,
+                warga_name=user.full_name,
+                stock_id=stock.id,
+                cylinder_variant=stock.variant,
+                quantity=2,
+                total_price=40_000.0,
+            )
+            goal = SavingsGoal(
+                user_id=user.id,
+                name="Target Tes",
+                target_amount=100_000.0,
+                current_amount=50_000.0,
+            )
+            db.add_all([order, goal])
+            db.flush()
+            db.add(
+                Transaction(
+                    user_id=user.id,
+                    title="Penjualan tes",
+                    amount=40_000.0,
+                    type="income",
+                    category="Penjualan LPG 3 kg (Melon)",
+                    cylinder_variant=stock.variant,
+                    cylinder_qty=2,
+                    order_id=order.id,
+                    transaction_date=datetime.now(timezone.utc),
+                )
+            )
+            db.commit()
+
+            summary = reset_ledger_data(db)
+            db.expire_all()
+
+            assert summary == {
+                "deleted_transactions": 1,
+                "deleted_orders": 1,
+                "stocks_zeroed": 1,
+                "user_quotas_zeroed": 1,
+                "goals_zeroed": 1,
+            }
+            assert db.execute(select(func.count(Transaction.id))).scalar_one() == 0
+            assert db.execute(select(func.count(CylinderOrder.id))).scalar_one() == 0
+            saved_stock = db.get(CylinderStock, stock.id)
+            assert saved_stock is not None
+            assert (saved_stock.full_cylinders, saved_stock.empty_cylinders, saved_stock.fill_percent) == (0, 0, 0.0)
+            saved_user = db.get(User, user.id)
+            assert saved_user is not None and saved_user.used_subsidy_quota == 0
+            saved_goal = db.get(SavingsGoal, goal.id)
+            assert saved_goal is not None and saved_goal.current_amount == 0.0
+    finally:
+        engine.dispose()

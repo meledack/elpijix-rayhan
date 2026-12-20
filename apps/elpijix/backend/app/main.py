@@ -85,10 +85,16 @@ def _remove_legacy_database_files() -> None:
                 pass
 
 
+def _reset_database_requested() -> bool:
+    """Destructive opt-in: wipe & reseed the demo DB on startup only when set."""
+    return os.getenv("ELPIJI_RESET_DB", "").strip().lower() in {"1", "true", "yes", "on"}
+
+
 @asynccontextmanager
 async def lifespan(_app: FastAPI) -> AsyncGenerator[None, None]:
     _remove_own_stale_ml_cache()
-    _remove_legacy_database_files()
+    if _reset_database_requested():
+        _remove_legacy_database_files()
     init_db()
     with SessionLocal() as db:
         seed_if_empty(db)
