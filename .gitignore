@@ -55,3 +55,6 @@ desktop.ini
 *.log
 tmp/
 temp/
+
+# Asisten Bug Hunter (konfigurasi lokal + data recon, jangan commit)
+.bughunter/
