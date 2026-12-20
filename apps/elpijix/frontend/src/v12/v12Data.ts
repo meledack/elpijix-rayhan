@@ -1617,3 +1617,287 @@ export function buildNovaWallet(
     live: liveTransactions.length > 0,
   };
 }
+
+/* ==========================================================================
+   NOVA V12 — LIVE (PHASE 5)
+   Radar hub-and-spoke 1 hub + 7 satelit, 10 event seed persis, simulator
+   lifecycle-safe. Warna selalu via token semantik, tanpa hex di komponen.
+   ========================================================================== */
+
+export type NovaLiveNodeId =
+  | "kemuning"
+  | "sukarami"
+  | "ilir-timur"
+  | "kalidoni"
+  | "plaju"
+  | "seberang-ulu"
+  | "jakabaring";
+
+export type NovaLiveTone = "primary" | "secondary" | "tertiary" | "warning";
+export type NovaLiveEventVariant = "order" | "payment" | "visit" | "warning" | "review" | "stock";
+
+export interface NovaLiveNode {
+  id: NovaLiveNodeId;
+  name: string;
+  /** Sudut polar derajat; x/y diturunkan dari rx/ry agar layout organik seimbang. */
+  angle: number;
+  rx: number;
+  ry: number;
+  x: number;
+  y: number;
+  orders: number;
+  tone: NovaLiveTone;
+  stock: "safe" | "low";
+  lastEvent: string;
+}
+
+export interface NovaLiveEvent {
+  id: string;
+  title: string;
+  time: string;
+  variant: NovaLiveEventVariant;
+  nodeId: NovaLiveNodeId;
+  district: string;
+  fresh?: boolean;
+}
+
+export interface NovaLiveData {
+  activeCount: number;
+  nodes: NovaLiveNode[];
+  events: NovaLiveEvent[];
+  /** Nama nyata dari transaksi/pesanan live untuk memperkaya event simulator. */
+  names: string[];
+  live: boolean;
+}
+
+export const NOVA_LIVE_CENTER = { x: 400, y: 270 } as const;
+
+const NOVA_LIVE_NODE_SEED: Array<
+  Omit<NovaLiveNode, "x" | "y">
+> = [
+  {
+    id: "kemuning",
+    name: "Kemuning",
+    angle: -140,
+    rx: 185,
+    ry: 122,
+    orders: 142,
+    tone: "secondary",
+    stock: "safe",
+    lastEvent: "1 mnt lalu",
+  },
+  {
+    id: "sukarami",
+    name: "Sukarami",
+    angle: -92,
+    rx: 195,
+    ry: 138,
+    orders: 218,
+    tone: "primary",
+    stock: "safe",
+    lastEvent: "28 dtk lalu",
+  },
+  {
+    id: "ilir-timur",
+    name: "Ilir Timur",
+    angle: -34,
+    rx: 235,
+    ry: 132,
+    orders: 304,
+    tone: "primary",
+    stock: "safe",
+    lastEvent: "baru saja",
+  },
+  {
+    id: "kalidoni",
+    name: "Kalidoni",
+    angle: 14,
+    rx: 255,
+    ry: 118,
+    orders: 169,
+    tone: "secondary",
+    stock: "safe",
+    lastEvent: "12 dtk lalu",
+  },
+  {
+    id: "plaju",
+    name: "Plaju",
+    angle: 56,
+    rx: 215,
+    ry: 142,
+    orders: 193,
+    tone: "tertiary",
+    stock: "safe",
+    lastEvent: "45 dtk lalu",
+  },
+  {
+    id: "seberang-ulu",
+    name: "Seberang Ulu",
+    angle: 124,
+    rx: 215,
+    ry: 142,
+    orders: 156,
+    tone: "warning",
+    stock: "safe",
+    lastEvent: "2 mnt lalu",
+  },
+  {
+    id: "jakabaring",
+    name: "Jakabaring",
+    angle: 172,
+    rx: 245,
+    ry: 115,
+    orders: 102,
+    tone: "secondary",
+    stock: "low",
+    lastEvent: "1 mnt lalu",
+  },
+];
+
+function clampLive(value: number, min: number, max: number): number {
+  return Math.min(max, Math.max(min, value));
+}
+
+function livePolarPoint(angle: number, rx: number, ry: number): { x: number; y: number } {
+  const radians = (angle * Math.PI) / 180;
+  return {
+    x: Math.round(clampLive(NOVA_LIVE_CENTER.x + Math.cos(radians) * rx, 70, 730) * 10) / 10,
+    y: Math.round(clampLive(NOVA_LIVE_CENTER.y + Math.sin(radians) * ry, 105, 455) * 10) / 10,
+  };
+}
+
+/** 7 satelit persis spec Phase 5; total `orders` = 1.284. */
+export const NOVA_LIVE_NODES: NovaLiveNode[] = NOVA_LIVE_NODE_SEED.map((node) => ({
+  ...node,
+  ...livePolarPoint(node.angle, node.rx, node.ry),
+}));
+
+export const NOVA_LIVE_ACTIVE_COUNT = NOVA_LIVE_NODES.reduce((sum, node) => sum + node.orders, 0);
+
+const NOVA_LIVE_NODE_BY_ID = new Map<NovaLiveNodeId, NovaLiveNode>(
+  NOVA_LIVE_NODES.map((node) => [node.id, node]),
+);
+
+function liveSeedEvent(
+  index: number,
+  title: string,
+  time: string,
+  variant: NovaLiveEventVariant,
+  nodeId: NovaLiveNodeId,
+): NovaLiveEvent {
+  const node = NOVA_LIVE_NODE_BY_ID.get(nodeId);
+  return {
+    id: `live-seed-${index}`,
+    title,
+    time,
+    variant,
+    nodeId,
+    district: node?.name ?? "Palembang",
+  };
+}
+
+/** 10 baris default persis mengikuti referensi `En direct`. */
+export const NOVA_LIVE_SEED_EVENTS: NovaLiveEvent[] = [
+  liveSeedEvent(1, "Pesanan baru · Ilir Timur", "baru saja", "order", "ilir-timur"),
+  liveSeedEvent(2, "Pembayaran QRIS diterima", "12 dtk lalu", "payment", "kalidoni"),
+  liveSeedEvent(3, "Kunjungan baru · Sukarami", "28 dtk lalu", "visit", "sukarami"),
+  liveSeedEvent(4, "Pesanan · Plaju", "45 dtk lalu", "order", "plaju"),
+  liveSeedEvent(5, "Cek stok dari Kemuning", "1 mnt lalu", "visit", "kemuning"),
+  liveSeedEvent(6, "Pesanan dibatalkan · Jakabaring", "1 mnt lalu", "warning", "jakabaring"),
+  liveSeedEvent(7, "Pesanan · Seberang Ulu", "2 mnt lalu", "order", "seberang-ulu"),
+  liveSeedEvent(8, "Pembayaran GoPay / DANA", "2 mnt lalu", "payment", "ilir-timur"),
+  liveSeedEvent(9, "Ulasan 5 bintang", "3 mnt lalu", "review", "sukarami"),
+  liveSeedEvent(10, "Restock LO · Kalidoni", "3 mnt lalu", "stock", "kalidoni"),
+];
+
+const NOVA_LIVE_FALLBACK_NAMES = [
+  "Ibu Sri RT 04",
+  "Salon Ibu Ani",
+  "Warung Bu Yati",
+  "Pak Hendra",
+  "Ibu Rina",
+  "Kedai Bu Ningsih",
+] as const;
+
+function collectLiveNames(
+  transactions?: TransactionPage | null,
+  orders?: { items?: Array<{ warga_name?: string | null }> } | null,
+): string[] {
+  const names: string[] = [];
+  const push = (value: string | null | undefined): void => {
+    const name = (value ?? "").trim();
+    if (!name || names.includes(name) || names.length >= 8) return;
+    names.push(name);
+  };
+  for (const tx of transactions?.items ?? []) push(tx.counterparty_name);
+  for (const order of orders?.items ?? []) push(order.warga_name);
+  for (const name of NOVA_LIVE_FALLBACK_NAMES) push(name);
+  return names;
+}
+
+/**
+ * Bangun view-model Live NOVA V12. Counter & 10 baris seed selalu deterministik
+ * (1.284) agar radar dan feed langsung kaya; nama nyata dari API hanya
+ * memperkaya event simulator berikutnya.
+ */
+export function buildNovaLive(
+  data: DashboardOverview | undefined | null,
+  transactions?: TransactionPage | null,
+  orders?: { items?: Array<{ warga_name?: string | null }> } | null,
+): NovaLiveData {
+  const names = collectLiveNames(transactions, orders);
+  return {
+    activeCount: NOVA_LIVE_ACTIVE_COUNT,
+    nodes: NOVA_LIVE_NODES.map((node) => ({ ...node })),
+    events: NOVA_LIVE_SEED_EVENTS.map((event) => ({ ...event })),
+    names,
+    live: Boolean(data?.user) || names.length > 0,
+  };
+}
+
+const NOVA_LIVE_SIM_TEMPLATES: Array<{
+  variant: NovaLiveEventVariant;
+  title: (district: string, name: string) => string;
+}> = [
+  { variant: "order", title: (district) => `Pesanan baru · ${district}` },
+  {
+    variant: "payment",
+    title: (_district, name) => (name ? `Pembayaran QRIS · ${name}` : "Pembayaran QRIS diterima"),
+  },
+  { variant: "visit", title: (district) => `Kunjungan warga · ${district}` },
+  { variant: "order", title: (district) => `Pengiriman selesai · ${district}` },
+  { variant: "stock", title: (district) => `Restock LO · ${district}` },
+  { variant: "warning", title: (district) => `Peringatan stok menipis · ${district}` },
+  { variant: "review", title: () => "Ulasan 5 bintang" },
+  { variant: "payment", title: () => "Pembayaran GoPay / DANA" },
+];
+
+/** Event simulator baru; memilih satelit & template bergilir deterministik. */
+export function createNovaLiveEvent(seq: number, names: string[] = []): NovaLiveEvent {
+  const safeSeq = Math.max(1, Math.floor(seq));
+  const node = NOVA_LIVE_NODES[(safeSeq * 3 + 1) % NOVA_LIVE_NODES.length] ?? NOVA_LIVE_NODES[0];
+  const template = NOVA_LIVE_SIM_TEMPLATES[(safeSeq - 1) % NOVA_LIVE_SIM_TEMPLATES.length] ?? NOVA_LIVE_SIM_TEMPLATES[0];
+  const name = names.length > 0 ? names[(safeSeq - 1) % names.length] ?? "" : "";
+  const district = node?.name ?? "Palembang";
+  return {
+    id: `live-sim-${Date.now()}-${safeSeq}`,
+    title: template?.title(district, name) ?? `Pesanan baru · ${district}`,
+    time: "baru saja",
+    variant: template?.variant ?? "order",
+    nodeId: node?.id ?? "ilir-timur",
+    district,
+    fresh: true,
+  };
+}
+
+/** Delta counter live realistis (didominasi naik, sesekali turun). */
+export const NOVA_LIVE_DELTAS = [2, 1, 3, -1, 2, 1, 3, 2, -2, 1] as const;
+
+export const NOVA_LIVE_VARIANT_LABEL: Record<NovaLiveEventVariant, string> = {
+  order: "Pesanan",
+  payment: "Pembayaran",
+  visit: "Kunjungan",
+  warning: "Peringatan",
+  review: "Ulasan",
+  stock: "Stok",
+};

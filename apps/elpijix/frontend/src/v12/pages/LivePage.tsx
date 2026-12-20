@@ -1,0 +1,170 @@
+import { useQuery } from "@tanstack/react-query";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { prefersReducedMotion } from "../../hooks/useV12Transition";
+import { useV12Dashboard } from "../../hooks/useV12Dashboard";
+import { api } from "../../lib/api";
+import type { V12PageProps } from "../../pages/v12/pageProps";
+import type { OrderPage, TransactionPage } from "../../types";
+import { LiveEventsFeed } from "../components/live/LiveEventsFeed";
+import { LiveNetworkMap } from "../components/live/LiveNetworkMap";
+import {
+  buildNovaLive,
+  createNovaLiveEvent,
+  NOVA_LIVE_ACTIVE_COUNT,
+  NOVA_LIVE_DELTAS,
+  NOVA_LIVE_NODES,
+  NOVA_LIVE_SEED_EVENTS,
+  type NovaLiveEvent,
+  type NovaLiveNode,
+  type NovaLiveNodeId,
+} from "../v12Data";
+
+interface LivePulse {
+  nodeId: NovaLiveNodeId;
+  token: number;
+}
+
+/**
+ * LivePage — Pantauan Live NOVA V12.
+ * Key `revealVersion` me-remount isi halaman agar replay selalu mulai dari
+ * state seed bersih: odometer 1.284 dari 0, spoke & node menggambar ulang,
+ * paket awal, dan cascade sepuluh baris.
+ */
+export function LivePage(props: V12PageProps) {
+  return <LivePageInner key={props.revealVersion} {...props} />;
+}
+
+/**
+ * Split 8:4: radar hub-and-spoke + feed sepuluh aktivitas. Simulator berjalan
+ * tiap 2,8–3,6 detik, berhenti saat tab tersembunyi, feed di-hover, tombol
+ * Jeda, atau prefers-reduced-motion; event baru memicu paket dari node ke hub.
+ */
+function LivePageInner({ search, revealVersion }: V12PageProps) {
+  const dashboard = useV12Dashboard();
+  const transactionsQuery = useQuery<TransactionPage>({
+    queryKey: ["live-transactions"],
+    queryFn: async () => {
+      const response = await api.get<TransactionPage>("/api/transactions", { params: { page_size: 10 } });
+      return response.data;
+    },
+    staleTime: 30_000,
+    retry: 0,
+  });
+  const ordersQuery = useQuery<OrderPage>({
+    queryKey: ["live-orders"],
+    queryFn: async () => {
+      const response = await api.get<OrderPage>("/api/orders", { params: { page_size: 10 } });
+      return response.data;
+    },
+    staleTime: 30_000,
+    retry: 0,
+  });
+
+  const live = useMemo(
+    () => buildNovaLive(dashboard.data, transactionsQuery.data, ordersQuery.data),
+    [dashboard.data, transactionsQuery.data, ordersQuery.data],
+  );
+  const namesRef = useRef<string[]>(live.names);
+  namesRef.current = live.names;
+
+  const [nodes, setNodes] = useState<NovaLiveNode[]>(() => NOVA_LIVE_NODES.map((node) => ({ ...node })));
+  const [events, setEvents] = useState<NovaLiveEvent[]>(() => NOVA_LIVE_SEED_EVENTS.map((event) => ({ ...event })));
+  const [liveCount, setLiveCount] = useState(NOVA_LIVE_ACTIVE_COUNT);
+  const [manualPaused, setManualPaused] = useState(false);
+  const [feedHovered, setFeedHovered] = useState(false);
+  const [hidden, setHidden] = useState(() => typeof document !== "undefined" && document.hidden);
+  const [motionReduced, setMotionReduced] = useState(prefersReducedMotion);
+  const [hoverNodeId, setHoverNodeId] = useState<NovaLiveNodeId | null>(null);
+  const [lockedNodeId, setLockedNodeId] = useState<NovaLiveNodeId | null>(null);
+  const [pulse, setPulse] = useState<LivePulse | null>(null);
+  const seqRef = useRef(0);
+
+  useEffect(() => {
+    const media = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const onChange = (): void => setMotionReduced(media.matches);
+    onChange();
+    media.addEventListener("change", onChange);
+    return () => media.removeEventListener("change", onChange);
+  }, []);
+
+  useEffect(() => {
+    const onVisibilityChange = (): void => setHidden(document.hidden);
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    onVisibilityChange();
+    return () => document.removeEventListener("visibilitychange", onVisibilityChange);
+  }, []);
+
+  const running = !manualPaused && !feedHovered && !hidden && !motionReduced;
+  const paused = !running;
+
+  useEffect(() => {
+    if (!running) return;
+    const interval = window.setInterval(() => {
+      seqRef.current += 1;
+      const seq = seqRef.current;
+      const event = createNovaLiveEvent(seq, namesRef.current);
+      const delta = NOVA_LIVE_DELTAS[(seq - 1) % NOVA_LIVE_DELTAS.length] ?? 1;
+
+      setLiveCount((current) => current + delta);
+      setNodes((current) =>
+        current.map((node) =>
+          node.id === event.nodeId
+            ? { ...node, orders: Math.max(0, node.orders + delta), lastEvent: "baru saja" }
+            : node,
+        ),
+      );
+      setEvents((current) => [
+        { ...event },
+        ...current.map((item) => (item.fresh ? { ...item, fresh: false } : item)),
+      ].slice(0, 10));
+      setPulse({ nodeId: event.nodeId, token: Date.now() + seq });
+    }, 2800 + Math.random() * 800);
+
+    return () => window.clearInterval(interval);
+  }, [running]);
+
+  const handleTogglePause = useCallback((next: boolean): void => setManualPaused(next), []);
+  const handleHoverNode = useCallback((nodeId: NovaLiveNodeId | null): void => setHoverNodeId(nodeId), []);
+  const handleLockNode = useCallback((nodeId: NovaLiveNodeId): void => {
+    setLockedNodeId((current) => (current === nodeId ? null : nodeId));
+  }, []);
+  const handleFeedHoverChange = useCallback((hovered: boolean): void => setFeedHovered(hovered), []);
+
+  return (
+    <section
+      className="grid grid-cols-1 lg:grid-cols-12 gap-5 w-full items-stretch pb-8"
+      aria-label="Halaman Pantauan Live"
+    >
+      <div className="lg:col-span-8 flex flex-col min-w-0">
+        <LiveNetworkMap
+          nodes={nodes}
+          liveCount={liveCount}
+          revealVersion={revealVersion}
+          paused={paused}
+          onTogglePause={handleTogglePause}
+          hoverNodeId={hoverNodeId}
+          lockedNodeId={lockedNodeId}
+          onHoverNode={handleHoverNode}
+          onLockNode={handleLockNode}
+          pulse={pulse}
+          query={search}
+          motionReduced={motionReduced}
+        />
+      </div>
+
+      <div className="lg:col-span-4 flex flex-col min-w-0">
+        <LiveEventsFeed
+          events={events}
+          query={search}
+          paused={paused}
+          revealVersion={revealVersion}
+          hoverNodeId={hoverNodeId}
+          lockedNodeId={lockedNodeId}
+          onHoverNode={handleHoverNode}
+          onLockNode={handleLockNode}
+          onFeedHoverChange={handleFeedHoverChange}
+        />
+      </div>
+    </section>
+  );
+}

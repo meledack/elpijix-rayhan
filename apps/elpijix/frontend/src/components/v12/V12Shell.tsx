@@ -1,15 +1,22 @@
 import { Activity, BarChart3, LayoutGrid, Wallet } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useV12Dashboard } from "../../hooks/useV12Dashboard";
-import { useV12Transition, type V12Layer, V12_PAGE_TITLES, type V12PageId } from "../../hooks/useV12Transition";
+import {
+  useV12Transition,
+  V12_PAGE_ORDER,
+  V12_PAGE_TITLES,
+  type V12Layer,
+  type V12PageId,
+} from "../../hooks/useV12Transition";
 import { buildV12Live } from "../../lib/v12Data";
 import { cn } from "../../lib/format";
-import { AnalyticsPage } from "../../v12/pages/AnalyticsPage";
-import { LivePage } from "../../pages/v12/LivePage";
-import { OverviewPage } from "../../v12/pages/OverviewPage";
 import type { V12PageProps } from "../../pages/v12/pageProps";
+import { AnalyticsPage } from "../../v12/pages/AnalyticsPage";
+import { LivePage } from "../../v12/pages/LivePage";
+import { OverviewPage } from "../../v12/pages/OverviewPage";
 import { WalletPage } from "../../v12/pages/WalletPage";
+import { ErrorBoundary } from "../ErrorBoundary";
 import { V12Header } from "./V12Header";
 
 interface V12NavItem {
@@ -59,9 +66,20 @@ interface PageLayerProps {
   onSearchChange: (value: string) => void;
   alerts: ReturnType<typeof buildV12Live>["alerts"];
   interactive: boolean;
+  demoActive: boolean;
+  onToggleDemo: () => void;
 }
 
-function PageLayer({ layer, role, search, onSearchChange, alerts, interactive }: PageLayerProps) {
+function PageLayer({
+  layer,
+  role,
+  search,
+  onSearchChange,
+  alerts,
+  interactive,
+  demoActive,
+  onToggleDemo,
+}: PageLayerProps) {
   return (
     <div
       className={cn("v12-page-layer", role === "active" ? "v12-page-active" : "v12-page-incoming")}
@@ -72,14 +90,45 @@ function PageLayer({ layer, role, search, onSearchChange, alerts, interactive }:
     >
       <V12Ambient />
       <div className="v12-page-content">
-        <V12Header page={layer.page} search={search} onSearchChange={onSearchChange} alerts={alerts} />
-        <main className="v12-container pb-28 pt-5 md:pb-12 md:pt-6">
-          <V12PageView
-            page={layer.page}
-            search={search}
-            revealVersion={layer.version}
-            onSearchChange={onSearchChange}
-          />
+        <V12Header
+          page={layer.page}
+          search={search}
+          onSearchChange={onSearchChange}
+          alerts={alerts}
+          demoActive={demoActive}
+          onToggleDemo={onToggleDemo}
+        />
+        <main className="v12-container pb-24 pt-5 md:pb-8 md:pt-6">
+          <ErrorBoundary
+            resetKey={`${layer.page}-${layer.version}`}
+            fallback={
+              <section
+                className="v12-glass-card v12-carte mx-auto my-8 flex max-w-xl flex-col items-center gap-3 p-8 text-center"
+                role="alert"
+              >
+                <p className="text-sm font-extrabold text-[var(--v12-text-primary)]">
+                  Halaman {V12_PAGE_TITLES[layer.page]} perlu dimuat ulang
+                </p>
+                <p className="text-xs font-medium text-[var(--v12-text-muted)]">
+                  Data tetap aman. Muat ulang untuk memulihkan tampilan.
+                </p>
+                <button
+                  type="button"
+                  className="translate-x-0 rounded-full bg-[var(--v12-cta-grad)] px-5 py-2.5 text-xs font-extrabold text-[var(--v12-text-inverse)] shadow-[var(--v12-shadow-glow-primary)]"
+                  onClick={() => window.location.reload()}
+                >
+                  Muat ulang
+                </button>
+              </section>
+            }
+          >
+            <V12PageView
+              page={layer.page}
+              search={search}
+              revealVersion={layer.version}
+              onSearchChange={onSearchChange}
+            />
+          </ErrorBoundary>
         </main>
       </div>
     </div>
@@ -122,6 +171,67 @@ export function V12Shell() {
   const ouvrirRef = useRef(ouvrir);
   ouvrirRef.current = ouvrir;
 
+  const [demoActive, setDemoActive] = useState(false);
+  const [demoStep, setDemoStep] = useState(0);
+  const demoIndexRef = useRef(0);
+
+  /* Klik navigasi manual atau Escape menghentikan tur demo otomatis. */
+  const handleManualOpen = useCallback(
+    (page: V12PageId, origin?: HTMLElement) => {
+      setDemoActive(false);
+      ouvrir(page, origin);
+    },
+    [ouvrir],
+  );
+
+  const handleToggleDemo = useCallback((): void => {
+    if (demoActive) {
+      setDemoActive(false);
+      return;
+    }
+    demoIndexRef.current = 0;
+    setDemoActive(true);
+    if (activePageRef.current !== "overview") ouvrirRef.current("overview");
+  }, [demoActive]);
+
+  /* Auto-demo: Overview → Analytics → Wallet → Live → Overview.
+     Tiap halaman tampil 3,5 dtk setelah transisi sebelumnya selesai; tick yang jatuh
+     saat transisi masih berjalan diulang agar tidak ada halaman yang terlewat. */
+  useEffect(() => {
+    if (!demoActive || incoming !== null) return;
+    let timer = 0;
+    const tick = (): void => {
+      if (document.hidden) {
+        timer = window.setTimeout(tick, 1500);
+        return;
+      }
+      const nextIndex = (demoIndexRef.current + 1) % V12_PAGE_ORDER.length;
+      const next = V12_PAGE_ORDER[nextIndex];
+      if (next && ouvrirRef.current(next)) {
+        demoIndexRef.current = nextIndex;
+        setDemoStep((step) => step + 1);
+      } else {
+        timer = window.setTimeout(tick, 250);
+      }
+    };
+    timer = window.setTimeout(tick, 3500);
+    return () => window.clearTimeout(timer);
+  }, [demoActive, incoming, demoStep]);
+
+  useEffect(() => {
+    const onDemoKey = (event: KeyboardEvent): void => {
+      if (event.key === "Escape") {
+        setDemoActive(false);
+        return;
+      }
+      if (["1", "2", "3", "4", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(event.key)) {
+        setDemoActive(false);
+      }
+    };
+    window.addEventListener("keydown", onDemoKey);
+    return () => window.removeEventListener("keydown", onDemoKey);
+  }, []);
+
   /* State → URL: setelah transisi selesai, dorong path halaman aktif (mendukung tombol back). */
   useEffect(() => {
     const target = pagePath(active.page);
@@ -131,6 +241,7 @@ export function V12Shell() {
   /* URL → state: tombol back/forward browser memicu transisi portal ke halaman tujuan. */
   useEffect(() => {
     const onPopState = (): void => {
+      setDemoActive(false);
       const next = pageFromPathname(window.location.pathname);
       if (next !== activePageRef.current) ouvrirRef.current(next);
     };
@@ -161,7 +272,7 @@ export function V12Shell() {
               key={item.id}
               type="button"
               data-v12-nav={item.id}
-              onClick={(event) => ouvrir(item.id, event.currentTarget)}
+              onClick={(event) => handleManualOpen(item.id, event.currentTarget)}
               className={cn("v12-rail-btn translate-x-0", isActive && "is-active")}
               aria-label={`${item.label} — tekan ${item.keyLabel}`}
               aria-current={isActive ? "page" : undefined}
@@ -186,7 +297,7 @@ export function V12Shell() {
               key={item.id}
               type="button"
               data-v12-nav={item.id}
-              onClick={(event) => ouvrir(item.id, event.currentTarget)}
+              onClick={(event) => handleManualOpen(item.id, event.currentTarget)}
               className={cn("v12-dock-btn translate-x-0", isActive && "is-active")}
               aria-label={`${item.label} — tekan ${item.keyLabel}`}
               aria-current={isActive ? "page" : undefined}
@@ -209,6 +320,8 @@ export function V12Shell() {
             onSearchChange={setSearch}
             alerts={alerts}
             interactive={role === "active" && !incoming}
+            demoActive={demoActive}
+            onToggleDemo={handleToggleDemo}
           />
         ))}
       </div>

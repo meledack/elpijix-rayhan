@@ -83,7 +83,7 @@ interface UseV12TransitionResult {
   isTransitioning: boolean;
   stageRef: RefObject<HTMLDivElement>;
   haloRef: RefObject<HTMLDivElement>;
-  ouvrir: (page: V12PageId, origin?: OuvrirTarget) => void;
+  ouvrir: (page: V12PageId, origin?: OuvrirTarget) => boolean;
 }
 
 /**
@@ -106,15 +106,15 @@ export function useV12Transition(initialPage: V12PageId = "overview"): UseV12Tra
   const tokenRef = useRef(0);
   const timelineRef = useRef<gsap.core.Timeline | null>(null);
 
-  const ouvrir = useCallback((page: V12PageId, origin?: OuvrirTarget) => {
-    if (busyRef.current) return;
+  const ouvrir = useCallback((page: V12PageId, origin?: OuvrirTarget): boolean => {
+    if (busyRef.current) return false;
     const center = resolveOrigin(page, origin);
 
     if (prefersReducedMotion()) {
       setHalo(null);
       setIncoming(null);
       setActive((current) => ({ page, version: current.version + 1 }));
-      return;
+      return true;
     }
 
     tokenRef.current += 1;
@@ -124,12 +124,13 @@ export function useV12Transition(initialPage: V12PageId = "overview"): UseV12Tra
       const layer = stageRef.current?.querySelector<HTMLElement>(".v12-page-active");
       if (layer) layer.scrollTo({ top: 0, behavior: "smooth" });
       setActive((current) => ({ ...current, version: current.version + 1 }));
-      return;
+      return true;
     }
 
     busyRef.current = true;
     setHalo({ x: center.x, y: center.y, token });
     setIncoming({ page, version: activeRef.current.version + 1, x: center.x, y: center.y, token });
+    return true;
   }, []);
 
   useLayoutEffect(() => {
@@ -167,7 +168,7 @@ export function useV12Transition(initialPage: V12PageId = "overview"): UseV12Tra
     /* 1. Outgoing page */
     if (outgoing) {
       if (lightweight) {
-        timeline.to(outgoing, { opacity: 0.28, duration: 0.5, ease: "power2.in" }, 0);
+        timeline.to(outgoing, { opacity: 0.28, scale: 0.94, duration: 0.5, ease: "power2.in" }, 0);
       } else {
         timeline.to(outgoing, { scale: 0.94, filter: "blur(8px)", duration: 0.5, ease: "power2.in" }, 0);
       }
@@ -212,7 +213,7 @@ export function useV12Transition(initialPage: V12PageId = "overview"): UseV12Tra
     };
   }, [incoming]);
 
-  /* Keyboard shortcuts 1–4 → ouvrir() */
+  /* Keyboard shortcuts 1–4 + ArrowUp/Down (desktop) / ArrowLeft/Right (mobile) → ouvrir() */
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent): void => {
       if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey || event.repeat) return;
@@ -222,10 +223,28 @@ export function useV12Transition(initialPage: V12PageId = "overview"): UseV12Tra
         if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || target.isContentEditable) return;
       }
       const map: Record<string, V12PageId> = { "1": "overview", "2": "analytics", "3": "wallet", "4": "live" };
-      const page = map[event.key];
-      if (!page) return;
+      const direct = map[event.key];
+      if (direct) {
+        event.preventDefault();
+        ouvrir(direct);
+        return;
+      }
+
+      const desktop = typeof window !== "undefined" && typeof window.matchMedia === "function"
+        ? window.matchMedia("(min-width: 768px)").matches
+        : true;
+      const goesBack = desktop ? event.key === "ArrowUp" : event.key === "ArrowLeft";
+      const goesForward = desktop ? event.key === "ArrowDown" : event.key === "ArrowRight";
+      if (!goesBack && !goesForward) return;
+
+      const currentIndex = V12_PAGE_ORDER.indexOf(activeRef.current.page);
+      const safeIndex = currentIndex >= 0 ? currentIndex : 0;
+      const step = goesForward ? 1 : -1;
+      const nextIndex = (safeIndex + step + V12_PAGE_ORDER.length) % V12_PAGE_ORDER.length;
+      const nextPage = V12_PAGE_ORDER[nextIndex];
+      if (!nextPage) return;
       event.preventDefault();
-      ouvrir(page);
+      ouvrir(nextPage);
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);

@@ -8,10 +8,13 @@ import {
   CircleAlert,
   LayoutDashboard,
   ListChecks,
+  LogIn,
   LogOut,
+  Play,
   Search,
   ShieldCheck,
   Sparkles,
+  Square,
   X,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
@@ -28,6 +31,8 @@ interface V12HeaderProps {
   search: string;
   onSearchChange: (value: string) => void;
   alerts: V12Alert[];
+  demoActive: boolean;
+  onToggleDemo: () => void;
 }
 
 const ALERT_TONE_TILE: Record<V12Alert["tone"], string> = {
@@ -52,6 +57,7 @@ const WORKSPACE_LINKS: Record<Role, Array<{ to: string; label: string; icon: Rea
     { to: "/app/planning", label: "Target & Budget", icon: <CalendarClock className="h-4 w-4" /> },
     { to: "/app/audit", label: "Audit & Pengawasan", icon: <ShieldCheck className="h-4 w-4" /> },
     { to: "/showcase", label: "Studio Timbang 3D", icon: <Box className="h-4 w-4" /> },
+    { to: "/auth", label: "Portal Masuk & Peran", icon: <LogIn className="h-4 w-4" /> },
   ],
   petugas: [
     { to: "/app/transactions", label: "Transaksi & Stok", icon: <ListChecks className="h-4 w-4" /> },
@@ -59,6 +65,7 @@ const WORKSPACE_LINKS: Record<Role, Array<{ to: string; label: string; icon: Rea
     { to: "/app/ml", label: "Prediksi Operasional", icon: <BrainCircuit className="h-4 w-4" /> },
     { to: "/app/planning", label: "Target Pangkalan", icon: <CalendarClock className="h-4 w-4" /> },
     { to: "/showcase", label: "Studio Timbang 3D", icon: <Box className="h-4 w-4" /> },
+    { to: "/auth", label: "Portal Masuk & Peran", icon: <LogIn className="h-4 w-4" /> },
   ],
   warga: [
     { to: "/app/transactions", label: "Belanja & Pesanan", icon: <ListChecks className="h-4 w-4" /> },
@@ -66,10 +73,11 @@ const WORKSPACE_LINKS: Record<Role, Array<{ to: string; label: string; icon: Rea
     { to: "/app/ml", label: "Simulasi Hemat", icon: <BrainCircuit className="h-4 w-4" /> },
     { to: "/app/planning", label: "Target Keluarga", icon: <CalendarClock className="h-4 w-4" /> },
     { to: "/showcase", label: "Studio Timbang 3D", icon: <Box className="h-4 w-4" /> },
+    { to: "/auth", label: "Portal Masuk & Peran", icon: <LogIn className="h-4 w-4" /> },
   ],
 };
 
-export function V12Header({ page, search, onSearchChange, alerts }: V12HeaderProps) {
+export function V12Header({ page, search, onSearchChange, alerts, demoActive, onToggleDemo }: V12HeaderProps) {
   const user = useAuthStore((state) => state.user);
   const logout = useAuthStore((state) => state.logout);
   const navigate = useNavigate();
@@ -157,6 +165,21 @@ export function V12Header({ page, search, onSearchChange, alerts }: V12HeaderPro
         </div>
 
         <div className="order-2 flex items-center gap-2 md:order-3">
+          <button
+            type="button"
+            className={cn("v12-icon-btn translate-x-0", demoActive && "is-active")}
+            onClick={onToggleDemo}
+            aria-label="Putar Tur Demo 4 Halaman"
+            aria-pressed={demoActive}
+            title="Putar Tur Demo 4 Halaman"
+          >
+            {demoActive ? (
+              <Square className="h-[16px] w-[16px]" fill="currentColor" aria-hidden="true" />
+            ) : (
+              <Play className="h-[17px] w-[17px]" aria-hidden="true" />
+            )}
+          </button>
+
           <div className="relative" ref={bellRef}>
             <button
               type="button"
