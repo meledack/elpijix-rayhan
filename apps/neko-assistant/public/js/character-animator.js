@@ -9,8 +9,8 @@
      tidak ada interaksi / pointer keluar, plus pandangan idle acak.
    - Kedip acak rekursif 2800–5500ms, menukar eyeballs -> eyelids_closed
      selama 110–140ms, 20% peluang kedip ganda dengan jeda 150ms.
-   - Telinga: ayunan idle ±1.5° (4s), kedutan acak 4–8s (-6° -> 2° -> 0°
-     dalam 350ms), serta kedutan kedua telinga + kedip cepat saat
+   - Telinga: ayunan idle ±5.5° (3.2s), kedutan acak 3–6s (-10.5° -> 3.5° -> 0°
+     dalam 520ms), serta kedutan kedua telinga + kedip cepat saat
      hover / klik.
    - API state: setState('idle' | 'listening' | 'thinking' | 'speaking').
 
@@ -38,9 +38,9 @@
     blinkMaxDuration: 140,
     doubleBlinkChance: 0.2,
     doubleBlinkGap: 150,
-    earTwitchMinDelay: 4000,
-    earTwitchMaxDelay: 8000,
-    earTwitchDuration: 350,
+    earTwitchMinDelay: 3000,
+    earTwitchMaxDelay: 6000,
+    earTwitchDuration: 520,
     idleGlanceMinDelay: 2800,
     idleGlanceMaxDelay: 5600,
     idleGlanceHoldMin: 800,

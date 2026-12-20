@@ -493,8 +493,8 @@
         // launcher & header cukup satu kedutan/kedip saja agar tidak berisik
         if (slots[key].mini) {
           var a = self._animators[key];
-          a.options.earTwitchMinDelay = 6000;
-          a.options.earTwitchMaxDelay = 11000;
+          a.options.earTwitchMinDelay = 4200;
+          a.options.earTwitchMaxDelay = 7500;
         }
       });
     } else {

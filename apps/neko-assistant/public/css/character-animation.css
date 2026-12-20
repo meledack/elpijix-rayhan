@@ -20,7 +20,8 @@
 
   /* Durasi & easing */
   --neko-blink-duration: 125ms;      /* 110–140ms */
-  --neko-ear-sway-duration: 4s;
+  --neko-ear-sway-duration: 3.2s;
+  --neko-ear-scale: 1.06;            /* sedikit diperbesar agar celah sambungan telinga tetap tertutup saat berputar */
   --neko-pupil-transition: 70ms;
 
   position: relative;
@@ -91,7 +92,10 @@
   opacity: 0;
 }
 
-/* ---------- Animasi telinga ---------- */
+/* ---------- Animasi telinga ----------
+   Ayunan idle memakai ±5.5° (sebelumnya ±1.5° yang nyaris tak terlihat pada
+   launcher 64px), dan telinga diskalakan 1.06 dari akar putarnya supaya tepi
+   potongan tetap menutup celah di rambut dasar saat berputar. */
 .neko-avatar-stage .neko-layer-ear-left {
   animation: neko-ear-sway-left var(--neko-ear-sway-duration) ease-in-out infinite;
 }
@@ -101,35 +105,37 @@
 }
 
 @keyframes neko-ear-sway-left {
-  0%, 100% { transform: rotate(-1.5deg); }
-  50%      { transform: rotate(1.5deg); }
+  0%, 100% { transform: rotate(-5.5deg) scale(var(--neko-ear-scale)); }
+  50%      { transform: rotate(5.5deg) scale(var(--neko-ear-scale)); }
 }
 @keyframes neko-ear-sway-right {
-  0%, 100% { transform: rotate(1.5deg); }
-  50%      { transform: rotate(-1.5deg); }
+  0%, 100% { transform: rotate(5.5deg) scale(var(--neko-ear-scale)); }
+  50%      { transform: rotate(-5.5deg) scale(var(--neko-ear-scale)); }
 }
 
-/* Twitch telinga dipicu lewat kelas .twitch-left / .twitch-right / .twitch-both
-   (durasi total 350ms: -6deg -> 2deg -> 0deg). Kelas dilepas otomatis oleh JS. */
-.neko-avatar-stage .neko-layer-ear-left.twitch-left,
-.neko-avatar-stage .neko-layer-ear-right.twitch-right {
-  animation: neko-ear-twitch 350ms ease-in-out;
+/* Twitch telinga dipicu lewat kelas .twitch-left / .twitch-right
+   (durasi total 520ms: -10.5deg -> 3.5deg -> 0deg). Kelas dilepas otomatis oleh JS.
+   Selektor [data-state] menaikkan spesifisitas agar kedutan tetap menang atas
+   animasi state (listening / thinking / speaking). */
+.neko-avatar-stage[data-state] .neko-layer-ear-left.twitch-left,
+.neko-avatar-stage[data-state] .neko-layer-ear-right.twitch-right {
+  animation: neko-ear-twitch 520ms cubic-bezier(0.34, 1.4, 0.64, 1) both;
 }
 @keyframes neko-ear-twitch {
-  0%   { transform: rotate(0deg); }
-  28%  { transform: rotate(-6deg); }
-  68%  { transform: rotate(2deg); }
-  100% { transform: rotate(0deg); }
+  0%   { transform: rotate(0deg) scale(var(--neko-ear-scale)); }
+  26%  { transform: rotate(-10.5deg) scale(var(--neko-ear-scale)); }
+  62%  { transform: rotate(3.5deg) scale(var(--neko-ear-scale)); }
+  100% { transform: rotate(0deg) scale(var(--neko-ear-scale)); }
 }
 /* Cermin arah untuk telinga kanan agar terlihat alami */
-.neko-avatar-stage .neko-layer-ear-right.twitch-right {
+.neko-avatar-stage[data-state] .neko-layer-ear-right.twitch-right {
   animation-name: neko-ear-twitch-right;
 }
 @keyframes neko-ear-twitch-right {
-  0%   { transform: rotate(0deg); }
-  28%  { transform: rotate(6deg); }
-  68%  { transform: rotate(-2deg); }
-  100% { transform: rotate(0deg); }
+  0%   { transform: rotate(0deg) scale(var(--neko-ear-scale)); }
+  26%  { transform: rotate(10.5deg) scale(var(--neko-ear-scale)); }
+  62%  { transform: rotate(-3.5deg) scale(var(--neko-ear-scale)); }
+  100% { transform: rotate(0deg) scale(var(--neko-ear-scale)); }
 }
 
 /* ---------- State animasi (setState) ---------- */
@@ -174,14 +180,14 @@
   animation: neko-think-ear-right 2.8s ease-in-out infinite;
 }
 @keyframes neko-think-ear-left {
-  0%, 100% { transform: rotate(-1.5deg); }
-  40%      { transform: rotate(-5deg); }
-  70%      { transform: rotate(2.5deg); }
+  0%, 100% { transform: rotate(-1.5deg) scale(var(--neko-ear-scale)); }
+  40%      { transform: rotate(-7deg) scale(var(--neko-ear-scale)); }
+  70%      { transform: rotate(3.5deg) scale(var(--neko-ear-scale)); }
 }
 @keyframes neko-think-ear-right {
-  0%, 100% { transform: rotate(1.5deg); }
-  40%      { transform: rotate(5deg); }
-  70%      { transform: rotate(-2.5deg); }
+  0%, 100% { transform: rotate(1.5deg) scale(var(--neko-ear-scale)); }
+  40%      { transform: rotate(7deg) scale(var(--neko-ear-scale)); }
+  70%      { transform: rotate(-3.5deg) scale(var(--neko-ear-scale)); }
 }
 
 /* speaking: gerakan mengangguk kecil & telinga berayun lebih hidup */
@@ -199,12 +205,12 @@
   animation: neko-speak-ear-right 0.9s ease-in-out infinite;
 }
 @keyframes neko-speak-ear-left {
-  0%, 100% { transform: rotate(-3deg); }
-  50%      { transform: rotate(2.5deg); }
+  0%, 100% { transform: rotate(-5deg) scale(var(--neko-ear-scale)); }
+  50%      { transform: rotate(3.5deg) scale(var(--neko-ear-scale)); }
 }
 @keyframes neko-speak-ear-right {
-  0%, 100% { transform: rotate(3deg); }
-  50%      { transform: rotate(-2.5deg); }
+  0%, 100% { transform: rotate(5deg) scale(var(--neko-ear-scale)); }
+  50%      { transform: rotate(-3.5deg) scale(var(--neko-ear-scale)); }
 }
 
 /* Glow lembut untuk tiap state */
@@ -218,12 +224,37 @@
   box-shadow: 0 10px 28px rgba(240, 98, 146, 0.3), 0 0 0 4px rgba(255, 183, 77, 0.34), inset 0 0 0 2px rgba(255, 255, 255, 0.8);
 }
 
-/* Reduced motion: kurangi animasi non-esensial */
+/* Reduced motion: hentikan goyangan badan, tetapi telinga tetap hidup.
+   Ayunan & kedutan telinga hanya gerakan kecil di area lokal (bukan gerakan
+   vestibular layar penuh) sehingga tetap dipertahankan dalam kadar ringan.
+   Aturan !important + selektor spesifik diperlukan karena reset global aplikasi
+   (`@media (prefers-reduced-motion) { * { animation-duration: .001ms !important } }`)
+   akan mematikan seluruh animasi CSS telinga pada dokumen yang sama. */
 @media (prefers-reduced-motion: reduce) {
-  .neko-avatar-stage .neko-layer-ear-left,
-  .neko-avatar-stage .neko-layer-ear-right,
   .neko-avatar-stage .neko-layer-base-body {
     animation: none !important;
+  }
+  .neko-avatar-stage .neko-layer-ear-left,
+  .neko-avatar-stage .neko-layer-ear-right {
+    animation-duration: 5s !important;
+    animation-iteration-count: infinite !important;
+  }
+  .neko-avatar-stage.state-listening .neko-layer-ear-left,
+  .neko-avatar-stage.state-listening .neko-layer-ear-right {
+    animation-duration: 3.6s !important;
+  }
+  .neko-avatar-stage.state-thinking .neko-layer-ear-left,
+  .neko-avatar-stage.state-thinking .neko-layer-ear-right {
+    animation-duration: 4.4s !important;
+  }
+  .neko-avatar-stage.state-speaking .neko-layer-ear-left,
+  .neko-avatar-stage.state-speaking .neko-layer-ear-right {
+    animation-duration: 1.8s !important;
+  }
+  .neko-avatar-stage[data-state] .neko-layer-ear-left.twitch-left,
+  .neko-avatar-stage[data-state] .neko-layer-ear-right.twitch-right {
+    animation-duration: 520ms !important;
+    animation-iteration-count: 1 !important;
   }
 }
 

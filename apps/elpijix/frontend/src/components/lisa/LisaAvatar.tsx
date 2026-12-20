@@ -107,18 +107,19 @@ const EAR_POSE: Record<EmotionState, { left: number; right: number; lift: number
   sarcastic: { left: -5, right: 5, lift: 1 },
 };
 
-// Autonomous ear twitch tuning per mood: interval range (ms), flick size (deg),
-// lift (art px), spring settle time (s), outward droop/splay, echo flick, damping.
+// Autonomous ear motion per mood: twitch interval range (ms), flick size (deg),
+// lift (art px), spring settle time (s), outward droop/splay, echo flick,
+// damping, plus continuous idle sway (deg amplitude / seconds per cycle).
 const EAR_TWITCH: Record<
   EmotionState,
-  { min: number; max: number; kick: number; lift: number; duration: number; outward?: boolean; echo?: boolean; damping: number }
+  { min: number; max: number; kick: number; lift: number; duration: number; outward?: boolean; echo?: boolean; damping: number; sway: number; swayPeriod: number }
 > = {
-  neutral: { min: 2300, max: 4200, kick: 3.8, lift: -2.2, duration: 0.5, damping: 0.42 },
-  happy: { min: 1150, max: 2150, kick: 4.2, lift: -1.6, duration: 0.42, damping: 0.36, echo: true },
-  thinking: { min: 1700, max: 3100, kick: 4, lift: -1.4, duration: 0.55, damping: 0.46 },
-  sad: { min: 3100, max: 5000, kick: 2.6, lift: 1.4, duration: 0.9, damping: 0.62, outward: true },
-  alert: { min: 1300, max: 2400, kick: 4.6, lift: -1.8, duration: 0.36, damping: 0.34, echo: true },
-  sarcastic: { min: 2000, max: 3600, kick: 4.2, lift: 1.2, duration: 0.5, damping: 0.42, outward: true },
+  neutral: { min: 2300, max: 4200, kick: 6.4, lift: -3.4, duration: 0.5, damping: 0.42, sway: 1.5, swayPeriod: 2.8 },
+  happy: { min: 1150, max: 2150, kick: 7.4, lift: -3, duration: 0.42, damping: 0.36, echo: true, sway: 2, swayPeriod: 1.9 },
+  thinking: { min: 1700, max: 3100, kick: 6.6, lift: -2.6, duration: 0.55, damping: 0.46, sway: 1.6, swayPeriod: 2.6 },
+  sad: { min: 3100, max: 5000, kick: 4.4, lift: 2.4, duration: 0.9, damping: 0.62, outward: true, sway: 1, swayPeriod: 3.4 },
+  alert: { min: 1300, max: 2400, kick: 8, lift: -3.4, duration: 0.36, damping: 0.34, echo: true, sway: 2.2, swayPeriod: 1.7 },
+  sarcastic: { min: 2000, max: 3600, kick: 7, lift: 2.2, duration: 0.5, damping: 0.42, outward: true, sway: 1.6, swayPeriod: 2.4 },
 };
 
 function safeEmotion(emotion: EmotionState): EmotionState {
@@ -392,10 +393,17 @@ function LisaPortrait({
           step((now - lastTime) / 1000);
           lastTime = now;
 
-          const swivelDeg = swivel.get();
+          // Spring angles are stored in radians; pose and pointer swivel are degrees.
+          // Keep every term in radians before handing the uniform to the shader.
+          const seconds = now / 1000;
+          const swayFreq = (Math.PI * 2) / twitch.swayPeriod;
+          const swayRad = twitch.sway * motionScale * DEG;
+          const swayL = Math.sin(seconds * swayFreq) * swayRad;
+          const swayR = Math.sin(seconds * swayFreq + 1.9) * swayRad * 0.85 + Math.sin(seconds * swayFreq * 0.5 + 0.4) * swayRad * 0.25;
+          const swivelRad = swivel.get() * DEG;
           const liftArt = lift.get();
-          const angleL = (pose.left + left.ang + swivelDeg) * DEG;
-          const angleR = (pose.right + right.ang + swivelDeg) * DEG;
+          const angleL = pose.left * DEG + left.ang + swivelRad + swayL;
+          const angleR = pose.right * DEG + right.ang + swivelRad + swayR;
           const liftL = pose.lift + left.lift + liftArt;
           const liftR = pose.lift + right.lift + liftArt;
           const key = `${angleL.toFixed(4)},${angleR.toFixed(4)},${liftL.toFixed(3)},${liftR.toFixed(3)}`;
@@ -722,7 +730,7 @@ export function LisaAvatar({
   const prefersReduced = useReducedMotion() ?? false;
   // Stay alive even when the OS asks for reduced motion: shrink the rig's travel
   // instead of freezing it. Blinks and expression swaps always run.
-  const motionScale = prefersReduced ? 0.4 : 1;
+  const motionScale = prefersReduced ? 0.65 : 1;
   const blink = useAutoBlink(Boolean(BLINKS[mood]), mood);
   const { targetRef, rotateX, rotateY, x, y, earSwivel, earLift } = usePointerRig(motionScale);
   const idle = IDLE[mood];
