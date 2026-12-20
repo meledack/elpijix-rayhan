@@ -255,6 +255,58 @@ export interface MLInsights {
   forecast_timeline?: ForecastTimelinePoint[];
 }
 
+export type ProfitOutcome = "profit" | "rugi";
+
+export interface ProfitAmounts {
+  income: number;
+  expense: number;
+  net: number;
+}
+
+export interface ProfitHistoryItem {
+  month: string;
+  label: string;
+  income: number;
+  expense: number;
+  net: number;
+  outcome: ProfitOutcome;
+  is_partial: boolean;
+}
+
+export interface ProfitFactor {
+  label: string;
+  amount: number;
+  tone: "positive" | "negative" | "neutral";
+  description: string;
+}
+
+export interface ProfitPrediction {
+  month: string;
+  month_label: string;
+  as_of: string;
+  period_start: string;
+  period_end: string;
+  days_elapsed: number;
+  days_remaining: number;
+  simulations: number;
+  model_version: number;
+  actual: ProfitAmounts;
+  projected_remaining: ProfitAmounts;
+  projected_month_end: ProfitAmounts;
+  prediction: ProfitOutcome;
+  probability_profit: number;
+  probability_loss: number;
+  confidence_percent: number;
+  net_interval_90: { lower: number; upper: number };
+  history: ProfitHistoryItem[];
+  factors: ProfitFactor[];
+  metrics: Record<"income" | "expense", MetricSet>;
+  method: string;
+  summary: string;
+  note: string;
+  generated_at: string;
+}
+
 export interface WhatIfSimulation {
   months: number;
   baseline_monthly_net: number;

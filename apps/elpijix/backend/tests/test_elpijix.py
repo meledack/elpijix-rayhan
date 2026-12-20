@@ -9,6 +9,7 @@ import json
 from datetime import date, timedelta
 from typing import Any
 
+import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import select
 
@@ -1292,3 +1293,88 @@ def test_lisa_role_boundaries_block_database_files_credentials_and_operator_tool
         )
         assert "error" not in by_variant.result and by_variant.result["rows"]
         assert "variant" in by_variant.result["rows"][0] and "count" in by_variant.result["rows"][0]
+
+
+PROFIT_TEST_API_KEY = "test-profit-prediction-key-not-secret-0123456789"
+
+
+def test_profit_prediction_api_key_and_monthly_classification(
+    client: TestClient,
+    admin_headers: dict[str, str],
+    petugas_headers: dict[str, str],
+    warga_headers: dict[str, str],
+) -> None:
+    endpoint = "/api/ml/profit-prediction"
+
+    assert client.get(endpoint).status_code == 401
+    assert client.get(endpoint, headers={"X-API-Key": "wrong-key"}).status_code == 401
+    assert client.get(endpoint, headers={"Authorization": "Bearer invalid"}).status_code == 401
+    assert client.get(endpoint, headers=warga_headers).status_code == 403
+    assert client.get(endpoint, headers={**admin_headers, "X-API-Key": "wrong-key"}).status_code == 401
+
+    by_key = client.get(endpoint, headers={"X-API-Key": PROFIT_TEST_API_KEY})
+    assert by_key.status_code == 200, by_key.text
+    assert PROFIT_TEST_API_KEY not in by_key.text
+    payload = by_key.json()
+
+    by_admin = client.get(endpoint, headers=admin_headers)
+    assert by_admin.status_code == 200, by_admin.text
+    assert by_admin.json()["projected_month_end"] == payload["projected_month_end"]
+    assert client.get(endpoint, headers=petugas_headers).status_code == 200
+
+    for section in ("actual", "projected_remaining", "projected_month_end"):
+        block = payload[section]
+        assert set(block) == {"income", "expense", "net"}
+        assert block["income"] >= 0 and block["expense"] >= 0
+        assert block["net"] == pytest.approx(block["income"] - block["expense"], abs=0.02)
+    assert payload["month"] == payload["as_of"][:7]
+    assert payload["period_start"].endswith("-01")
+    assert payload["period_start"] <= payload["as_of"] <= payload["period_end"]
+    assert payload["days_elapsed"] + payload["days_remaining"] == date.fromisoformat(payload["period_end"]).day
+    assert payload["prediction"] in {"profit", "rugi"}
+    assert payload["probability_profit"] + payload["probability_loss"] == pytest.approx(1.0, abs=1e-3)
+    assert 0.0 <= payload["probability_loss"] <= 1.0
+    assert 50.0 <= payload["confidence_percent"] <= 100.0
+    if payload["prediction"] == "profit":
+        assert payload["probability_profit"] >= 0.5
+        assert payload["probability_profit"] >= payload["probability_loss"]
+    else:
+        assert payload["probability_loss"] > 0.5
+    assert payload["net_interval_90"]["lower"] <= payload["net_interval_90"]["upper"]
+    assert payload["projected_month_end"]["income"] == pytest.approx(
+        payload["actual"]["income"] + payload["projected_remaining"]["income"], abs=0.05
+    )
+    assert payload["projected_month_end"]["expense"] == pytest.approx(
+        payload["actual"]["expense"] + payload["projected_remaining"]["expense"], abs=0.05
+    )
+    assert payload["simulations"] == 5000
+    assert len(payload["history"]) >= 2
+    if payload["days_remaining"] > 0:
+        assert payload["history"][-1]["month"] == payload["month"]
+        assert payload["history"][-1]["is_partial"] is True
+    for item in payload["history"]:
+        assert item["outcome"] == ("profit" if item["net"] >= 0 else "rugi")
+        assert item["net"] == pytest.approx(item["income"] - item["expense"], abs=0.02)
+        assert item["label"]
+    assert payload["factors"] and all(item["label"] and item["description"] for item in payload["factors"])
+    for metric_key in ("income", "expense"):
+        metric = payload["metrics"][metric_key]
+        assert set(metric) == {"r2", "mae", "rmse"}
+        assert metric["mae"] >= 0 and metric["rmse"] >= 0
+    for required in ("method", "summary", "note", "generated_at", "month_label", "model_version"):
+        assert payload[required]
+
+    # Jika server belum mengisi API key, jalur API key ditolak (503), sesi operator tetap jalan.
+    from app.config import settings
+
+    original = settings.profit_prediction_api_key
+    object.__setattr__(settings, "profit_prediction_api_key", "")
+    try:
+        assert client.get(endpoint, headers={"X-API-Key": "anything"}).status_code == 503
+        assert client.get(endpoint, headers=admin_headers).status_code == 200
+    finally:
+        object.__setattr__(settings, "profit_prediction_api_key", original)
+
+    refreshed = client.get(endpoint, headers={"X-API-Key": PROFIT_TEST_API_KEY}, params={"refresh": "true"})
+    assert refreshed.status_code == 200
+    assert refreshed.json()["month"] == payload["month"]

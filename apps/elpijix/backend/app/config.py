@@ -111,6 +111,9 @@ class Settings:
         or _llm_default_model()
     )
     llm_enabled: bool = field(default_factory=lambda: _env_bool("ELPIJI_LLM_ENABLED", True))
+    profit_prediction_api_key: str = field(
+        default_factory=lambda: os.getenv("PROFIT_PREDICTION_API_KEY", "").strip()
+    )
     llm_timeout_seconds: float = 45.0
     demo_password: str = "demo1234"
     schema_version: str = "elpijix_schema_v4"

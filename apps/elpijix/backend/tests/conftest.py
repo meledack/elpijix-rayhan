@@ -22,6 +22,7 @@ os.environ["ELPIJI_JWT_SECRET"] = "tests-secret-not-for-production-32-bytes"
 for _secret in ("DEEPSEEK_API_KEY", "OPENAI_API_KEY", "GROQ_API_KEY", "LLM_API_KEY", "LLM_BASE_URL", "LLM_MODEL"):
     os.environ.pop(_secret, None)
 os.environ["ELPIJI_LLM_ENABLED"] = "0"
+os.environ["PROFIT_PREDICTION_API_KEY"] = "test-profit-prediction-key-not-secret-0123456789"
 
 from app.main import app  # noqa: E402
 

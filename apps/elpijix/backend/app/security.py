@@ -2,13 +2,14 @@
 
 from __future__ import annotations
 
+import hmac
 from datetime import datetime, timedelta, timezone
 from typing import Annotated
 
 import bcrypt
 import jwt
 from fastapi import Depends, HTTPException, status
-from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from fastapi.security import APIKeyHeader, HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
 
 from .config import settings
@@ -16,6 +17,7 @@ from .database import get_db
 from .models import ROLES, User
 
 bearer_scheme = HTTPBearer(auto_error=False)
+api_key_header = APIKeyHeader(name="X-API-Key", auto_error=False)
 
 
 def hash_password(password: str) -> str:
@@ -104,3 +106,41 @@ def require_roles(*roles: str):
 
 AdminUser = Annotated[User, Depends(require_roles("admin"))]
 OperatorUser = Annotated[User, Depends(require_roles("admin", "petugas"))]
+
+
+def require_profit_access(
+    api_key: Annotated[str | None, Depends(api_key_header)],
+    credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer_scheme)],
+    db: Annotated[Session, Depends(get_db)],
+) -> None:
+    """Allow only the dedicated API key or an admin/petugas JWT session.
+
+    The key is compared in constant time and never echoed back or logged.
+    """
+    expected = settings.profit_prediction_api_key
+    if api_key is not None:
+        if not expected:
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail="API key prediksi profit/rugi belum dikonfigurasi di server.",
+            )
+        if not hmac.compare_digest(api_key.encode("utf-8"), expected.encode("utf-8")):
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="API key tidak valid.",
+                headers={"WWW-Authenticate": "X-API-Key"},
+            )
+        return
+    if credentials is not None and credentials.credentials:
+        user = get_current_user(credentials, db)
+        if user.role not in {"admin", "petugas"}:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Prediksi profit/rugi hanya untuk admin dan petugas.",
+            )
+        return
+    raise HTTPException(
+        status_code=status.HTTP_401_UNAUTHORIZED,
+        detail="Butuh header X-API-Key atau sesi operator.",
+        headers={"WWW-Authenticate": "X-API-Key, Bearer"},
+    )

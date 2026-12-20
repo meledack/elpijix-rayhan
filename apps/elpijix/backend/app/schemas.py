@@ -614,6 +614,67 @@ class MlInsights(BaseModel):
     forecast_timeline: list[dict[str, Any]] = Field(default_factory=list)
 
 
+class ProfitAmounts(BaseModel):
+    income: float
+    expense: float
+    net: float
+
+
+class ProfitHistoryItem(BaseModel):
+    month: str
+    label: str
+    income: float
+    expense: float
+    net: float
+    outcome: Literal["profit", "rugi"]
+    is_partial: bool
+
+
+class ProfitFactor(BaseModel):
+    label: str
+    amount: float
+    tone: Literal["positive", "negative", "neutral"]
+    description: str
+
+
+class ProfitMetrics(BaseModel):
+    r2: float
+    mae: float
+    rmse: float
+
+
+class ProfitInterval(BaseModel):
+    lower: float
+    upper: float
+
+
+class ProfitPredictionResponse(BaseModel):
+    month: str
+    month_label: str
+    as_of: str
+    period_start: str
+    period_end: str
+    days_elapsed: int
+    days_remaining: int
+    simulations: int
+    model_version: int
+    actual: ProfitAmounts
+    projected_remaining: ProfitAmounts
+    projected_month_end: ProfitAmounts
+    prediction: Literal["profit", "rugi"]
+    probability_profit: float = Field(ge=0, le=1)
+    probability_loss: float = Field(ge=0, le=1)
+    confidence_percent: float = Field(ge=0, le=100)
+    net_interval_90: ProfitInterval
+    history: list[ProfitHistoryItem]
+    factors: list[ProfitFactor]
+    metrics: dict[str, ProfitMetrics]
+    method: str
+    summary: str
+    note: str
+    generated_at: datetime
+
+
 class CategoryPredictionRequest(BaseModel):
     title: str = Field(min_length=1, max_length=220)
     type: TxType | None = None
@@ -763,6 +824,12 @@ __all__ = [
     "PersonaPoint",
     "PersonaSummary",
     "MlInsights",
+    "ProfitAmounts",
+    "ProfitHistoryItem",
+    "ProfitFactor",
+    "ProfitMetrics",
+    "ProfitInterval",
+    "ProfitPredictionResponse",
     "CategoryPredictionRequest",
     "CategoryPredictionResponse",
     "WhatIfRequest",

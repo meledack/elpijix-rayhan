@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import datetime, timezone
 from typing import Any
 
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import func, select
 
 from ..models import Transaction
@@ -15,12 +15,13 @@ from ..schemas import (
     CategoryPredictionResponse,
     ForecastResponse,
     MlInsights,
+    ProfitPredictionResponse,
     ReviewAnomalyRequest,
     ReviewAnomalyResponse,
     WhatIfRequest,
     WhatIfResponse,
 )
-from ..security import CurrentUser, DbSession, OperatorUser
+from ..security import CurrentUser, DbSession, OperatorUser, require_profit_access
 from ..services.common import log_action
 from ..services.ml_engine import (
     anomaly_payloads,
@@ -33,6 +34,7 @@ from ..services.ml_engine import (
     timeline_payload,
     what_if_payload,
 )
+from ..services.profit_model import profit_prediction_payload
 
 router = APIRouter(prefix="/ml", tags=["Machine Learning"])
 
@@ -191,3 +193,20 @@ def simulate_preview(payload: WhatIfRequest, db: DbSession, user: CurrentUser) -
 def persona(user: OperatorUser, db: DbSession) -> dict:
     bundle = build_bundle(db, scan=False)
     return bundle.persona
+
+
+@router.get(
+    "/profit-prediction",
+    response_model=ProfitPredictionResponse,
+    dependencies=[Depends(require_profit_access)],
+)
+def profit_prediction(db: DbSession, refresh: bool = Query(default=False)) -> ProfitPredictionResponse:
+    """Prediksi profit/rugi bulan berjalan.
+
+    Akses: header ``X-API-Key`` (PROFIT_PREDICTION_API_KEY) atau sesi JWT admin/petugas.
+    """
+    try:
+        payload = profit_prediction_payload(db, refresh=refresh)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    return ProfitPredictionResponse.model_validate(payload)
