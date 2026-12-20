@@ -65,6 +65,16 @@ def _llm_default_model() -> str:
     return "deepseek-chat"
 
 
+def _profit_prediction_api_key() -> str:
+    """Guard key for GET /api/ml/profit-prediction.
+
+    An explicit PROFIT_PREDICTION_API_KEY wins. When it is empty, reuse the
+    shared Groq key (GROQ_API_KEY here; the same value as GROQ_DASHBOARD_KEY in
+    pangkalan) so the existing multi-place key also covers profit prediction.
+    """
+    return _env_first("PROFIT_PREDICTION_API_KEY", "GROQ_API_KEY", "GROQ_DASHBOARD_KEY")
+
+
 @dataclass(frozen=True)
 class Settings:
     app_name: str = "ELPIJI-X"
@@ -111,9 +121,7 @@ class Settings:
         or _llm_default_model()
     )
     llm_enabled: bool = field(default_factory=lambda: _env_bool("ELPIJI_LLM_ENABLED", True))
-    profit_prediction_api_key: str = field(
-        default_factory=lambda: os.getenv("PROFIT_PREDICTION_API_KEY", "").strip()
-    )
+    profit_prediction_api_key: str = field(default_factory=_profit_prediction_api_key)
     llm_timeout_seconds: float = 45.0
     demo_password: str = "demo1234"
     schema_version: str = "elpijix_schema_v4"

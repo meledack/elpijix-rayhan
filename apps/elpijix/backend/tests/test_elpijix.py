@@ -1378,3 +1378,15 @@ def test_profit_prediction_api_key_and_monthly_classification(
     refreshed = client.get(endpoint, headers={"X-API-Key": PROFIT_TEST_API_KEY}, params={"refresh": "true"})
     assert refreshed.status_code == 200
     assert refreshed.json()["month"] == payload["month"]
+
+
+def test_profit_prediction_key_falls_back_to_shared_groq_key(monkeypatch: pytest.MonkeyPatch) -> None:
+    from app.config import Settings
+
+    monkeypatch.delenv("PROFIT_PREDICTION_API_KEY", raising=False)
+    monkeypatch.delenv("GROQ_DASHBOARD_KEY", raising=False)
+    monkeypatch.setenv("GROQ_API_KEY", "shared-groq-key-for-fallback-test")
+    assert Settings().profit_prediction_api_key == "shared-groq-key-for-fallback-test"
+
+    monkeypatch.setenv("PROFIT_PREDICTION_API_KEY", "dedicated-profit-key-for-test")
+    assert Settings().profit_prediction_api_key == "dedicated-profit-key-for-test"
