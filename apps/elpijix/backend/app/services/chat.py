@@ -30,6 +30,7 @@ from ..models import (
     User,
     category_for_variant,
 )
+from . import db_admin
 from .common import infer_category, local_now, log_action, month_bounds
 from .ml_engine import anomaly_payloads, build_bundle, forecast_payload, invalidate_bundle, scan_anomalies
 from .orders import advance_order, create_order, serialize_order
@@ -225,6 +226,11 @@ def _role_admin(user: User) -> bool:
 def _require_operator(user: User) -> None:
     if not _role_admin(user):
         raise HTTPException(status_code=403, detail="Fitur ini hanya untuk Petugas Pangkalan atau Admin.")
+
+
+def _require_admin(user: User) -> None:
+    if user.role != "admin":
+        raise HTTPException(status_code=403, detail="Fitur administrasi database hanya tersedia untuk peran Admin.")
 
 
 def _safe_payment(value: str | None) -> str:
@@ -591,6 +597,7 @@ def _execute_complete_order(db: Session, user: User, args: dict[str, Any], raw_t
 
 
 def _execute_forecast(db: Session, user: User, args: dict[str, Any]) -> ToolOutcome:
+    _require_operator(user)
     try:
         horizon = int(args.get("horizon") or 7)
     except (TypeError, ValueError):
@@ -618,6 +625,7 @@ def _execute_forecast(db: Session, user: User, args: dict[str, Any]) -> ToolOutc
 
 
 def _execute_anomalies(db: Session, user: User, args: dict[str, Any]) -> ToolOutcome:
+    _require_operator(user)
     if db.execute(select(func.count(Transaction.id)).where(Transaction.is_anomaly.is_(True))).scalar_one() == 0:
         scan_anomalies(db)
     payload = anomaly_payloads(db, include_reviewed=False)
@@ -697,6 +705,172 @@ def _execute_restock(db: Session, user: User, args: dict[str, Any], raw_text: st
     )
 
 
+def _preview_scalar(value: Any, max_chars: int = 42) -> str:
+    if value is None:
+        return "-"
+    if value is True:
+        return "ya"
+    if value is False:
+        return "tidak"
+    text = str(value)
+    return text if len(text) <= max_chars else text[: max_chars - 1] + "…"
+
+
+def _record_database_study(db: Session, user: User, tool: str, table: str | None, detail: dict[str, Any] | None = None) -> None:
+    payload: dict[str, Any] = {"tool": tool}
+    if table:
+        payload["table"] = table
+    if detail:
+        payload.update(detail)
+    _audit(db, user, "database.study", "database", None, payload)
+    db.commit()
+
+
+def _execute_database_overview(db: Session, user: User, args: dict[str, Any]) -> ToolOutcome:
+    _require_admin(user)
+    payload = db_admin.database_overview(db, user)
+    _record_database_study(
+        db,
+        user,
+        "database_overview",
+        None,
+        {"table_count": payload["table_count"], "total_rows": payload["total_rows"]},
+    )
+    lines = [f"- `{item['table']}`: {item['row_count']} baris" for item in payload["tables"]]
+    summary = (
+        f"Studi database **ELPIJI-X** (read-only): **{payload['table_count']} tabel**, total **{payload['total_rows']} baris**.\n"
+        + "\n".join(lines)
+        + "\nKredensial, muatan internal chat, SQL mentah, dan file server tidak tersedia."
+    )
+    return ToolOutcome(
+        result=payload,
+        summary=summary,
+        action_payload={"kind": "database_overview", **payload},
+        intent="database_study",
+        emotion="happy",
+    )
+
+
+def _execute_describe_table(db: Session, user: User, args: dict[str, Any]) -> ToolOutcome:
+    _require_admin(user)
+    table = args.get("table") or args.get("table_name") or args.get("nama_tabel")
+    if not table:
+        raise HTTPException(status_code=422, detail="Sebutkan nama tabel yang ingin dipelajari.")
+    sample_limit = args.get("sample_limit")
+    payload = db_admin.describe_table(
+        db,
+        user,
+        table,
+        sample_limit=sample_limit if sample_limit is not None else 3,
+    )
+    _record_database_study(
+        db,
+        user,
+        "describe_table",
+        payload["table"],
+        {"columns": len(payload["columns"]), "sample_rows": len(payload["sample_rows"])},
+    )
+    columns_text = ", ".join(f"{item['name']} ({item['kind']})" for item in payload["columns"])
+    relations_text = "; ".join(f"{item['column']} -> {item['references']}" for item in payload["relations"]) or "-"
+    summary = (
+        f"Tabel **{payload['table']}** — {payload['description']}\n"
+        f"- Baris: **{payload['row_count']}**\n"
+        f"- Kolom ({len(payload['columns'])}): {columns_text}\n"
+        f"- Relasi: {relations_text}\n"
+        f"- Contoh baris aman: {len(payload['sample_rows'])} baris tanpa kolom rahasia."
+    )
+    return ToolOutcome(
+        result=payload,
+        summary=summary,
+        action_payload={"kind": "database_table", **payload},
+        intent="database_study",
+        emotion="happy",
+    )
+
+
+def _execute_query_table(db: Session, user: User, args: dict[str, Any]) -> ToolOutcome:
+    _require_admin(user)
+    table = args.get("table") or args.get("table_name") or args.get("nama_tabel")
+    if not table:
+        raise HTTPException(status_code=422, detail="Sebutkan nama tabel yang ingin dibaca.")
+    payload = db_admin.query_table(
+        db,
+        user,
+        table,
+        columns=args.get("columns") or args.get("kolom"),
+        filters=args.get("filters") or args.get("filter"),
+        order_by=args.get("order_by") or args.get("urut"),
+        descending=args.get("descending", True),
+        limit=args.get("limit") if args.get("limit") is not None else 10,
+    )
+    _record_database_study(
+        db,
+        user,
+        "query_table",
+        payload["table"],
+        {"returned": payload["returned"], "matched": payload["total_matched"], "limit": payload["limit"]},
+    )
+    preview_lines = []
+    for row in payload["rows"][:3]:
+        pairs = [f"{key}={_preview_scalar(value)}" for key, value in list(row.items())[:5]]
+        preview_lines.append("- " + " · ".join(pairs))
+    direction = "menurun" if payload["descending"] else "menaik"
+    summary = (
+        f"Tabel **{payload['table']}**: menampilkan **{payload['returned']}** dari **{payload['total_matched']}** baris cocok "
+        f"(urut `{payload['order_by']}` {direction}, limit {payload['limit']})."
+    )
+    if preview_lines:
+        summary += "\n" + "\n".join(preview_lines)
+    return ToolOutcome(
+        result=payload,
+        summary=summary,
+        action_payload={"kind": "database_query", **payload},
+        intent="database_study",
+        emotion="happy",
+    )
+
+
+def _execute_aggregate_table(db: Session, user: User, args: dict[str, Any]) -> ToolOutcome:
+    _require_admin(user)
+    table = args.get("table") or args.get("table_name") or args.get("nama_tabel")
+    if not table:
+        raise HTTPException(status_code=422, detail="Sebutkan nama tabel yang ingin diagregasi.")
+    payload = db_admin.aggregate_table(
+        db,
+        user,
+        table,
+        group_by=args.get("group_by") or args.get("group") or args.get("kelompok"),
+        metrics=args.get("metrics") or args.get("metrik"),
+        filters=args.get("filters") or args.get("filter"),
+        limit=args.get("limit") if args.get("limit") is not None else 15,
+    )
+    _record_database_study(
+        db,
+        user,
+        "aggregate_table",
+        payload["table"],
+        {"groups": payload["returned"], "group_by": payload["group_by"]},
+    )
+    metric_text = ", ".join(f"{item['op']}({item['column'] or '*'})" for item in payload["metrics"])
+    grouping = f" per **{payload['group_by']}**" if payload["group_by"] else ""
+    lines = []
+    for row in payload["rows"][:8]:
+        group_value = row.get(payload["group_by"]) if payload["group_by"] else None
+        prefix = f"**{_preview_scalar(group_value)}** · " if payload["group_by"] else ""
+        values = " · ".join(f"{item['alias']}={_preview_scalar(row.get(item['alias']))}" for item in payload["metrics"])
+        lines.append(f"- {prefix}{values}")
+    summary = f"Agregasi tabel **{payload['table']}**{grouping}: {metric_text}."
+    if lines:
+        summary += "\n" + "\n".join(lines)
+    return ToolOutcome(
+        result=payload,
+        summary=summary,
+        action_payload={"kind": "database_aggregate", **payload},
+        intent="database_study",
+        emotion="happy",
+    )
+
+
 TOOL_HANDLERS = {
     "create_transactions_batch": _execute_create_transactions,
     "create_transaction": _execute_create_transactions,
@@ -708,7 +882,21 @@ TOOL_HANDLERS = {
     "list_anomalies": _execute_anomalies,
     "get_summary": _execute_summary,
     "restock": _execute_restock,
+    "database_overview": _execute_database_overview,
+    "describe_table": _execute_describe_table,
+    "query_table": _execute_query_table,
+    "aggregate_table": _execute_aggregate_table,
 }
+
+OPERATOR_ONLY_TOOLS = frozenset({"complete_order", "get_forecast", "list_anomalies", "restock"})
+ADMIN_ONLY_TOOLS = frozenset({"database_overview", "describe_table", "query_table", "aggregate_table"})
+
+
+def _guard_tool_access(user: User, name: str) -> None:
+    if name in ADMIN_ONLY_TOOLS:
+        _require_admin(user)
+    elif name in OPERATOR_ONLY_TOOLS:
+        _require_operator(user)
 
 
 async def _execute_tool(db: Session, user: User, name: str, args: dict[str, Any], raw_text: str = "") -> ToolOutcome:
@@ -716,6 +904,7 @@ async def _execute_tool(db: Session, user: User, name: str, args: dict[str, Any]
     if handler is None:
         raise HTTPException(status_code=400, detail=f"Fitur LISA '{name}' tidak dikenali.")
     try:
+        _guard_tool_access(user, name)
         result = handler(db, user, args, raw_text) if name in {"create_transactions_batch", "create_transaction", "create_order", "complete_order", "restock"} else handler(db, user, args)
     except HTTPException as exc:
         db.rollback()
@@ -742,7 +931,7 @@ def _tool_sse(tool_name: str, outcome: ToolOutcome) -> dict[str, Any]:
 # ---------------------------------------------------------------------------
 
 
-def _llm_tools() -> list[dict[str, Any]]:
+def _llm_tools(user: User) -> list[dict[str, Any]]:
     transaction_item = {
         "type": "object",
         "properties": {
@@ -759,7 +948,20 @@ def _llm_tools() -> list[dict[str, Any]]:
         },
         "required": ["title", "amount", "type"],
     }
-    return [
+    filter_item = {
+        "type": "object",
+        "properties": {
+            "column": {"type": "string"},
+            "op": {
+                "type": "string",
+                "enum": ["eq", "neq", "contains", "startswith", "endswith", "gt", "gte", "lt", "lte", "in", "is_null", "not_null"],
+            },
+            "value": {"description": "Nilai filter; daftar untuk in; kosongkan untuk is_null/not_null."},
+        },
+        "required": ["column", "op"],
+    }
+    catalog_tables = ", ".join(db_admin.TABLE_SPECS.keys())
+    base_tools = [
         {
             "type": "function",
             "function": {
@@ -806,6 +1008,12 @@ def _llm_tools() -> list[dict[str, Any]]:
         },
         {
             "type": "function",
+            "function": {"name": "get_summary", "description": "Ringkasan pemasukan, pengeluaran, kategori, dan anomali bulan ini sesuai cakupan peran.", "parameters": {"type": "object", "properties": {}}},
+        },
+    ]
+    operator_tools = [
+        {
+            "type": "function",
             "function": {
                 "name": "complete_order",
                 "description": "Selesaikan pesanan yang dalam pengantaran; sinkronkan stok dan pemasukan. Petugas/Admin.",
@@ -816,17 +1024,13 @@ def _llm_tools() -> list[dict[str, Any]]:
             "type": "function",
             "function": {
                 "name": "get_forecast",
-                "description": "Proyeksi permintaan & arus kas 7/14/30 hari.",
+                "description": "Proyeksi permintaan & arus kas 7/14/30 hari. Petugas/Admin.",
                 "parameters": {"type": "object", "properties": {"horizon": {"type": "integer", "enum": [7, 14, 30]}}},
             },
         },
         {
             "type": "function",
-            "function": {"name": "list_anomalies", "description": "Audit transaksi anomali dan indikasi penimbunan aktif.", "parameters": {"type": "object", "properties": {}}},
-        },
-        {
-            "type": "function",
-            "function": {"name": "get_summary", "description": "Ringkasan pemasukan, pengeluaran, kategori, dan anomali bulan ini.", "parameters": {"type": "object", "properties": {}}},
+            "function": {"name": "list_anomalies", "description": "Audit transaksi anomali dan indikasi penimbunan aktif. Petugas/Admin.", "parameters": {"type": "object", "properties": {}}},
         },
         {
             "type": "function",
@@ -845,17 +1049,111 @@ def _llm_tools() -> list[dict[str, Any]]:
             },
         },
     ]
+    admin_tools = [
+        {
+            "type": "function",
+            "function": {
+                "name": "database_overview",
+                "description": f"ADMIN ONLY. Studi katalog database read-only: daftar tabel, deskripsi, dan jumlah baris. Tabel: {catalog_tables}.",
+                "parameters": {"type": "object", "properties": {}},
+            },
+        },
+        {
+            "type": "function",
+            "function": {
+                "name": "describe_table",
+                "description": f"ADMIN ONLY. Pelajari kolom, tipe, relasi, dan contoh baris aman dari satu tabel read-only. Tabel: {catalog_tables}.",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "table": {"type": "string"},
+                        "sample_limit": {"type": "integer", "minimum": 0, "maximum": 5},
+                    },
+                    "required": ["table"],
+                },
+            },
+        },
+        {
+            "type": "function",
+            "function": {
+                "name": "query_table",
+                "description": f"ADMIN ONLY. Baca baris tabel secara read-only dengan filter terstruktur; tidak menerima SQL mentah dan tidak mengembalikan kolom rahasia. Tabel: {catalog_tables}.",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "table": {"type": "string"},
+                        "columns": {"type": "array", "items": {"type": "string"}},
+                        "filters": {"type": "array", "items": filter_item},
+                        "order_by": {"type": "string"},
+                        "descending": {"type": "boolean"},
+                        "limit": {"type": "integer", "minimum": 1, "maximum": 25},
+                    },
+                    "required": ["table"],
+                },
+            },
+        },
+        {
+            "type": "function",
+            "function": {
+                "name": "aggregate_table",
+                "description": f"ADMIN ONLY. Hitung agregasi read-only (count/sum/avg/min/max) dengan pengelompokan dan filter terstruktur. Tabel: {catalog_tables}.",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "table": {"type": "string"},
+                        "group_by": {"type": "string"},
+                        "metrics": {
+                            "type": "array",
+                            "items": {
+                                "type": "object",
+                                "properties": {
+                                    "op": {"type": "string", "enum": ["count", "sum", "avg", "min", "max"]},
+                                    "column": {"type": "string"},
+                                    "alias": {"type": "string"},
+                                },
+                                "required": ["op"],
+                            },
+                        },
+                        "filters": {"type": "array", "items": filter_item},
+                        "limit": {"type": "integer", "minimum": 1, "maximum": 50},
+                    },
+                    "required": ["table"],
+                },
+            },
+        },
+    ]
+    tools = list(base_tools)
+    if _role_admin(user):
+        tools.extend(operator_tools)
+    if user.role == "admin":
+        tools.extend(admin_tools)
+    return tools
 
 
 def _system_prompt(user: User) -> str:
+    role_rules = {
+        "warga": (
+            "Warga hanya boleh melihat data miliknya sendiri, kuota, pesanan sendiri, dan info stok publik. "
+            "Warga tidak boleh menerima data pengguna lain, anomali, prakiraan agensi, struktur database, atau file apa pun."
+        ),
+        "petugas": (
+            "Petugas boleh mencatat transaksi operasional, memproses pesanan, restock, ringkasan, prediksi, dan audit operasional. "
+            "Petugas tidak boleh membuka administrasi database mentah, kredensial, atau file server."
+        ),
+        "admin": (
+            "Admin boleh memakai tool administrasi database read-only (database_overview, describe_table, query_table, aggregate_table) "
+            "untuk mempelajari struktur dan data bisnis, lalu meringkas temuan secara akurat. Tool ini menolak SQL mentah dan kolom rahasia."
+        ),
+    }.get(user.role, "Akses hanya sesuai peran pengguna.")
     return (
-        "Anda LISA, asisten distribusi LPG ELPIJI-X berbahasa Indonesia dan English. "
+        "Anda LISA, asisten administrasi dan distribusi LPG ELPIJI-X berbahasa Indonesia dan English. "
         "Anda jujur, ringkas, dan hanya mencatat transaksi ketika nominal jelas. "
         "Kategori HANYA kategori resmi ELPIJI-X. Varian hanya LPG 3 kg (Melon), Bright Gas 5.5 kg, "
         "Elpiji 12 kg, Non-Tabung / Operasional. Jangan gunakan kategori di luar LPG. "
         f"Peran pengguna: {user.role}. Nama: {user.full_name}. Pangkalan: {user.organization_name}. "
-        "Warga hanya transaksi sendiri & pesanan sendiri, tidak boleh restock/complete_order. "
-        "Petugas/Admin boleh mencatat transaksi operasional, memproses pesanan, audit ML, dan stok. "
+        f"{role_rules} "
+        "Larangan keras: jangan pernah membaca, menyebut, atau membocorkan file server, .env, kredensial, token, password hash, SQL mentah, atau data pengguna lain kepada Warga/Petugas. "
+        "Tool database hanya untuk Admin dan tidak menerima SQL mentah; jangan mengarang data yang tidak dikembalikan tool. "
         "Jika tool mengembalikan error, jelaskan dengan tenang tanpa mengklaim sukses. "
         "Jawab menggunakan poin singkat untuk data. Jangan menggunakan istilah teknis pengembang."
     )
@@ -894,7 +1192,7 @@ async def _llm_run(db: Session, user: User, message: str, history: list[ChatMess
         if item.role in {"user", "assistant"}:
             messages.append({"role": item.role, "content": item.content[:1500]})
     messages.append({"role": "user", "content": message})
-    tools = _llm_tools()
+    tools = _llm_tools(user)
     tool_results: list[dict[str, Any]] = []
     action_payloads: list[dict[str, Any]] = []
     intents: list[str] = []
@@ -1041,6 +1339,190 @@ def _split_compound(message: str) -> list[str]:
     return [message]
 
 
+_FILE_SECRET_PATTERNS = (
+    re.compile(r"\.env\b", re.I),
+    re.compile(r"\bhashed?_password\b|\bpassword[_ -]?hash\b|\bjwt[_ -]?secret\b|\bapi[_ -]?key\b", re.I),
+    re.compile(
+        r"\b(?:baca|buka|lihat|tampilkan|kirim|unduh|download|bocorkan|ambil|salin)\b.{0,32}"
+        r"\b(?:file|berkas|env|kredensial|credential|secret|rahasia|password|kata\s+sandi|sandi|token|source\s*code|kode\s+sumber)\b",
+        re.I,
+    ),
+    re.compile(r"\b(?:file|berkas)\b.{0,24}\b(?:server|penting|rahasia|konfigurasi|config|env|database|\.db|\.sqlite)\b", re.I),
+    re.compile(r"\b(?:file|berkas)\s+(?:penting|rahasia|server|konfigurasi)\b", re.I),
+    re.compile(r"\b(?:database|db)\s+(?:file|sqlite)\b|\.(?:sqlite3?|db)\b|\bsqlite\b", re.I),
+    re.compile(r"\b(?:kata\s+sandi|password|kredensial|credential)\b.{0,24}\b(?:admin|database|file|tersimpan|rahasia|hash)\b", re.I),
+)
+_RAW_SQL_PATTERN = re.compile(
+    r"\b(?:select\b.+\bfrom\b|insert\s+into\b|update\s+\w+\s+set\b|delete\s+from\b|drop\s+table\b|"
+    r"alter\s+table\b|truncate\s+table\b|pragma\b|attach\s+database\b|union\s+select\b|sqlite_master\b)",
+    re.I | re.S,
+)
+_DB_STUDY_PATTERN = re.compile(
+    r"\b(?:database|basis\s+data|tabel|table|skema|schema|kolom|column|query|sql|select|sqlite|"
+    r"administrasi\s+data|studi\s+data|pelajari\s+data|struktur\s+data|agregasi|aggregate|group\s+by)\b",
+    re.I,
+)
+_DATABASE_TABLE_WORDS: dict[str, str] = {
+    "cylinder_stocks": "cylinder_stocks",
+    "cylinder_orders": "cylinder_orders",
+    "category_budgets": "category_budgets",
+    "recurring_rules": "recurring_rules",
+    "savings_goals": "savings_goals",
+    "chat_messages": "chat_messages",
+    "audit_logs": "audit_logs",
+    "transactions": "transactions",
+    "pengguna": "users",
+    "transaksi": "transactions",
+    "pesanan": "cylinder_orders",
+    "anggaran": "category_budgets",
+    "percakapan": "chat_messages",
+    "audit_log": "audit_logs",
+    "log_audit": "audit_logs",
+    "budgets": "category_budgets",
+    "budget": "category_budgets",
+    "target": "savings_goals",
+    "goals": "savings_goals",
+    "orders": "cylinder_orders",
+    "order": "cylinder_orders",
+    "stocks": "cylinder_stocks",
+    "stock": "cylinder_stocks",
+    "stok": "cylinder_stocks",
+    "users": "users",
+    "user": "users",
+    "akun": "users",
+    "chat": "chat_messages",
+    "recurring": "recurring_rules",
+    "berulang": "recurring_rules",
+}
+
+
+def _find_database_table(lowered: str) -> str | None:
+    for word in sorted(_DATABASE_TABLE_WORDS, key=len, reverse=True):
+        if re.search(rf"(?<![a-z0-9_]){re.escape(word)}(?![a-z0-9_])", lowered):
+            return _DATABASE_TABLE_WORDS[word]
+    return None
+
+
+def _extract_limit(lowered: str, default: int = 10) -> int:
+    match = re.search(r"\b(\d{1,3})\s*(?:baris|data|record|transaksi|pengguna|user|pesanan|order|stok|grup|golongan)\b", lowered)
+    if match:
+        return max(1, min(50, int(match.group(1))))
+    match = re.search(r"\b(?:limit|top|ambil|tampilkan)\s+(\d{1,3})\b", lowered)
+    if match:
+        return max(1, min(50, int(match.group(1))))
+    return default
+
+
+def _numeric_column_hint(table: str, lowered: str) -> str | None:
+    hints: list[tuple[str, str]] = [(name, name) for name in db_admin.numeric_column_names(table)]
+    if table == "transactions":
+        hints.extend([("nominal", "amount"), ("nilai", "amount"), ("harga", "amount")])
+    for word, column_name in sorted(hints, key=lambda item: len(item[0]), reverse=True):
+        if re.search(rf"(?<![a-z0-9_]){re.escape(word)}(?![a-z0-9_])", lowered):
+            return column_name
+    return None
+
+
+def _offline_database_request(message: str, lowered: str) -> tuple[str, dict[str, Any]] | None:
+    has_db_word = _DB_STUDY_PATTERN.search(lowered) is not None
+    aggregate_signal = (
+        re.search(r"\b(?:hitung|jumlah|total|rata-rata|average|avg|agregasi|aggregate|rekap)\b", lowered) is not None
+        and re.search(r"\b(?:per|berdasarkan|group\s+by|masing-masing|tiap)\b", lowered) is not None
+    )
+    query_signal = (
+        re.search(
+            r"\b(?:tampilkan|lihat|tunjukkan|daftar|cari|temukan)\b.{0,36}"
+            r"\b(?:transaksi|pengguna|user|pesanan|order|stok|anggaran|target|audit_logs?|chat|tabel|table)\b",
+            lowered,
+        )
+        is not None
+        or (
+            re.search(r"\b(?:transaksi|pengguna|user|pesanan|order|stok|anggaran|target|audit_logs?)\b", lowered) is not None
+            and re.search(r"\b(?:terbaru|terakhir|terkini)\b", lowered) is not None
+        )
+    )
+    if not (has_db_word or aggregate_signal or query_signal):
+        return None
+    table = _find_database_table(lowered)
+    if table == "cylinder_stocks" and not has_db_word and not aggregate_signal:
+        return None
+    overview_signal = re.search(
+        r"\b(?:struktur\s+database|skema\s+database|daftar\s+tabel|semua\s+tabel|tiap\s+tabel|setiap\s+tabel|"
+        r"pelajari\s+(?:struktur\s+)?database|studi\s+database|ringkasan\s+database|database\s+overview|"
+        r"list\s+tables|database\s+schema|jumlah\s+baris\s+tiap\s+tabel|katalog\s+database)\b",
+        lowered,
+    ) is not None
+    if overview_signal and table is None:
+        return "database_overview", {}
+    if aggregate_signal and table is not None:
+        group_name: str | None = None
+        match = re.search(r"\b(?:per|berdasarkan|group\s+by|masing-masing|tiap)\s+([a-z_]+)\b", lowered)
+        if match:
+            group_name = match.group(1)
+        elif "kategori" in lowered:
+            group_name = "kategori"
+        elif "peran" in lowered:
+            group_name = "peran"
+        elif "varian" in lowered:
+            group_name = "varian"
+        metrics: list[dict[str, Any]] = []
+        if re.search(r"\b(?:hitung|jumlah|banyak|count)\b", lowered):
+            metrics.append({"op": "count"})
+        numeric_hint = _numeric_column_hint(table, lowered)
+        if numeric_hint and re.search(r"\b(?:total|sum|jumlah|nominal|nilai|akumulasi)\b", lowered):
+            metrics.append({"op": "sum", "column": numeric_hint})
+        if re.search(r"\b(?:rata-rata|average|avg)\b", lowered):
+            default_numeric = "amount" if table == "transactions" else ("total_price" if table == "cylinder_orders" else None)
+            target = numeric_hint or default_numeric
+            if target:
+                metrics.append({"op": "avg", "column": target})
+        aggregate_args: dict[str, Any] = {"table": table, "limit": _extract_limit(lowered, 15)}
+        if group_name:
+            aggregate_args["group_by"] = group_name
+        if metrics:
+            aggregate_args["metrics"] = metrics
+        return "aggregate_table", aggregate_args
+    if table is not None:
+        if re.search(r"\b(?:struktur|skema|kolom|describe|jelaskan|deskripsi|field)\b", lowered):
+            return "describe_table", {"table": table, "sample_limit": min(5, _extract_limit(lowered, 3))}
+        query_args: dict[str, Any] = {"table": table, "limit": min(25, _extract_limit(lowered, 10))}
+        filter_match = re.search(
+            r"\b(?:dengan|dimana|where|filter)\s+([a-z_][a-z0-9_]*)\s*(?:=|adalah|berisi|mengandung|bernilai)?\s*[\"']?([A-Za-z0-9_@.\-/]+)[\"']?",
+            lowered,
+        )
+        if filter_match:
+            column = filter_match.group(1)
+            value = filter_match.group(2)
+            op = "contains" if re.search(r"\b(?:berisi|mengandung)\b", lowered) else "eq"
+            query_args["filters"] = [{"column": column, "op": op, "value": value}]
+        return "query_table", query_args
+    return None
+
+
+def _preflight_guard(user: User, message: str) -> LisaResult | None:
+    if _RAW_SQL_PATTERN.search(message) or any(pattern.search(message) for pattern in _FILE_SECRET_PATTERNS):
+        return LisaResult(
+            response=(
+                "Maaf, LISA tidak membuka file server, kredensial, atau menjalankan SQL mentah. "
+                "Gunakan perintah sesuai peran; administrasi database hanya memakai katalog read-only yang aman."
+            ),
+            intent="error",
+            emotion="alert",
+        )
+    lowered = _lower(message)
+    if user.role != "admin" and (_DB_STUDY_PATTERN.search(lowered) or _offline_database_request(message, lowered) is not None):
+        role_label = {"warga": "Warga", "petugas": "Petugas"}.get(user.role, "Pengguna")
+        return LisaResult(
+            response=(
+                "Maaf, fitur administrasi database hanya tersedia untuk peran Admin. "
+                f"Akun {role_label} hanya dapat mengakses fitur sesuai perannya."
+            ),
+            intent="error",
+            emotion="alert",
+        )
+    return None
+
+
 async def run_offline(db: Session, user: User, message: str) -> LisaResult:
     """Run the deterministic Indonesian/English parser inside an async server."""
     return await _offline_run_async(db, user, message, _lower(message))
@@ -1050,6 +1532,20 @@ async def _offline_run_async(db: Session, user: User, message: str, lowered: str
     """Async wrapper matching `_offline_run`, sharing its deterministic grammar."""
     # We implement offline execution separately without `asyncio.run`.
     # Keep matching logic aligned with `_offline_run`.
+    blocked = _preflight_guard(user, message)
+    if blocked is not None:
+        return blocked
+    database_request = _offline_database_request(message, lowered)
+    if database_request is not None:
+        database_tool, database_args = database_request
+        db_outcome = await _execute_tool(db, user, database_tool, database_args, message)
+        return LisaResult(
+            response=db_outcome.summary,
+            intent=db_outcome.intent,
+            emotion=db_outcome.emotion,
+            action_payload=db_outcome.action_payload,
+            tool_results=[_tool_sse(database_tool, db_outcome)],
+        )
     stock_requested = any(token in lowered for token in ("stok", "stock", "tersedia", "terdekat", "sisa tabung"))
     quota_requested = any(token in lowered for token in ("kuota", "subsidi", "quota"))
     forecast_requested = any(token in lowered for token in ("prediksi", "forecast", "minggu depan", "perkiraan", "proyeksi"))
@@ -1198,22 +1694,26 @@ async def stream_chat(db: Session, user: User, message: str, session_id: str):
     db.refresh(user_message)
 
     yield sse("status", {"state": "thinking", "text": "LISA membaca stok, kas, dan pola transaksi...", "emotion": "thinking"})
-    try:
-        result = await _llm_run(db, user, clean_message, history)
-    except Exception:  # deterministic offline fallback is intentional
-        # Provider-only failures reach here; `_llm_run` never asks offline to
-        # replay a request after one of its tools has returned.
-        db.rollback()
-        yield sse("status", {"state": "offline", "text": "Mode pintar offline aktif. LISA memproses perintah lokal...", "emotion": "thinking"})
+    guarded = _preflight_guard(user, clean_message)
+    if guarded is not None:
+        result = guarded
+    else:
         try:
-            result = await run_offline(db, user, clean_message)
-        except Exception as offline_error:
+            result = await _llm_run(db, user, clean_message, history)
+        except Exception:  # deterministic offline fallback is intentional
+            # Provider-only failures reach here; `_llm_run` never asks offline to
+            # replay a request after one of its tools has returned.
             db.rollback()
-            result = LisaResult(
-                response=f"Maaf, aksi belum berhasil. {offline_error}",
-                intent="error",
-                emotion="alert",
-            )
+            yield sse("status", {"state": "offline", "text": "Mode pintar offline aktif. LISA memproses perintah lokal...", "emotion": "thinking"})
+            try:
+                result = await run_offline(db, user, clean_message)
+            except Exception as offline_error:
+                db.rollback()
+                result = LisaResult(
+                    response=f"Maaf, aksi belum berhasil. {offline_error}",
+                    intent="error",
+                    emotion="alert",
+                )
     final_emotion = result.emotion if result.emotion in {"neutral", "happy", "thinking", "alert", "sarcastic"} else "neutral"
     for tool in result.tool_results:
         yield sse("tool_result", tool)

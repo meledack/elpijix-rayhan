@@ -26,6 +26,9 @@ PROMPTS = {
         "Cek stok Bright Gas 5.5 kg",
     ],
     "admin": [
+        "Pelajari struktur database: daftar tabel dan jumlah baris",
+        "Jelaskan struktur tabel users",
+        "Hitung jumlah transaksi dan total amount per kategori",
         "Audit pengeluaran operasional & cek anomali penimbunan minggu ini",
         "Prediksi kebutuhan stok LPG 3kg minggu depan",
         "Ringkasan pemasukan, pengeluaran, dan kategori terbesar bulan ini",
