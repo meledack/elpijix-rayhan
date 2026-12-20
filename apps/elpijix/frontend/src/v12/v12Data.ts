@@ -1774,6 +1774,29 @@ export const NOVA_LIVE_NODES: NovaLiveNode[] = NOVA_LIVE_NODE_SEED.map((node) =>
 
 export const NOVA_LIVE_ACTIVE_COUNT = NOVA_LIVE_NODES.reduce((sum, node) => sum + node.orders, 0);
 
+export interface NovaLiveGeoPoint {
+  lon: number;
+  lat: number;
+}
+
+/** Titik tengah Palembang sebagai lokasi agen utama ELPIJI-X HUB. */
+export const NOVA_LIVE_HUB_GEO: NovaLiveGeoPoint = { lon: 104.7743042, lat: -2.9773082 };
+
+/**
+ * Koordinat pusat tujuh wilayah layanan (OpenStreetMap/Nominatim).
+ * Ilir Timur memakai pusat Ilir Timur I, Seberang Ulu memakai Seberang Ulu I,
+ * dan Jakabaring memakai kawasan stasiun Jakabaring.
+ */
+export const NOVA_LIVE_GEO: Record<NovaLiveNodeId, NovaLiveGeoPoint> = {
+  kemuning: { lon: 104.7498822, lat: -2.9505602 },
+  sukarami: { lon: 104.7141572, lat: -2.9038353 },
+  "ilir-timur": { lon: 104.7552739, lat: -2.9781198 },
+  kalidoni: { lon: 104.8228113, lat: -2.961173 },
+  plaju: { lon: 104.8215125, lat: -3.0103849 },
+  "seberang-ulu": { lon: 104.7718983, lat: -3.0139369 },
+  jakabaring: { lon: 104.7845939, lat: -3.0231474 },
+};
+
 const NOVA_LIVE_NODE_BY_ID = new Map<NovaLiveNodeId, NovaLiveNode>(
   NOVA_LIVE_NODES.map((node) => [node.id, node]),
 );

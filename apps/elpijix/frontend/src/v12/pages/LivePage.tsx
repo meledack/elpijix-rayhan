@@ -6,6 +6,7 @@ import { api } from "../../lib/api";
 import type { V12PageProps } from "../../pages/v12/pageProps";
 import type { OrderPage, TransactionPage } from "../../types";
 import { LiveEventsFeed } from "../components/live/LiveEventsFeed";
+import { LiveGeoMap } from "../components/live/LiveGeoMap";
 import { LiveNetworkMap } from "../components/live/LiveNetworkMap";
 import {
   buildNovaLive,
@@ -165,6 +166,17 @@ function LivePageInner({ search, revealVersion }: V12PageProps) {
           onFeedHoverChange={handleFeedHoverChange}
         />
       </div>
+
+      <LiveGeoMap
+        nodes={nodes}
+        paused={paused}
+        hoverNodeId={hoverNodeId}
+        lockedNodeId={lockedNodeId}
+        onHoverNode={handleHoverNode}
+        onLockNode={handleLockNode}
+        query={search}
+        motionReduced={motionReduced}
+      />
     </section>
   );
 }
