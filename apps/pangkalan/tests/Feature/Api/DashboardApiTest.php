@@ -42,7 +42,7 @@ class DashboardApiTest extends TestCase
         $this->withHeaders($this->auth($user))
             ->getJson('/api/v1/dashboard')
             ->assertOk()
-            ->assertJsonPath('data.role', 'pelanggan')
+            ->assertJsonPath('data.role', 'warga')
             ->assertJsonStructure([
                 'data' => [
                     'pelanggan',

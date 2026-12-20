@@ -19,8 +19,8 @@ export function RoleBadge() {
   return (
     <div
       className={cn("flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[11px] font-bold shadow-glass", meta.chipClass)}
-      aria-label={`Sesi terkunci pada ${meta.portalLabel}`}
-      title={`Anda masuk melalui ${meta.portalLabel}. Keluar terlebih dahulu untuk berganti akun.`}
+      aria-label={`Masuk sebagai ${meta.label}`}
+      title={`Anda masuk sebagai ${meta.label}. Keluar terlebih dahulu untuk berganti akun.`}
     >
       <Icon className="h-3.5 w-3.5" />
       <span>{meta.label}</span>

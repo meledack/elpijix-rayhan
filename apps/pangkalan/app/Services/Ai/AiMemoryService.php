@@ -41,7 +41,7 @@ class AiMemoryService
 
         $lines = [
             'Nama akun: '.$this->oneLine($user->name, 80),
-            'Peran: '.($user->role === 'pelanggan' ? 'pelanggan' : 'staf pangkalan'),
+            'Peran: '.($user->role === 'warga' ? 'warga' : 'staf pangkalan'),
         ];
 
         $total = mb_strlen(implode("\n", $lines));

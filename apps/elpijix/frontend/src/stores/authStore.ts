@@ -17,10 +17,8 @@ interface AuthState {
   user: UserProfile | null;
   status: "idle" | "loading" | "authenticated" | "anonymous" | "error";
   error: string | null;
-  /** Portal terakhir yang dipakai sebelum keluar; dipakai guard agar logout kembali ke portal peran. */
-  lastPortal: Role | null;
   hydrate: () => Promise<void>;
-  login: (email: string, password: string, role: Role) => Promise<void>;
+  login: (email: string, password: string) => Promise<void>;
   register: (full_name: string, email: string, password: string, organization_name: string) => Promise<void>;
   demoLogin: (role: Role) => Promise<void>;
   logout: () => void;
@@ -47,7 +45,6 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   user: readStoredUser(),
   status: typeof localStorage !== "undefined" && localStorage.getItem(TOKEN_STORAGE_KEY) ? "idle" : "anonymous",
   error: null,
-  lastPortal: null,
 
   async hydrate() {
     const nativeRestored = await restoreNativeSession();
@@ -59,19 +56,15 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       } catch { /* ignore invalid native session */ }
     }
     if (!get().token) { set({ status: "anonymous" }); return; }
-    const previousRole = get().user?.role ?? get().lastPortal;
     set({ status: "loading", error: null });
-    try { await get().refreshUser(); } catch { persist("", null); set({ token: "", user: null, status: "anonymous", lastPortal: previousRole }); }
+    try { await get().refreshUser(); } catch { persist("", null); set({ token: "", user: null, status: "anonymous" }); }
   },
 
-  async login(email, password, role) {
+  async login(email, password) {
     const hadSession = Boolean(get().token && get().user);
     set({ status: "loading", error: null });
     try {
-      const response = await api.post<TokenResponse>("/api/auth/login", { email, password, role });
-      if (response.data.user.role !== role) {
-        throw new Error(`Akun ini terdaftar sebagai ${response.data.user.role}, bukan ${role}.`);
-      }
+      const response = await api.post<TokenResponse>("/api/auth/login", { email, password });
       persist(response.data.access_token, response.data.user);
       set({ token: response.data.access_token, user: response.data.user, status: "authenticated" });
       await persistSession(response.data.access_token, JSON.stringify(response.data.user));
@@ -109,10 +102,9 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       const response = await api.post<TokenResponse>("/api/auth/login", {
         email: DEMO_EMAILS[role],
         password: DEMO_PASSWORD,
-        role,
       });
       if (response.data.user.role !== role) {
-        throw new Error(`Akun ini terdaftar sebagai ${response.data.user.role}, bukan ${role}.`);
+        throw new Error(`Akun demo ini terdaftar sebagai ${response.data.user.role}, bukan ${role}.`);
       }
       persist(response.data.access_token, response.data.user);
       set({ token: response.data.access_token, user: response.data.user, status: "authenticated" });
@@ -127,10 +119,9 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   },
 
   logout() {
-    const lastPortal = get().user?.role ?? get().lastPortal;
     persist("", null);
     void clearSession();
-    set({ token: "", user: null, status: "anonymous", error: null, lastPortal });
+    set({ token: "", user: null, status: "anonymous", error: null });
   },
 
   async refreshUser() {

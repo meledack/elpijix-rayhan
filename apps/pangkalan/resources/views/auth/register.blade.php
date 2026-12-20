@@ -135,7 +135,7 @@
                     <div class="flex gap-2.5 rounded-xl bg-slate-50 border border-slate-100 p-3">
                         <span class="w-8 h-8 rounded-lg bg-white text-emerald-600 border border-slate-100 flex items-center justify-center shrink-0"><x-icon name="shield" class="w-4 h-4" /></span>
                         <div>
-                            <p class="text-[11px] font-bold text-slate-700">Akun petugas / kasir?</p>
+                            <p class="text-[11px] font-bold text-slate-700">Akun petugas atau admin?</p>
                             <p class="text-[11px] text-slate-500 leading-relaxed">Akun staf hanya dibuat oleh administrator. Hubungi <a href="{{ $wa }}" target="_blank" rel="noopener" class="font-bold text-emerald-600">{{ $lokasi['whatsapp'] }}</a> untuk permintaan akun.</p>
                         </div>
                     </div>

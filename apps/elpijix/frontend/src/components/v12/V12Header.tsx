@@ -8,7 +8,6 @@ import {
   CircleAlert,
   LayoutDashboard,
   ListChecks,
-  LogIn,
   LogOut,
   Play,
   Search,
@@ -21,7 +20,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 import { V12_PAGE_TITLES, type V12PageId } from "../../hooks/useV12Transition";
 import { cn, initials } from "../../lib/format";
-import { loginPath, ROLE_META } from "../../lib/roles";
+import { ROLE_META } from "../../lib/roles";
 import type { V12Alert } from "../../lib/v12Data";
 import { useAuthStore } from "../../stores/authStore";
 import type { Role } from "../../types";
@@ -57,7 +56,6 @@ const WORKSPACE_LINKS: Record<Role, Array<{ to: string; label: string; icon: Rea
     { to: "/app/planning", label: "Target & Budget", icon: <CalendarClock className="h-4 w-4" /> },
     { to: "/app/audit", label: "Audit & Pengawasan", icon: <ShieldCheck className="h-4 w-4" /> },
     { to: "/showcase", label: "Studio Timbang 3D", icon: <Box className="h-4 w-4" /> },
-    { to: "/auth", label: "Portal Masuk & Peran", icon: <LogIn className="h-4 w-4" /> },
   ],
   petugas: [
     { to: "/app/transactions", label: "Transaksi & Stok", icon: <ListChecks className="h-4 w-4" /> },
@@ -65,7 +63,6 @@ const WORKSPACE_LINKS: Record<Role, Array<{ to: string; label: string; icon: Rea
     { to: "/app/ml", label: "Prediksi Operasional", icon: <BrainCircuit className="h-4 w-4" /> },
     { to: "/app/planning", label: "Target Pangkalan", icon: <CalendarClock className="h-4 w-4" /> },
     { to: "/showcase", label: "Studio Timbang 3D", icon: <Box className="h-4 w-4" /> },
-    { to: "/auth", label: "Portal Masuk & Peran", icon: <LogIn className="h-4 w-4" /> },
   ],
   warga: [
     { to: "/app/transactions", label: "Belanja & Pesanan", icon: <ListChecks className="h-4 w-4" /> },
@@ -73,7 +70,6 @@ const WORKSPACE_LINKS: Record<Role, Array<{ to: string; label: string; icon: Rea
     { to: "/app/ml", label: "Simulasi Hemat", icon: <BrainCircuit className="h-4 w-4" /> },
     { to: "/app/planning", label: "Target Keluarga", icon: <CalendarClock className="h-4 w-4" /> },
     { to: "/showcase", label: "Studio Timbang 3D", icon: <Box className="h-4 w-4" /> },
-    { to: "/auth", label: "Portal Masuk & Peran", icon: <LogIn className="h-4 w-4" /> },
   ],
 };
 
@@ -124,7 +120,7 @@ export function V12Header({ page, search, onSearchChange, alerts, demoActive, on
   const handleLogout = (): void => {
     closePopovers();
     logout();
-    navigate(loginPath(role), { replace: true });
+    navigate("/auth", { replace: true });
   };
 
   const goTo = (to: string): void => {
@@ -295,7 +291,7 @@ export function V12Header({ page, search, onSearchChange, alerts, demoActive, on
                   onClick={handleLogout}
                 >
                   <LogOut className="h-4 w-4" />
-                  <span className="flex-1">Keluar dari {meta.portalLabel}</span>
+                  <span className="flex-1">Keluar dari akun</span>
                 </button>
               </div>
             ) : null}

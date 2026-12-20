@@ -30,7 +30,7 @@ class StokNotifikasi
             .' (batas minimal '.number_format((int) $produk->stok_minimal, 0, ',', '.').').'
             .' Segera catat stok masuk atau ajukan pengajuan stok agar tidak kehabisan di saat ramai.';
 
-        User::whereIn('role', ['admin', 'kasir', 'petugas'])
+        User::whereIn('role', ['admin', 'petugas'])
             ->pluck('id')
             ->each(function ($userId) use ($judul, $isi): void {
                 $sudahHariIni = Notifikasi::where('user_id', $userId)

@@ -58,7 +58,7 @@ class KomunikasiController extends Controller
         // Daftar semua pelanggan untuk modal "Kirim Info via WhatsApp".
         // Sebelumnya modal hanya memakai $lawanMap (riwayat chat), sehingga
         // dropdown kosong bila belum ada percakapan dengan pelanggan.
-        $pelangganList = User::where('role', 'pelanggan')
+        $pelangganList = User::where('role', 'warga')
             ->orderBy('name')
             ->get();
 

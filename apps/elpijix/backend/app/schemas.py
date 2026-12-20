@@ -77,7 +77,6 @@ class UserRegister(BaseModel):
 class UserLogin(BaseModel):
     email: str
     password: str
-    role: Role | None = None
 
 
 class TokenResponse(BaseModel):

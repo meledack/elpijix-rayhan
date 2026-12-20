@@ -70,11 +70,10 @@ saya default 10 dan maksimal 50).
 | Peran | Akses |
 | --- | --- |
 | `admin` | Seluruh endpoint staf, termasuk menyetujui/menolak pengajuan stok. |
-| `kasir` | Operasional: produk, pelanggan, pesanan, transaksi, stok masuk, pengajuan stok. |
-| `petugas` | Sama dengan kasir untuk endpoint operasional. |
-| `pelanggan` | Katalog produk aktif, pesanan sendiri, pembatalan pesanan sendiri, dashboard pribadi. |
+| `petugas` | Operasional: produk, pelanggan, pesanan, transaksi, stok masuk, pengajuan stok. |
+| `warga` | Katalog produk aktif, pesanan sendiri, pembatalan pesanan sendiri, dashboard pribadi. |
 
-Endpoint bertanda **Staf** dapat dipakai `admin`, `kasir`, dan `petugas`.
+Endpoint bertanda **Staf** dapat dipakai `admin` dan `petugas`.
 Endpoint bertanda **Admin** hanya `admin`. Middleware peran mengembalikan
 `403` bila peran tidak sesuai.
 
@@ -82,7 +81,7 @@ Endpoint bertanda **Admin** hanya `admin`. Middleware peran mengembalikan
 
 ### POST `/auth/register`
 
-Membuat akun pelanggan sekaligus data pelanggan dan token.
+Membuat akun warga (role `warga`) sekaligus data pelanggan dan token.
 
 ```json
 {
@@ -173,7 +172,7 @@ hari ini, pemasukan/pengeluaran, saldo, pengajuan menunggu, pesanan perlu
 diproses), `stok_gas_3kg`, `pesanan_terbaru`, `produk_stok_rendah`, dan
 `lokasi`.
 
-Untuk pelanggan, respons dibatasi pada `pelanggan`, `statistik` pribadi
+Untuk warga, respons dibatasi pada `pelanggan`, `statistik` pribadi
 (`total_pesanan`, `pesanan_aktif`, `total_belanja`, `saldo`), dan
 `pesanan_terbaru` miliknya.
 
@@ -181,8 +180,8 @@ Untuk pelanggan, respons dibatasi pada `pelanggan`, `statistik` pribadi
 
 | Metode | Path | Akses | Keterangan |
 | --- | --- | --- | --- |
-| GET | `/produk` | Semua terautentikasi | Pelanggan hanya melihat produk aktif. |
-| GET | `/produk/{id}` | Semua terautentikasi | Pelanggan mendapat `404` untuk produk nonaktif. |
+| GET | `/produk` | Semua terautentikasi | Warga hanya melihat produk aktif. |
+| GET | `/produk/{id}` | Semua terautentikasi | Warga mendapat `404` untuk produk nonaktif. |
 | POST | `/produk` | Staf | Membuat produk. |
 | PUT/PATCH | `/produk/{id}` | Staf | Memperbarui produk. |
 | DELETE | `/produk/{id}` | Staf | `409` bila produk punya riwayat pesanan/pengajuan. |
@@ -245,8 +244,8 @@ Payload:
 | GET | `/pesanan/{id}` | Staf | Detail pesanan. |
 | PATCH | `/pesanan/{id}/status` | Staf | Ubah status, kelola stok dan pelunasan. |
 | DELETE | `/pesanan/{id}` | Staf | `409` bila pesanan selesai. |
-| GET | `/pesanan-saya` | Pelanggan | Daftar pesanan milik sendiri. |
-| POST | `/pesanan-saya/{id}/batalkan` | Pelanggan | Hanya saat status menunggu. |
+| GET | `/pesanan-saya` | Warga | Daftar pesanan milik sendiri. |
+| POST | `/pesanan-saya/{id}/batalkan` | Warga | Hanya saat status menunggu. |
 
 Payload buat pesanan:
 
@@ -383,10 +382,16 @@ Pengajuan yang sudah diproses tidak dapat disetujui/ditolak lagi (`409`).
 
 | Email | Password | Peran |
 | --- | --- | --- |
-| `admin@gasrayhan.test` | `password` | Administrator |
-| `kasir@gasrayhan.test` | `password` | Kasir |
+| `gugugaga@gmail.com` | `password` | Administrator (`admin`) |
+| `haijamet@gmail.com` | `password` | Petugas (`petugas`) |
+| `warga@gmail.com` | `password` | Warga (`warga`) |
+| `admin@gasrayhan.test` | `password` | Administrator (demo lama) |
+| `kasir@gasrayhan.test` | `password` | Petugas (demo lama, dulu `kasir`) |
 
-Akun pelanggan dapat dibuat melalui `/auth/register`.
+Akun warga dapat dibuat melalui `/auth/register` (role `warga`). Nilai role lama
+`kasir` dan `pelanggan` sudah dimigrasikan ke `petugas` dan `warga`. Semua peran
+masuk lewat satu halaman login web `/login` (email + password) dan diarahkan ke
+dasbor sesuai peran.
 
 ## Menjalankan dan menguji
 

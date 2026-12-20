@@ -125,7 +125,7 @@ export function UnifiedNavDock() {
         "fixed bottom-4 left-1/2 z-50 h-[70px] -translate-x-1/2 rounded-full border border-emerald-400/30 bg-[#0F172A] p-2 shadow-[0_14px_34px_rgba(15,23,42,0.35)]",
         many ? "w-[min(94vw,660px)]" : "w-[min(92vw,560px)]",
       )}
-      aria-label={`Navigasi utama ${meta.portalLabel}`}
+      aria-label={`Navigasi utama ${meta.label}`}
     >
       <svg className="pointer-events-none absolute inset-x-5 top-0 h-6 w-[calc(100%-2.5rem)] overflow-visible" viewBox="0 0 520 24" preserveAspectRatio="none" aria-hidden="true">
         <defs>

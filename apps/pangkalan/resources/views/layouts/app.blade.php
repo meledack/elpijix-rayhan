@@ -483,7 +483,7 @@
 
         <div class="sidebar-scroll">
             @if ($penggunaAktif->isPelanggan())
-                <p class="sidebar-label">Menu Pelanggan</p>
+                <p class="sidebar-label">Menu Warga</p>
                 <x-sidebar-link :href="route('pesan.index')" :active="request()->routeIs('pesan.*')" icon="cart">Pesan Gas</x-sidebar-link>
                 <x-sidebar-link :href="route('pesanan.saya.index')" :active="request()->routeIs('pesanan.saya.*')" icon="history">Pesanan Saya</x-sidebar-link>
                 <x-sidebar-link :href="route('komunikasi.index')" :active="request()->routeIs('komunikasi.*') || request()->routeIs('notifikasi.*')" icon="chat" :badge="$notifUnread">Pesan &amp; Notifikasi</x-sidebar-link>
@@ -495,7 +495,7 @@
             @else
                 <p class="sidebar-label">Utama</p>
                 <x-sidebar-link :href="route('dasbor', ['any' => 'auth', 'peran' => $peranDasbor])" :active="request()->routeIs('dasbor*')" icon="sparkles">Dasbor Pintar</x-sidebar-link>
-                <x-sidebar-link :href="route('dashboard')" :active="request()->routeIs('dashboard')" icon="home">Dasbor Operasional</x-sidebar-link>
+                <x-sidebar-link :href="auth()->user()->halamanAwal()" :active="request()->routeIs('dashboard') || request()->routeIs('dashboard.*')" icon="home">Dasbor Operasional</x-sidebar-link>
 
                 <p class="sidebar-label">Operasional</p>
                 <x-sidebar-link :href="route('pelanggan.index')" :active="request()->routeIs('pelanggan.*')" icon="users">Pelanggan</x-sidebar-link>
@@ -569,7 +569,7 @@
                 @auth
                 <div class="hidden md:block min-w-0">
                     <p class="text-[10px] font-bold uppercase tracking-[.16em] text-slate-400">
-                        {{ $penggunaAktif->isPelanggan() ? 'Area Pelanggan' : 'Ruang Kerja Petugas' }}
+                        {{ $penggunaAktif->isPelanggan() ? 'Area Warga' : 'Ruang Kerja Petugas' }}
                     </p>
                     <h1 class="text-lg font-extrabold text-slate-800 tracking-tight truncate">
                         @php

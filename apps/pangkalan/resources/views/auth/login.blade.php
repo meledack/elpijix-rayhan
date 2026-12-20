@@ -126,7 +126,7 @@
 
                 <p class="text-center text-sm text-slate-500 mt-5">
                     Belum punya akun?
-                    <a href="{{ route('register') }}" class="font-bold text-emerald-600 hover:text-emerald-800">Daftar sebagai pelanggan</a>
+                    <a href="{{ route('register') }}" class="font-bold text-emerald-600 hover:text-emerald-800">Daftar sebagai warga</a>
                 </p>
 
                 <div class="mt-6 pt-5 border-t border-slate-100">

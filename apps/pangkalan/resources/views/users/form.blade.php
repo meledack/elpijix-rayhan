@@ -13,7 +13,7 @@
         <div>
             <p class="text-[10px] font-bold uppercase tracking-[.16em] text-emerald-600 mb-1">Administrator</p>
             <h2 class="text-2xl font-extrabold text-slate-900 tracking-tight">{{ $sunting ? 'Edit Akun Staf' : 'Tambah Akun Staf' }}</h2>
-            <p class="text-sm text-slate-500 mt-1">{{ $sunting ? 'Perbarui data akun dan reset password bila diperlukan.' : 'Buat akun untuk admin, kasir, atau petugas pangkalan.' }}</p>
+            <p class="text-sm text-slate-500 mt-1">{{ $sunting ? 'Perbarui data akun dan reset password bila diperlukan.' : 'Buat akun untuk admin atau petugas pangkalan.' }}</p>
         </div>
         <a href="{{ route('pengguna.index') }}" class="btn-secondary">Kembali</a>
     </div>
@@ -64,7 +64,7 @@
                             <p class="form-hint">Peran akun sendiri tidak dapat diturunkan saat sedang dipakai.</p>
                         @else
                             <select id="role" name="role" required class="form-select">
-                                @foreach (['admin' => 'Administrator — akses penuh', 'kasir' => 'Kasir — operasional & keuangan', 'petugas' => 'Petugas — operasional harian'] as $nilai => $label)
+                                @foreach (['admin' => 'Administrator — akses penuh', 'petugas' => 'Petugas — operasional harian'] as $nilai => $label)
                                     <option value="{{ $nilai }}" {{ old('role', $user->role) === $nilai ? 'selected' : '' }}>{{ $label }}</option>
                                 @endforeach
                             </select>
@@ -112,8 +112,8 @@
             <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">Ringkasan Hak Akses</p>
             <ul class="text-xs text-slate-600 space-y-1.5">
                 <li><strong>Administrator</strong> — semua menu, pengaturan harga/lokasi, kelola pengguna, backup database.</li>
-                <li><strong>Kasir</strong> — pesanan, pelanggan, produk/stok, keuangan, pengajuan stok, komunikasi.</li>
-                <li><strong>Petugas</strong> — operasional harian (pesanan, stok, pelanggan) dan komunikasi.</li>
+                <li><strong>Petugas</strong> — operasional harian: pesanan, pelanggan, produk/stok, keuangan, pengajuan stok, komunikasi.</li>
+                <li><strong>Admin</strong> — akses penuh termasuk pengaturan, kelola akun staf, backup, dan Machine Learning.</li>
             </ul>
         </div>
 

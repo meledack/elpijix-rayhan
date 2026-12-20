@@ -95,7 +95,7 @@ class AuthController extends Controller
             'name' => $data['name'],
             'email' => $data['email'],
             'password' => $data['password'],
-            'role' => 'pelanggan',
+            'role' => 'warga',
             'telepon' => $data['telepon'],
             'alamat' => $data['alamat'],
         ]);

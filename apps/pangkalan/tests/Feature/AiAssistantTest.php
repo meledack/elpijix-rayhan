@@ -248,7 +248,7 @@ class AiAssistantTest extends TestCase
     {
         Http::fake();
 
-        $customer = User::where('role', 'pelanggan')->firstOrFail();
+        $customer = User::where('role', 'warga')->firstOrFail();
 
         foreach (['Pesanan saya kapan sampai?', 'Berapa harga tabung gas 3 kg sekarang?'] as $message) {
             $this->actingAs($customer)->postJson('/chat', [
@@ -316,7 +316,7 @@ class AiAssistantTest extends TestCase
             'message' => 'Nama saya Budi Santoso.',
         ])->assertOk();
 
-        $kasir = User::where('role', 'kasir')->firstOrFail();
+        $kasir = User::where('role', 'petugas')->firstOrFail();
 
         $this->actingAs($kasir)->getJson('/chat/memories')
             ->assertOk()

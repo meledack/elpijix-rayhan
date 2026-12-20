@@ -16,12 +16,13 @@ trait ApiTestHelpers
 
     protected function kasir(): User
     {
-        return User::factory()->create(['role' => 'kasir']);
+        // Staf non-admin: peran resmi `petugas` (dulu `kasir`).
+        return User::factory()->create(['role' => 'petugas']);
     }
 
     protected function pelangganUser(): User
     {
-        $user = User::factory()->create(['role' => 'pelanggan']);
+        $user = User::factory()->create(['role' => 'warga']);
         $this->pelanggan(['user_id' => $user->id, 'nama' => $user->name]);
 
         return $user;

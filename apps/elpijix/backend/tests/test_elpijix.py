@@ -137,7 +137,7 @@ def test_three_demo_roles_and_180_day_lpg_seed(client: TestClient, admin_headers
     }
 
 
-def test_separate_role_portals_enforce_login_role(client: TestClient) -> None:
+def test_single_login_auto_detects_role(client: TestClient) -> None:
     accounts = [
         ("admin", "admin@elpijix.id"),
         ("petugas", "petugas@elpijix.id"),
@@ -146,29 +146,49 @@ def test_separate_role_portals_enforce_login_role(client: TestClient) -> None:
     for role, email in accounts:
         assert client.post(f"/api/auth/demo/{role}").status_code == 403
         allowed = client.post(
-            "/api/auth/login", json={"email": email, "password": "demo1234", "role": role}
+            "/api/auth/login", json={"email": email, "password": "demo1234"}
         )
         assert allowed.status_code == 200, allowed.text
         assert allowed.json()["user"]["role"] == role
-        for other, _ in accounts:
-            if other == role:
-                continue
-            denied = client.post(
-                "/api/auth/login", json={"email": email, "password": "demo1234", "role": other}
-            )
-            assert denied.status_code == 403, denied.text
-            assert role in denied.json()["detail"]
-            assert other in denied.json()["detail"]
+        # Klien lama yang masih mengirim isyarat peran tetap dilayani dan
+        # diarahkan oleh peran akun yang sebenarnya (bukan isyarat peran).
+        legacy = client.post(
+            "/api/auth/login",
+            json={"email": email, "password": "demo1234", "role": "warga" if role != "warga" else "admin"},
+        )
+        assert legacy.status_code == 200, legacy.text
+        assert legacy.json()["user"]["role"] == role
         wrong_password = client.post(
             "/api/auth/login",
-            json={"email": email, "password": "salah-password", "role": role},
+            json={"email": email, "password": "salah-password"},
         )
         assert wrong_password.status_code == 401
-    invalid_role = client.post(
+        assert wrong_password.json()["detail"] == "Email atau password salah."
+    unknown = client.post(
         "/api/auth/login",
-        json={"email": "admin@elpijix.id", "password": "demo1234", "role": "owner"},
+        json={"email": "tidak-ada@elpijix.id", "password": "demo1234"},
     )
-    assert invalid_role.status_code == 422
+    assert unknown.status_code == 401
+
+
+def test_seeder_accounts_login_and_role_detected(client: TestClient) -> None:
+    accounts = [
+        ("admin", "gugugaga@gmail.com"),
+        ("petugas", "haijamet@gmail.com"),
+        ("warga", "warga@gmail.com"),
+    ]
+    for role, email in accounts:
+        allowed = client.post("/api/auth/login", json={"email": email, "password": "password"})
+        assert allowed.status_code == 200, allowed.text
+        assert allowed.json()["user"]["role"] == role
+        assert allowed.json()["user"]["email"] == email
+        assert client.post("/api/auth/login", json={"email": email, "password": "demo1234"}).status_code == 401
+    # Isyarat peran dari klien lama tidak boleh mengubah hasil peran akun.
+    mismatched = client.post(
+        "/api/auth/login", json={"email": "gugugaga@gmail.com", "password": "password", "role": "warga"}
+    )
+    assert mismatched.status_code == 200, mismatched.text
+    assert mismatched.json()["user"]["role"] == "admin"
 
 
 def test_unified_dashboard_shape_and_role_switch(client: TestClient, admin_headers: dict[str, str], warga_headers: dict[str, str], petugas_headers: dict[str, str]) -> None:
@@ -1553,7 +1573,7 @@ def test_forged_jwt_with_old_default_secret_rejected(client: TestClient) -> None
     import jwt
 
     with SessionLocal() as db:
-        admin = db.execute(select(User).where(User.role == "admin")).scalar_one()
+        admin = db.execute(select(User).where(User.role == "admin")).scalars().first()
         now = datetime.now(timezone.utc)
         forged = jwt.encode(
             {

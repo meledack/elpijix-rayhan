@@ -11,12 +11,11 @@ class User extends Authenticatable
 {
     use HasApiTokens, HasFactory, Notifiable;
 
-    /** Label peran untuk tampilan. */
+    /** Label peran untuk tampilan (tiga peran resmi: admin, petugas, warga). */
     public const LABEL_ROLE = [
         'admin' => 'Administrator',
-        'kasir' => 'Kasir',
         'petugas' => 'Petugas',
-        'pelanggan' => 'Pelanggan',
+        'warga' => 'Warga',
     ];
 
     protected $fillable = [
@@ -50,12 +49,13 @@ class User extends Authenticatable
 
     public function isPetugas(): bool
     {
-        return in_array($this->role, ['admin', 'kasir', 'petugas'], true);
+        return in_array($this->role, ['admin', 'petugas'], true);
     }
 
+    /** Akun warga (pelanggan pangkalan) dengan akses terbatas ke data sendiri. */
     public function isPelanggan(): bool
     {
-        return $this->role === 'pelanggan';
+        return $this->role === 'warga';
     }
 
     public function labelRole(): string
@@ -81,10 +81,14 @@ class User extends Authenticatable
         return mb_strtoupper($awal);
     }
 
-    /** Halaman awal sesuai peran pengguna. */
+    /** Halaman awal (dasbor) sesuai peran pengguna. */
     public function halamanAwal(): string
     {
-        return $this->isPelanggan() ? route('pesanan.saya.index') : route('dashboard');
+        return match ($this->role) {
+            'admin' => route('dashboard.admin'),
+            'warga' => route('dashboard.warga'),
+            default => route('dashboard.petugas'),
+        };
     }
 
     public function pelanggan()

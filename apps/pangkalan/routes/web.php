@@ -48,6 +48,18 @@ Route::middleware('guest')->group(function () {
 Route::middleware(['auth'])->group(function () {
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
+    // --- Dasbor per peran: satu tujuan untuk setiap peran akun ---
+    // `/dashboard` lama tetap bekerja dan langsung mengarah ke dasbor sesuai peran.
+    Route::get('/dashboard', fn () => redirect()->to(auth()->user()->halamanAwal()))->name('dashboard');
+
+    // Akses ke dasbor peran lain ditolak tegas 403 oleh RoleMiddleware.
+    Route::get('/dashboard/admin', DashboardController::class)
+        ->middleware('role:admin')->name('dashboard.admin');
+    Route::get('/dashboard/petugas', DashboardController::class)
+        ->middleware('role:petugas')->name('dashboard.petugas');
+    Route::get('/dashboard/warga', [PesananSayaController::class, 'riwayat'])
+        ->middleware('role:warga')->name('dashboard.warga');
+
     // Profil & keamanan akun (semua peran)
     Route::get('/profil', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::put('/profil', [ProfileController::class, 'update'])->name('profile.update');
@@ -131,8 +143,8 @@ Route::middleware(['auth'])->group(function () {
     Route::post('/notifikasi/baca-semua', [KomunikasiController::class, 'notifikasiReadAll'])->name('notifikasi.readAll');
     Route::post('/komunikasi/info', [KomunikasiController::class, 'kirimInfo'])->name('komunikasi.info');
 
-    // --- Khusus pelanggan: pesan gas sendiri & pantau pesanan sendiri ---
-    Route::middleware('role:pelanggan')->group(function () {
+    // --- Khusus warga (pelanggan): pesan gas sendiri & pantau pesanan sendiri ---
+    Route::middleware('role:warga')->group(function () {
         Route::get('/pesan', [PesananSayaController::class, 'index'])->name('pesan.index');
         Route::post('/pesan', [PesananSayaController::class, 'store'])->name('pesan.store');
 
@@ -143,10 +155,8 @@ Route::middleware(['auth'])->group(function () {
             ->name('pesanan.saya.batalkan');
     });
 
-    // --- Khusus petugas (admin / kasir / petugas) ---
-    Route::middleware('role:admin,kasir,petugas')->group(function () {
-        Route::get('/dashboard', DashboardController::class)->name('dashboard');
-
+    // --- Khusus petugas (admin / petugas) ---
+    Route::middleware('role:admin,petugas')->group(function () {
         // Master data
         Route::resource('pelanggan', PelangganController::class)->except(['show']);
         // Produk & stok
@@ -209,7 +219,7 @@ Route::middleware(['auth'])->group(function () {
             Route::post('/pengaturan/lokasi', [PengaturanLokasiController::class, 'update'])
                 ->name('pengaturan.lokasi.update');
 
-            // Kelola akun staf (admin, kasir, petugas)
+            // Kelola akun staf (admin, petugas)
             Route::resource('pengguna', UserController::class)
                 ->except(['show'])
                 ->parameters(['pengguna' => 'user']);

@@ -74,7 +74,7 @@ elpijix-rayhan/
 ```
 
 - **E-LPG Rayhan** adalah aplikasi utama dan pintu masuk resmi pangkalan.
-- **Dasbor Pintar** disajikan Laravel di `http://localhost:8080/dasbor` dan tetap berada di balik sesi pangkalan. Login dasbor memakai tiga portal terpisah (`/dasbor/auth` → `/dasbor/auth/warga|petugas|admin`), dengan jembatan sesi demo Laravel di `/dasbor/auth?peran=...`. Untuk pengembangan cepat, versi Vite tersedia di `http://localhost:5180`.
+- **Dasbor Pintar** disajikan Laravel di `http://localhost:8080/dasbor` dan tetap berada di balik sesi pangkalan. Login dasbor memakai **satu halaman masuk** (`/dasbor/auth`, email + password) yang mengenali peran akun lalu otomatis mengarahkan ke workspace sesuai peran (admin, petugas, atau warga). Sesi Laravel diteruskan lewat jembatan `/dasbor/auth?peran=...` sesuai peran sesi. Untuk pengembangan cepat, versi Vite tersedia di `http://localhost:5180`.
 - **Mesin AI & ML** menyediakan data pilot untuk Dasbor Pintar (LISA, prakiraan, simulasi, audit anomali). Data transaksi pangkalan yang sesungguhnya tetap berada di MySQL melalui REST API v1; penyatuan sumber data adalah tahap berikutnya.
 - **REST API Pangkalan** adalah jalur integrasi resmi: aplikasi lain (mobile, dashboard, atau layanan AI) dapat memakai token Sanctum untuk membaca/menulis data pangkalan.
 - **AI Platform** dan **ML Service** adalah layanan pendukung milik E-LPG Rayhan; keduanya opsional.
@@ -237,28 +237,42 @@ npm start                # http://localhost:3000
 
 | Peran | Email | Password |
 | --- | --- | --- |
-| Admin | `admin@gasrayhan.test` | `password` |
-| Kasir | `kasir@gasrayhan.test` | `password` |
+| Admin | `gugugaga@gmail.com` | `password` |
+| Admin (demo lama) | `admin@gasrayhan.test` | `password` |
+| Petugas | `haijamet@gmail.com` | `password` |
+| Petugas (demo lama) | `kasir@gasrayhan.test` | `password` |
+| Warga | `warga@gmail.com` | `password` |
+
+Semua peran masuk lewat **satu halaman login** `/login` (email + password + Ingat saya),
+lalu diarahkan otomatis ke dasbor sesuai peran akun: `/dashboard/admin`,
+`/dashboard/petugas`, atau `/dashboard/warga`. Role resmi di database adalah
+`admin`, `petugas`, `warga`; data lama `kasir` dipetakan ke `petugas` dan `pelanggan`
+ke `warga` lewat migrasi. Tautan `/` dan `/dashboard` lama juga mengarah ke dasbor
+sesuai peran, dan membuka dasbor peran lain menghasilkan `403`.
 
 ### Mesin Dasbor Pintar (data pilot)
 
 | Peran | Email | Password |
 | --- | --- | --- |
-| Warga | `warga@elpijix.id` | `demo1234` |
-| Petugas | `petugas@elpijix.id` | `demo1234` |
-| Admin | `admin@elpijix.id` | `demo1234` |
+| Warga | `warga@gmail.com` | `password` |
+| Warga (demo lama) | `warga@elpijix.id` | `demo1234` |
+| Petugas | `haijamet@gmail.com` | `password` |
+| Petugas (demo lama) | `petugas@elpijix.id` | `demo1234` |
+| Admin | `gugugaga@gmail.com` | `password` |
+| Admin (demo lama) | `admin@elpijix.id` | `demo1234` |
 
-> Dasbor Pintar memakai **tiga portal login terpisah**: buka `/auth` untuk memilih portal,
-> lalu masuk lewat `/auth/warga`, `/auth/petugas`, atau `/auth/admin`. Akun hanya bisa
-> masuk lewat portal perannya sendiri; peran yang tidak cocok ditolak backend (`403`).
-> Tampilan, navigasi, dan fitur mengikuti peran akun tersebut. Pendaftaran publik hanya
-> tersedia untuk warga di `/auth/warga`.
+> Dasbor Pintar memakai **satu halaman login** di `/auth`: cukup masukkan email dan
+> password, tanpa memilih portal atau peran. Backend mengenali peran akun dari database
+> lalu frontend mengarahkan ke workspace sesuai peran (`admin`, `petugas`, atau `warga`);
+> tampilan, navigasi, dan fitur mengikuti peran akun tersebut. Halaman role lain yang
+> dibuka langsung (mis. warga membuka `/app/audit`) menampilkan **403 · Akses ditolak**,
+> dan backend tetap menolak akses lintas peran dengan `403`. Pendaftaran publik ada di
+> form yang sama dan selalu membuat akun `warga`.
 >
 > Saat Dasbor Pintar dibuka dari sidebar E-LPG Rayhan, jembatan demo Laravel hanya
 > berlaku di `/dasbor/auth?peran=admin|petugas|warga` dan selalu mengikuti peran sesi
-> Laravel (`admin` → admin, `pelanggan` → warga, lainnya → petugas). Tidak ada pemilih
-> peran bebas di dalam SPA; untuk berganti akun, keluar lalu masuk lewat portal peran
-> yang dituju.
+> Laravel (`admin` → admin, `warga` → warga, lainnya → petugas). Tidak ada pemilih
+> peran bebas di dalam SPA; untuk berganti akun, keluar lalu masuk kembali di `/auth`.
 
 ### REST API (contoh)
 
@@ -279,7 +293,7 @@ Fitur utama:
 - Autentikasi token **Laravel Sanctum**: register, login, logout, profil.
 - CRUD **produk**, **pelanggan**, **pesanan**, **transaksi**, **stok masuk**, **pengajuan stok**.
 - **Dashboard** ringkasan dan **laporan** agregat.
-- Otorisasi berbasis peran: `admin`, `kasir`, `petugas`, `pelanggan`.
+- Otorisasi berbasis peran: `admin`, `petugas`, `warga` (nilai lama `kasir`/`pelanggan` dimigrasikan otomatis).
 - Validasi lewat **Form Request**, respons lewat **API Resource**, status HTTP standar.
 - Dokumentasi lengkap: [`docs/REST-API.md`](docs/REST-API.md).
 
@@ -318,16 +332,16 @@ GET    /api/v1/laporan/ringkasan
 | Dasbor Pintar `npm run typecheck` | lolos |
 | Dasbor Pintar `npm run build` | lolos |
 | Dasbor Pintar `npm run build:laravel` | lolos, tersalin ke `storage/app/dasbor` |
-| Mesin AI & ML `pytest tests -q` | 20/20 lolos (termasuk penolakan login lintas portal) |
-| Mesin AI & ML `verify_e2e.py --skip-build` | 56/56 lolos |
-| E-LPG Rayhan REST API tests | 30/30 lolos (`tests/Feature/Api`) |
-| E-LPG Rayhan `php artisan test` | dijalankan dari `apps/pangkalan` |
-| Dasbor Pintar di `/dasbor` | login pangkalan diarahkan ke `/dasbor/auth?peran=...`; auto-login demo mengikuti peran Laravel, tanpa error konsol |
+| Mesin AI & ML `pytest tests -q` | 35/35 lolos (termasuk login tunggal 3 akun seeder, peran dikenali otomatis dari akun, dan endpoint demo `403`) |
+| Mesin AI & ML `verify_e2e.py --skip-build` | 56/56 lolos (riwayat sebelum perubahan login; belum dijalankan ulang) |
+| E-LPG Rayhan REST API tests | 30/30 lolos (`tests/Feature/Api`, 152 assertion) |
+| E-LPG Rayhan `php artisan test` | 55/55 lolos, 426 assertion (dijalankan dari `apps/pangkalan`) |
+| Dasbor Pintar di `/dasbor` | lolos; sesi Laravel membuka `/dasbor/auth` (form tunggal), login email+password mengarah ke `/dasbor/app` sesuai peran; FastAPI CORS mengizinkan origin `http://localhost:8080` & `http://127.0.0.1:8080`; tanpa exception JS |
 | Karakter LISA di Dasbor Pintar | potret transparan 768px + crop wajah 320px tampil di nav dock, chat, landing, dan login; rig prosedural (kedip otonom, rig telinga kucing WebGL mesh-warp dengan kedutan mandiri + swivel pointer, parallax pointer, idle per ekspresi, efek suasana) tanpa error konsol |
 | Ekspresi otomatis LISA | lolos; tanpa pemilih manual — `thinking` saat memproses lalu otomatis berganti ke Ceria/Tenang/Tersipu sesuai emosi SSE; kedip otomatis (layer `*-blink.webp`), transisi lintas ekspresi, dan sinkronisasi dari riwayat terakhir |
-| Portal login terpisah & sesi | lolos; tiap peran hanya bisa masuk lewat `/auth/:role` miliknya, akun lintas portal ditolak `403`, logout kembali ke portal peran, dan jembatan `?peran=` hanya diteruskan di `/dasbor/auth` |
-| Alur portal → login → Dasbor Pintar | lolos; `/auth` → pilih portal → `/auth/:role` → `/app`, berakhir di `/dasbor/app` |
-| QA live Chrome headless (FastAPI `:8000` + Laravel `:8080`) | 25/25 lolos; jembatan admin → `/dasbor/app`, audit admin termuat, logout ke `/dasbor/auth/admin`, login lintas portal ditolak `403`, nav admin 6 tab / petugas & warga 5 tab, warga ditolak dari `/app/audit`, `?peran=` di luar `/dasbor/auth` tidak auto-login; tanpa exception JS (widget Neko `:3000` tidak dijalankan saat uji) |
+| Login tunggal & sesi Laravel | lolos; satu halaman `/login` (email + password + Ingat saya) untuk semua akun; `gugugaga@gmail.com` → `/dashboard/admin`, `haijamet@gmail.com` → `/dashboard/petugas`, `warga@gmail.com` → `/dashboard/warga`; `/` dan `/dashboard` lama redirect ke dasbor peran; `/dashboard/<peran lain>` ditolak `403` (web & JSON); logout → `/login` |
+| Login tunggal Dasbor Pintar (`/auth`) | lolos; satu form email+password + tab Daftar Akun Baru, tanpa pemilih portal; 3 akun seeder masuk ke `/dasbor/app` sesuai peran; admin membuka Audit, petugas & warga mendapat `403 · Akses ditolak`; logout → `/dasbor/auth`; tanpa exception JS (semua panggilan API `200`) |
+| QA live Chrome headless (FastAPI `:8000` + Laravel `:8080`) | lolos; login Laravel 3 peran + lintas dasbor `403`, login SPA 3 peran, audit khusus admin, logout, jembatan `?peran=` mengikuti peran sesi Laravel (`admin`→admin, `petugas`→petugas, `warga`→warga) dan menolak eskalasi peran; tanpa exception JS/request gagal |
 | Neko Assistant `npm test` (server) | lihat `apps/neko-assistant/README.md`; `test-admin-engine.js` 32/32 lolos, `test-api.js` 19/19 lolos (tes internal mengaktifkan `NEKO_ADMIN_ENGINE=on`) |
 | Neko Assistant `GET /api/health` | `ok:true`, `aiConfigured:true` (dengan kunci di environment), `adminEngine:false`, `liveMetaConfigured:true`; chat nyata menjawab harga Rp 22.000 & stok 350 dari API Laravel |
 | Embed Neko di Laravel & Dasbor Pintar | loader `neko-embed.js` + `NekoChatbotConfig` E-LPG ada di halaman `/login`, `/dashboard`, `/dasbor`; `/chat` tanpa widget Neko; build `build:laravel` lolos |
@@ -339,7 +353,7 @@ GET    /api/v1/laporan/ringkasan
 
 - File `.env` disalin untuk kemudahan menjalankan proyek di mesin ini dan **tidak boleh** di-commit. Gunakan `.env.example` sebagai template.
 - Android debug APK belum dapat dibangun di mesin ini karena Android SDK/Gradle tidak tersedia; `npx cap sync android` sudah berhasil, termasuk potret dan crop wajah LISA.
-- Git CLI tidak tersedia di lingkungan ini; seluruh perubahan tersimpan langsung di filesystem.
+- Git CLI tersedia di lingkungan ini; perubahan fitur login tunggal di-commit lokal tanpa push.
 - Merek utama yang tampil di UI adalah **E-LPG Rayhan** (Pangkalan Gas Pintar). **ELPIJI-X** dipertahankan sebagai nama internal mesin visual/AI di `apps/elpijix`; tidak ada branding lama seperti coffee/merchant yang dipertahankan.
 - Dasbor Pintar saat ini memakai data pilot dari mesin AI/ML. Penyatuan penuh dengan data MySQL pangkalan (lewat REST API v1) adalah tahap integrasi berikutnya.
 - Karakter LISA memakai lima potret transparan WebP di `apps/elpijix/frontend/src/assets/lisa` (Normal, Ceria, Sedih, Kesal, Tersipu) dari karakter anime rambut pink berkacamata, ditambah layer mata tertutup `*-blink.webp` (512×512) untuk animasi kedip. Latar transparan; potret penuh dipakai di panel chat, landing, dan login, sedangkan crop wajah dipakai di nav dock dan avatar pesan. Ekspresi dipilih otomatis dari emosi SSE/riwayat (tanpa tombol pilih manual); rig prosedural menjalankan kedip acak, **rig telinga kucing WebGL mesh-warp** (peta bobot `assets/lisa/warp/*-warp.png`; tiap telinga menekuk dan berkedut otonom sesuai ekspresi serta menyimpang mengikuti pointer tanpa celah potongan), parallax pointer, gerak idle per ekspresi, dan efek suasana, dengan amplitudo diperkecil saat `prefers-reduced-motion` aktif. Karena seni sumber berupa lima potret datar, rig telinga ini bersifat deformasi gambar prosedural (bukan rig anatomi/Live2D berlayer penuh).

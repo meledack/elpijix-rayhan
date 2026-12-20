@@ -32,10 +32,48 @@ class DatabaseSeeder extends Seeder
         User::updateOrCreate(['email' => 'kasir@gasrayhan.test'], [
             'name' => 'Kasir Pangkalan',
             'password' => Hash::make('password'),
-            'role' => 'kasir',
+            'role' => 'petugas',
             'telepon' => '081234567891',
             'alamat' => 'E-LPG Rayhan',
         ]);
+
+        // Akun seeder dengan email yang diminta (password: password).
+        // Tiga peran resmi: admin, petugas, warga.
+        User::updateOrCreate(['email' => 'gugugaga@gmail.com'], [
+            'name' => 'Gugugaga Admin',
+            'password' => Hash::make('password'),
+            'role' => 'admin',
+            'telepon' => '081234567892',
+            'alamat' => 'E-LPG Rayhan',
+        ]);
+
+        User::updateOrCreate(['email' => 'haijamet@gmail.com'], [
+            'name' => 'Haijamet Petugas',
+            'password' => Hash::make('password'),
+            'role' => 'petugas',
+            'telepon' => '081234567893',
+            'alamat' => 'E-LPG Rayhan',
+        ]);
+
+        $wargaSeeder = User::updateOrCreate(['email' => 'warga@gmail.com'], [
+            'name' => 'Warga Elpiji',
+            'password' => Hash::make('password'),
+            'role' => 'warga',
+            'telepon' => '081234567894',
+            'alamat' => 'Rumah Tangga RT 04, Rayhan',
+        ]);
+
+        if (! $wargaSeeder->pelanggan()->exists()) {
+            Pelanggan::create([
+                'user_id' => $wargaSeeder->id,
+                'kode_pelanggan' => Pelanggan::kodeBaru(),
+                'nama' => $wargaSeeder->name,
+                'telepon' => $wargaSeeder->telepon,
+                'alamat' => $wargaSeeder->alamat,
+                'saldo' => 0,
+                'status' => 'aktif',
+            ]);
+        }
 
         if (Produk::exists()) {
             return; // Seed sudah dijalankan, hindari duplikasi

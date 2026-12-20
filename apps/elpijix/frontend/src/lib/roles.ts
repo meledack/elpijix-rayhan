@@ -2,13 +2,10 @@ import type { Role } from "../types";
 
 export interface RoleMeta {
   label: string;
-  portalLabel: string;
   workspace: string;
   eyebrow: string;
   tagline: string;
   description: string;
-  loginDescription: string;
-  demoEmail: string;
   features: string[];
   accentText: string;
   chipClass: string;
@@ -19,18 +16,13 @@ export interface RoleMeta {
   barGradient: string;
 }
 
-export const ROLE_ORDER: Role[] = ["admin", "petugas", "warga"];
-
 export const ROLE_META: Record<Role, RoleMeta> = {
   admin: {
     label: "Admin",
-    portalLabel: "Portal Admin",
     workspace: "Command Center Agen",
     eyebrow: "Command center agen · audit & konsolidasi",
     tagline: "Konsolidasi agen, audit, dan keputusan distribusi.",
     description: "Pantau seluruh kas, stok multi-pangkalan, pesanan, prediksi, dan jejak audit agen.",
-    loginDescription: "Khusus akun admin agen. Akses penuh ke konsolidasi, audit trail, dan pengawasan operasional.",
-    demoEmail: "admin@elpijix.id",
     features: [
       "Konsolidasi kas & stok multi-pangkalan",
       "Audit trail seluruh aktivitas agen",
@@ -47,13 +39,10 @@ export const ROLE_META: Record<Role, RoleMeta> = {
   },
   petugas: {
     label: "Petugas",
-    portalLabel: "Portal Petugas",
     workspace: "Operasional Pangkalan",
     eyebrow: "Operasional pangkalan · kasir & stok",
     tagline: "Layani warga, kelola stok, dan catat operasi harian.",
     description: "Fokus pada penjualan harian, stok tabung, restock, pesanan warga, dan LISA operasional.",
-    loginDescription: "Khusus akun petugas pangkalan. Kelola penjualan, stok tabung isi/kosong, dan pengantaran pesanan.",
-    demoEmail: "petugas@elpijix.id",
     features: [
       "Kasir penjualan & pengeluaran harian",
       "Stok tabung isi/kosong & restock",
@@ -70,13 +59,10 @@ export const ROLE_META: Record<Role, RoleMeta> = {
   },
   warga: {
     label: "Warga",
-    portalLabel: "Portal Warga",
     workspace: "Rumah Tangga",
     eyebrow: "Rumah tangga · kuota & belanja",
     tagline: "Pantau kuota, belanja LPG, dan pesan tabung.",
     description: "Lihat sisa kuota subsidi, riwayat belanja, pesanan tabung, dan simulasi penghematan keluarga.",
-    loginDescription: "Khusus akun warga. Pantau kuota subsidi, belanja LPG, pesanan tabung, dan target dana keluarga.",
-    demoEmail: "warga@elpijix.id",
     features: [
       "Sisa kuota subsidi & riwayat belanja",
       "Pesan tabung dari pangkalan terdekat",
@@ -108,10 +94,6 @@ export const PAGE_TITLES: Record<string, string> = {
 
 export function isRole(value: unknown): value is Role {
   return value === "admin" || value === "petugas" || value === "warga";
-}
-
-export function loginPath(role: Role): string {
-  return `/auth/${role}`;
 }
 
 export function canAccessPath(role: Role, pathname: string): boolean {

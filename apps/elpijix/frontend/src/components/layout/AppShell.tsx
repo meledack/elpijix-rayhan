@@ -8,7 +8,7 @@ import { LpgEmblem } from "../splash/SplashScreen";
 import { sfx } from "../../lib/audio";
 import { pingServer } from "../../lib/api";
 import { cn, formatTime } from "../../lib/format";
-import { loginPath, pageTitle, ROLE_META } from "../../lib/roles";
+import { pageTitle, ROLE_META } from "../../lib/roles";
 import { useAuthStore } from "../../stores/authStore";
 import { useUiStore } from "../../stores/uiStore";
 import { UnifiedNavDock } from "./NavEngine";
@@ -39,7 +39,7 @@ export function AppShell() {
   const handleLogout = (): void => {
     sfx.playNavTick();
     logout();
-    navigate(loginPath(role), { replace: true });
+    navigate("/auth", { replace: true });
   };
 
   return <div className={cn("app-grid-texture app-washes relative min-h-dvh bg-gradient-to-br", meta.shellGradient)}>
@@ -56,7 +56,7 @@ export function AppShell() {
         <button type="button" className="grid h-10 w-10 place-items-center rounded-xl border border-slate-200 bg-white text-slate-500 transition hover:text-slate-900" onClick={() => { const muted = !audioMuted; setAudioMuted(muted); sfx.setMuted(muted); if (!muted) sfx.playNavTick(); }} aria-label={audioMuted ? "Nyalakan suara" : "Matikan suara"} title={audioMuted ? "Nyalakan suara" : "Matikan suara"}>{audioMuted ? <Music2 className="h-4 w-4" /> : <Music4 className="h-4 w-4" />}</button>
         <ServerSettings />
         {underPangkalan ? <button type="button" className="grid h-10 w-10 place-items-center rounded-xl border border-slate-200 bg-white text-slate-500 transition hover:text-slate-900" onClick={() => window.location.assign("/dashboard")} aria-label="Kembali ke dasbor pangkalan" title="Kembali ke dasbor pangkalan"><LayoutDashboard className="h-4 w-4" /></button> : null}
-        <button type="button" className="grid h-10 w-10 place-items-center rounded-xl border border-slate-200 bg-white text-slate-500 transition hover:text-safety" onClick={handleLogout} aria-label={`Keluar dari ${meta.portalLabel}`} title={`Keluar dari ${meta.portalLabel}`}><LogOut className="h-4 w-4" /></button>
+        <button type="button" className="grid h-10 w-10 place-items-center rounded-xl border border-slate-200 bg-white text-slate-500 transition hover:text-safety" onClick={handleLogout} aria-label="Keluar dari akun" title="Keluar dari akun"><LogOut className="h-4 w-4" /></button>
       </div>
       <div className="mx-auto flex max-w-[1540px] items-center gap-3 px-4 pb-2 sm:px-6 lg:px-8"><div className={cn("text-[10px] font-bold uppercase tracking-[.14em]", meta.accentText)}>{meta.label} · {meta.workspace}</div><AnimatedRoleGreeting roleKey={role} text={user?.full_name ?? "Bapak/Ibu"} className="text-xs text-slate-500" /></div>
     </header>

@@ -8,7 +8,7 @@
         <div>
             <p class="text-[10px] font-bold uppercase tracking-[.16em] text-emerald-600 mb-1">Administrator</p>
             <h2 class="text-2xl font-extrabold text-slate-900 tracking-tight">Kelola Pengguna</h2>
-            <p class="text-sm text-slate-500 mt-1">Buat dan atur akun staf. Akun pelanggan dibuat melalui registrasi mandiri.</p>
+            <p class="text-sm text-slate-500 mt-1">Buat dan atur akun staf. Akun warga dibuat melalui registrasi mandiri.</p>
         </div>
         <a href="{{ route('pengguna.create') }}" class="btn-primary">
             <x-icon name="plus" class="w-4 h-4" />
@@ -30,11 +30,11 @@
         </div>
         <div class="card-soft p-4 flex items-center gap-3">
             <span class="w-10 h-10 rounded-xl bg-teal-50 text-teal-600 flex items-center justify-center"><x-icon name="users" class="w-5 h-5" /></span>
-            <div><p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Pelanggan</p><p class="text-xl font-extrabold text-slate-900">{{ $totalPelanggan }}</p></div>
+            <div><p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Warga</p><p class="text-xl font-extrabold text-slate-900">{{ $totalPelanggan }}</p></div>
         </div>
         <div class="card-soft p-4 flex items-center gap-3">
             <span class="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center"><x-icon name="info" class="w-5 h-5" /></span>
-            <div><p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Keamanan</p><p class="text-xs font-semibold text-slate-600 mt-0.5">Registrasi publik hanya untuk pelanggan</p></div>
+            <div><p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Keamanan</p><p class="text-xs font-semibold text-slate-600 mt-0.5">Registrasi publik hanya untuk warga</p></div>
         </div>
     </div>
 
@@ -48,7 +48,7 @@
                 </div>
                 <select name="role" class="form-select sm:w-44">
                     <option value="">Semua Peran</option>
-                    @foreach (['admin', 'kasir', 'petugas'] as $r)
+                    @foreach (['admin', 'petugas'] as $r)
                         <option value="{{ $r }}" {{ $role === $r ? 'selected' : '' }}>{{ \App\Models\User::LABEL_ROLE[$r] }}</option>
                     @endforeach
                 </select>
@@ -75,7 +75,7 @@
                         @php
                             $warna = match ($u->role) {
                                 'admin' => 'bg-emerald-50 text-emerald-700 border-emerald-100',
-                                'kasir' => 'bg-blue-50 text-blue-700 border-blue-100',
+                                'petugas' => 'bg-blue-50 text-blue-700 border-blue-100',
                                 default => 'bg-amber-50 text-amber-700 border-amber-100',
                             };
                         @endphp
@@ -125,7 +125,7 @@
     <div class="card-soft p-4 mt-5 bg-white/70">
         <div class="flex gap-2.5">
             <span class="w-8 h-8 rounded-lg bg-slate-100 text-slate-500 flex items-center justify-center shrink-0"><x-icon name="info" class="w-4 h-4" /></span>
-            <p class="text-[11px] text-slate-500 leading-relaxed">Akun pelanggan tidak ditampilkan di sini karena dibuat otomatis saat registrasi. Untuk mereset password pelanggan, minta pelanggan mengganti sendiri melalui menu <strong>Profil Saya</strong>.</p>
+            <p class="text-[11px] text-slate-500 leading-relaxed">Akun warga tidak ditampilkan di sini karena dibuat otomatis saat registrasi. Untuk mereset password warga, minta warga mengganti sendiri melalui menu <strong>Profil Saya</strong>.</p>
         </div>
     </div>
 </div>

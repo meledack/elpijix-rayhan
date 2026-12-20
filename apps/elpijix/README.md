@@ -11,13 +11,13 @@ ELPIJI-X replaces unrelated personal-finance demos with a complete Indonesian LP
 
 ## Roles
 
-| Role | Login | Scope |
-| --- | --- | --- |
-| `warga` | `warga@elpijix.id` / `demo1234` | Household & UMKM LPG purchases, monthly subsidy quota, nearby stock, orders, own transactions/goals, LISA |
-| `petugas` | `petugas@elpijix.id` / `demo1234` | Pangkalan full/empty stock, daily sales & operating expenses, citizen order verification/delivery, restock/adjust, ML, LISA |
-| `admin` | `admin@elpijix.id` / `demo1234` | Consolidated cashflow, multi-pangkalan distribution, full CRUD, budgets/goals/recurring, anomaly review, ML, audit trail (`/app/audit`), governance |
+| Role | Login (seeder) | Login (demo lama) | Scope |
+| --- | --- | --- | --- |
+| `warga` | `warga@gmail.com` / `password` | `warga@elpijix.id` / `demo1234` | Household & UMKM LPG purchases, monthly subsidy quota, nearby stock, orders, own transactions/goals, LISA |
+| `petugas` | `haijamet@gmail.com` / `password` | `petugas@elpijix.id` / `demo1234` | Pangkalan full/empty stock, daily sales & operating expenses, citizen order verification/delivery, restock/adjust, ML, LISA |
+| `admin` | `gugugaga@gmail.com` / `password` | `admin@elpijix.id` / `demo1234` | Consolidated cashflow, multi-pangkalan distribution, full CRUD, budgets/goals/recurring, anomaly review, ML, audit trail (`/app/audit`), governance |
 
-The authenticated app has three separate login portals: `/auth` to choose a portal and `/auth/admin`, `/auth/petugas`, `/auth/warga` for the role-specific login form. The backend rejects a role mismatch with `403` (unknown role `422`, wrong credentials `401`), so an account only enters its own workspace and receives only that role's navigation and features. Public registration exists only at `/auth/warga` and always creates a `warga` account. The header role badge is read-only (no free role switching); logout returns to the same role's portal. Bcrypt password hashing, signed JWTs, immutable audit records, and server-side role checks protect mutations.
+The authenticated app has **one login page** at `/auth` (email + password, plus the "Ingat saya" browser session and a register tab). There is no portal or role picker. `POST /api/auth/login` accepts `{ email, password }` and returns the account's actual role; the frontend then opens the workspace that matches that role, so each account receives only its own navigation and features. A legacy `role` field from old clients is ignored rather than rejected (wrong credentials `401`). Public registration lives in the same `/auth` page and always creates a `warga` account. The header role badge is read-only (no free role switching); logout returns to `/auth`. Opening another role's page directly (for example a `warga` opening `/app/audit`) shows **403 · Akses ditolak**, while the backend keeps rejecting cross-role mutations with `403`. Bcrypt password hashing, signed JWTs, immutable audit records, and server-side role checks protect mutations.
 
 > **Login demo tanpa kredensial dinonaktifkan secara default.** `ELPIJI_ENABLE_DEMO_LOGIN` bernilai `False`, sehingga `POST /api/auth/demo/{role}` dan `POST /api/auth/demo-login` menjawab `403` ("Login demo tanpa kredensial dinonaktifkan. Masuk dengan email dan password akun terdaftar."). Tombol demo di UI dan jembatan Laravel `/dasbor/auth?peran=` memakai `POST /api/auth/login` dengan email akun terdaftar di atas + password `demo1234`; akun tersebut hanya tersedia bila DB pernah di-seed saat tabel user kosong. Atur `ELPIJI_ENABLE_DEMO_LOGIN=1` hanya di lingkungan lokal tepercaya bila endpoint demo tanpa kredensial memang dibutuhkan.
 
@@ -90,7 +90,7 @@ On machines with Windows Application Control issues, use the already working `EL
 **Konfigurasi wajib & keamanan (`backend/.env`):**
 
 - `ELPIJI_JWT_SECRET` **wajib** diisi secret acak unik minimal 32 karakter (mis. `python -c "import secrets; print(secrets.token_urlsafe(48))"`). Backend menolak start bila kosong, terlalu pendek, atau masih berupa placeholder contoh (`replace-with...`, `change-before-production`, `changeme`, `your-secret`, dsb.). Jangan pernah commit nilai aslinya.
-- `ELPIJI_CORS_ORIGINS` — daftar origin eksplisit dipisah koma (mis. `http://localhost:5173,http://127.0.0.1:5173,http://10.0.2.2:5173,capacitor://localhost,https://localhost,capacitor://localhost`). Tidak ada wildcard; origin lain ditolak. `allow_credentials=False`, method/header dibatasi eksplisit, dan `Content-Disposition` diekspos agar nama file unduhan terbaca.
+- `ELPIJI_CORS_ORIGINS` - daftar origin eksplisit dipisah koma (mis. `http://localhost:5173,http://127.0.0.1:5173,http://10.0.2.2:5173,capacitor://localhost,https://localhost,capacitor://localhost`). Default dan `.env.example` juga mengizinkan origin Dasbor Pintar yang dilayani Laravel (`http://localhost:8080,http://127.0.0.1:8080`) serta Vite preview (`http://localhost:4173,http://127.0.0.1:4173`). Tidak ada wildcard; origin lain ditolak. `allow_credentials=False`, method/header dibatasi eksplisit, dan `Content-Disposition` diekspos agar nama file unduhan terbaca.
 - `ELPIJI_ENABLE_DEMO_LOGIN` — default `0`/`False`.
 - `BOOKKEEPING_API_KEY` (opsional) — kunci `X-API-Key` untuk unduhan Excel pembukuan; bila kosong memakai `PROFIT_PREDICTION_API_KEY` → `GROQ_API_KEY` → `GROQ_DASHBOARD_KEY`.
 - `PROFIT_PREDICTION_API_KEY` (opsional) — kunci `X-API-Key` untuk `GET /api/ml/profit-prediction`; bila kosong memakai `GROQ_API_KEY`/`GROQ_DASHBOARD_KEY`.
@@ -164,23 +164,16 @@ The scripts use `ELPIJI_PYTHON`, start backend on port 8000 or a free fallback (
   - Custom blue `ShaderMaterial` combustion flame, inner white cone, cobalt outer flame, 60 rising sparks.
 - **LiquidFlameTypography**: full-width monumental `STOK TERKENDALI · SUBSIDI TEPAT SASARAN`; canvas splat mask + animated emerald/blue plasma inside letters; pointer/finger.
 - **LISA Smart LPG Regulator CRT Mascot**, scanlines, CRT glass, pressure-gauge antenna, eyes tracking, five expressions, speech bubble.
-- Landing CTAs route to each role's own portal (`/auth/admin`, `/auth/petugas`, `/auth/warga`); no auto-login.
+- Landing CTAs all open the single login page (`/auth`); no portal chooser and no auto-login.
 
-### `/auth` — Portal picker
+### `/auth` — Single login for every role
 
-- Three separate portal cards (Admin / Petugas / Warga); no combined login form.
-- Each card opens its own role portal and shows the role's demo email.
-- The Laravel demo bridge (`?peran=`) is only honored at `/dasbor/auth`; elsewhere `?peran=` never auto-logs in. Di `/dasbor/auth` jembatan memanggil `POST /api/auth/login` dengan kredensial akun demo terdaftar (`demo1234`), bukan `/api/auth/demo/*`; kegagalan (mis. `403`/`404`/`401`) ditampilkan sebagai pesan error beserta tombol "Buka portal manual".
+- One combined email + password login form (plus the register tab); no portal cards or role picker.
+- `POST /api/auth/login` sends only `{ email, password }`; the backend detects the account role and the SPA navigates to `/app`, which renders that role's workspace/navigation.
+- The Laravel demo bridge (`?peran=`) is only honored at `/dasbor/auth`; elsewhere `?peran=` never auto-logs in. Di `/dasbor/auth` jembatan memanggil `POST /api/auth/login` dengan kredensial akun demo terdaftar (`demo1234`), bukan `/api/auth/demo/*`; kegagalan ditampilkan sebagai pesan error di form yang sama.
 - Server URL check and safe-area.
-
-### `/auth/:role` — Separate role login
-
-- Dedicated login form per role: `admin`, `petugas`, or `warga`; invalid role redirects to `/auth`.
-- Password toggle, validation, server URL check, safe-area, role-themed split panel.
-- Login sends `{ email, password, role }`; wrong-role accounts are rejected by the backend (`403`), invalid role `422`, wrong credentials `401`.
-- Demo account fill button per role (`demo1234`).
-- Registration is only offered at `/auth/warga`; backend register always creates a `warga` account.
-- Cross-role session warning with "Keluar dulu"; logout returns to the same role's portal (`/auth/:role`).
+- Registration is offered in the same `/auth` page (tab "Daftar Akun Baru"); backend register always creates a `warga` account.
+- Role pages outside the account role show **403 · Akses ditolak**; logout returns to `/auth`.
 - A failed login attempt keeps an existing valid session intact and still surfaces the error.
 
 ### `/app` — Unified Responsive Bento Dashboard
@@ -304,7 +297,7 @@ Prefix `/api`; health `GET /api/health`; metadata `GET /api/meta`. Interactive O
 
 ### Auth
 - `POST /api/auth/register` — publik, selalu membuat akun `warga`
-- `POST /api/auth/login` — body `{ email, password, role? }`; `role` opsional untuk klien lama. Jika `role` dikirim dan tidak cocok dengan peran akun → `403`; nilai `role` tidak dikenal → `422`; kredensial salah → `401`
+- `POST /api/auth/login` — body `{ email, password }`; backend mendeteksi peran akun dari database dan mengembalikannya pada `user.role`. Field `role` dari klien lama diabaikan (tidak lagi memicu `403`); kredensial salah → `401` ("Email atau password salah.")
 - `POST /api/auth/demo/{warga|petugas|admin}` — **nonaktif default (`403`)**; hanya aktif bila `ELPIJI_ENABLE_DEMO_LOGIN=1` (lokal tepercaya)
 - `POST /api/auth/demo-login` body `{ "role": "admin" }` — sama, `403` secara default; jembatan demo UI/Laravel memakai `POST /api/auth/login` + kredensial akun terdaftar
 - `GET /api/auth/me`

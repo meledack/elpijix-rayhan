@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { AnimatePresence } from "framer-motion";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
-import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router-dom";
+import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import { AppShell } from "./components/layout/AppShell";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { V12Shell } from "./components/v12/V12Shell";
@@ -9,7 +9,7 @@ import { GlobalClickFeedbackLayer } from "./components/interaction/GlobalClickFe
 import { NekoChatMount } from "./components/NekoChatMount";
 import { SplashScreen } from "./components/splash/SplashScreen";
 import { AuditPage } from "./pages/AuditPage";
-import { AuthPortalPage, RoleLoginPage } from "./pages/AuthPage";
+import { AuthPage } from "./pages/AuthPage";
 import { LandingPage } from "./pages/LandingPage";
 import { LisaPage } from "./pages/LisaPage";
 import { MlStudioPage } from "./pages/MlStudioPage";
@@ -19,7 +19,7 @@ import { TrackingPage } from "./pages/TrackingPage";
 import { TransactionsPage } from "./pages/TransactionsPage";
 import { checkSchemaVersion } from "./lib/api";
 import { initNativeBridge } from "./lib/native";
-import { loginPath } from "./lib/roles";
+import { ROLE_META } from "./lib/roles";
 import { useAuthStore } from "./stores/authStore";
 import type { Role } from "./types";
 
@@ -36,17 +36,34 @@ function ProtectedRoute({ children }: { children: ReactNode }) {
   const token = useAuthStore((state) => state.token);
   const user = useAuthStore((state) => state.user);
   const status = useAuthStore((state) => state.status);
-  const lastPortal = useAuthStore((state) => state.lastPortal);
   const location = useLocation();
-  if (!token) return <Navigate to={lastPortal ? loginPath(lastPortal) : "/auth"} replace state={{ from: location.pathname }} />;
+  if (!token) return <Navigate to="/auth" replace state={{ from: location.pathname }} />;
   if (!user || status === "idle" || status === "loading") return <SessionLoading />;
   return <>{children}</>;
+}
+
+function ForbiddenPage({ allow }: { allow: Role[] }) {
+  const user = useAuthStore((state) => state.user);
+  const navigate = useNavigate();
+  const allowed = allow.map((role) => ROLE_META[role].label).join(" / ");
+  return (
+    <section className="card mx-auto max-w-lg p-8 text-center" role="alert">
+      <p className="text-[10px] font-bold uppercase tracking-[.18em] text-safety-crimson">403 · Akses ditolak</p>
+      <h1 className="mt-2 text-2xl font-black tracking-[-.03em]">Halaman ini tidak tersedia untuk peran Anda.</h1>
+      <p className="mt-2 text-sm leading-relaxed text-slate-500">
+        Anda masuk sebagai <b>{user ? ROLE_META[user.role].label : "—"}</b>. Halaman ini hanya untuk peran {allowed}.
+      </p>
+      <button type="button" className="btn-primary mx-auto mt-6 px-5 py-3" onClick={() => navigate("/app", { replace: true })}>
+        Kembali ke ruang kerja
+      </button>
+    </section>
+  );
 }
 
 function RoleRoute({ allow, children }: { allow: Role[]; children: ReactNode }) {
   const user = useAuthStore((state) => state.user);
   if (!user) return <SessionLoading />;
-  if (!allow.includes(user.role)) return <Navigate to="/app" replace />;
+  if (!allow.includes(user.role)) return <ForbiddenPage allow={allow} />;
   return <>{children}</>;
 }
 
@@ -60,8 +77,7 @@ function AppRoutes() {
   useEffect(() => { void hydrate(); void initNativeBridge().catch(() => undefined); }, [hydrate]);
   return <Routes>
     <Route path="/" element={<ErrorBoundary resetKey="landing"><LandingPage /></ErrorBoundary>} />
-    <Route path="/auth" element={<ErrorBoundary resetKey="auth-portal"><AuthPortalPage /></ErrorBoundary>} />
-    <Route path="/auth/:role" element={<ErrorBoundary resetKey="auth-role"><RoleLoginPage /></ErrorBoundary>} />
+    <Route path="/auth" element={<ErrorBoundary resetKey="auth"><AuthPage /></ErrorBoundary>} />
     <Route path="/showcase" element={<ErrorBoundary resetKey="showcase"><ShowcasePage /></ErrorBoundary>} />
     <Route path="/app" element={<ProtectedRoute><ErrorBoundary resetKey="v12-shell"><V12Shell /></ErrorBoundary></ProtectedRoute>}>
       <Route index element={<V12RouteMarker />} />

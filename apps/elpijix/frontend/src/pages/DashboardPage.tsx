@@ -219,7 +219,7 @@ export function DashboardPage() {
       <div className="relative grid grid-cols-1 items-center gap-6 lg:grid-cols-12">
         <div className="min-w-0 lg:col-span-7">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="rounded-full border border-white/20 bg-white/10 px-3 py-1 text-[9px] font-bold uppercase tracking-[.14em] text-emerald-100">{meta.portalLabel}</span>
+            <span className="rounded-full border border-white/20 bg-white/10 px-3 py-1 text-[9px] font-bold uppercase tracking-[.14em] text-emerald-100">Ruang {meta.label}</span>
             <AnimatedRoleGreeting roleKey={role} text={heroGreeting} className="text-[10px] font-semibold text-white/60" />
           </div>
           <p className="mt-4 text-[10px] font-bold uppercase tracking-[.16em] text-white/60">{data?.hero.label ?? "Saldo"}</p>

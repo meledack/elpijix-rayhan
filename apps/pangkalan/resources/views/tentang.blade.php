@@ -135,7 +135,7 @@
                 <span class="w-8 h-8 rounded-lg bg-slate-100 text-slate-600 flex items-center justify-center"><x-icon name="shield" class="w-4 h-4" /></span>
                 <h2 class="text-sm font-bold text-slate-800">Keamanan &amp; Peran</h2>
             </div>
-            <p class="text-xs text-slate-500 leading-relaxed">Registrasi publik hanya untuk pelanggan. Akun admin, kasir, dan petugas dibuat oleh administrator. Setiap peran hanya bisa membuka menu sesuai haknya.</p>
+            <p class="text-xs text-slate-500 leading-relaxed">Registrasi publik hanya untuk warga. Akun admin dan petugas dibuat oleh administrator. Setiap peran hanya bisa membuka menu sesuai haknya.</p>
         </div>
         <div class="card-soft p-5">
             <div class="flex items-center gap-2 mb-2">

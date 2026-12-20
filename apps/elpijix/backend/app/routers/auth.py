@@ -81,25 +81,12 @@ def register(payload: UserRegister, db: DbSession) -> TokenResponse:
 
 @router.post("/login", response_model=TokenResponse)
 def login(payload: UserLogin, db: DbSession) -> TokenResponse:
+    """Login tunggal untuk semua peran; peran akun dikenali otomatis dari database."""
     email = payload.email.strip().lower()
     user = db.execute(select(User).where(User.email == email)).scalar_one_or_none()
     if user is None or not verify_password(payload.password, user.hashed_password):
-        raise HTTPException(status_code=401, detail="Email atau password tidak sesuai.")
-    if payload.role is not None and user.role != payload.role:
-        log_action(
-            db,
-            user,
-            "auth.login.denied",
-            "user",
-            user.id,
-            {"requested_role": payload.role, "actual_role": user.role},
-        )
-        db.commit()
-        raise HTTPException(
-            status_code=403,
-            detail=f"Akun ini terdaftar sebagai {user.role} dan tidak bisa masuk lewat portal {payload.role}. Gunakan portal {user.role} untuk masuk.",
-        )
-    log_action(db, user, "auth.login", "user", user.id, {"role": user.role, "portal": payload.role or user.role})
+        raise HTTPException(status_code=401, detail="Email atau password salah.")
+    log_action(db, user, "auth.login", "user", user.id, {"role": user.role})
     db.commit()
     return _token_response(user)
 

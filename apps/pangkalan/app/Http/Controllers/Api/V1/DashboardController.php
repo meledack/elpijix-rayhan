@@ -72,7 +72,7 @@ class DashboardController extends ApiController
 
         if (! $pelanggan) {
             return $this->ok([
-                'role' => 'pelanggan',
+                'role' => 'warga',
                 'pelanggan' => null,
                 'statistik' => [
                     'total_pesanan' => 0,
@@ -102,7 +102,7 @@ class DashboardController extends ApiController
         ];
 
         return $this->ok([
-            'role' => 'pelanggan',
+            'role' => 'warga',
             'pelanggan' => new PelangganResource($pelanggan),
             'statistik' => $statistik,
             'pesanan_terbaru' => PesananResource::collection($pesanan),

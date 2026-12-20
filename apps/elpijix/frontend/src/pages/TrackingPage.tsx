@@ -503,7 +503,7 @@ export function TrackingPage() {
               <p className="mt-2 text-xs font-bold text-slate-700">Belum ada pesanan</p>
               <p className="mt-1 text-[10px] leading-relaxed text-slate-500">
                 {operator
-                  ? "Pesanan warga akan muncul di sini setelah dibuat dari portal warga."
+                  ? "Pesanan warga akan muncul di sini setelah dibuat oleh akun warga."
                   : "Pesanan tabung yang Anda buat akan muncul di sini untuk dilacak."}
               </p>
             </div>

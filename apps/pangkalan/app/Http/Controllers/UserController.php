@@ -10,12 +10,12 @@ use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 /**
- * Kelola akun staf (admin, kasir, petugas). Akun pelanggan dibuat lewat
+ * Kelola akun staf (admin, petugas). Akun warga (pelanggan) dibuat lewat
  * registrasi mandiri sehingga tidak ditampilkan di sini.
  */
 class UserController extends Controller
 {
-    private const STAFF_ROLES = ['admin', 'kasir', 'petugas'];
+    private const STAFF_ROLES = ['admin', 'petugas'];
 
     public function index(Request $request): View
     {
@@ -30,7 +30,7 @@ class UserController extends Controller
                     ->orWhere('telepon', 'like', "%{$q}%");
             }))
             ->when(in_array($role, self::STAFF_ROLES, true), fn ($query) => $query->where('role', $role))
-            ->orderByRaw("FIELD(role, 'admin', 'kasir', 'petugas', 'pelanggan')")
+            ->orderByRaw("FIELD(role, 'admin', 'petugas', 'warga')")
             ->orderBy('name')
             ->paginate(12)
             ->withQueryString();
@@ -40,7 +40,7 @@ class UserController extends Controller
             'q' => $q,
             'role' => $role,
             'totalStaff' => User::whereIn('role', self::STAFF_ROLES)->count(),
-            'totalPelanggan' => User::where('role', 'pelanggan')->count(),
+            'totalPelanggan' => User::where('role', 'warga')->count(),
         ]);
     }
 

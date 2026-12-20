@@ -14,9 +14,8 @@ class BackupDatabaseTest extends TestCase
     private function peranNonAdmin(): array
     {
         return [
-            'kasir' => User::where('role', 'kasir')->firstOrFail(),
             'petugas' => User::where('role', 'petugas')->firstOrFail(),
-            'pelanggan' => User::where('role', 'pelanggan')->firstOrFail(),
+            'warga' => User::where('role', 'warga')->firstOrFail(),
         ];
     }
 

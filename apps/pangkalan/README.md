@@ -15,33 +15,39 @@ mengajukan stok ke distributor, serta dilengkapi **chatbot AI** dan **lima fitur
 
 ## Fitur
 
-1. **Autentikasi & role** — login/register untuk `admin`, `kasir`, `petugas`, dan `pelanggan`; menu menyesuaikan peran.
+1. **Autentikasi & role** — satu halaman login/register untuk `admin`, `petugas`, dan `warga`; setelah masuk pengguna diarahkan ke dasbor sesuai peran akun dan menu menyesuaikan peran.
 2. **Data pelanggan** — CRUD pelanggan (nama, telepon, alamat, saldo, status).
 3. **Produk & stok** — katalog tabung gas, regulator, selang; stok berkurang saat terjual, bertambah saat pengajuan disetujui.
 4. **Pesanan COD (petugas)** — input pesanan antar/ambil, pembayaran & kembalian, pemasukan otomatis tercatat.
-5. **Pemesanan mandiri pelanggan** — akun `pelanggan` memesan sendiri di `/pesan`, memantau status di `/pesanan-saya`, dan membatalkan selama masih *menunggu*. Stok berkurang saat dipesan; pelunasan COD dicatat sebagai pemasukan saat pesanan *selesai*.
+5. **Pemesanan mandiri warga** — akun `warga` memesan sendiri di `/pesan`, memantau status di `/pesanan-saya`, dan membatalkan selama masih *menunggu*. Stok berkurang saat dipesan; pelunasan COD dicatat sebagai pemasukan saat pesanan *selesai*.
 6. **Stok masuk** — menu petugas `/stok-masuk`: tanggal, produk, jumlah, keterangan → stok bertambah langsung + riwayat perubahan.
 7. **Pembukuan** — pemasukan & pengeluaran per kategori dengan ringkasan saldo.
-8. **Pengajuan stok** — kasir mengajukan, admin menyetujui/menolak → stok & pengeluaran otomatis.
+8. **Pengajuan stok** — petugas mengajukan, admin menyetujui/menolak → stok & pengeluaran otomatis.
 9. **Laporan keuangan** — filter rentang tanggal, total pemasukan/pengeluaran/saldo.
 10. **Dashboard** — statistik, grafik 6 bulan, pesanan terbaru, stok rendah.
 11. **Pembatasan jual 3 kg** — semua form pesanan (petugas & pelanggan) hanya menawarkan Tabung Gas Elpiji 3 kg; produk lain ditolak server-side.
 12. **AI pendukung** — deskripsi produk, ringkasan dashboard, analisis laporan, rekomendasi stok, pesan konfirmasi pesanan.
-13. **Tema per role** — petugas: biru + badge PETUGAS; pelanggan: hijau + badge PELANGGAN.
+13. **Tema per role** — petugas: biru + badge PETUGAS; warga: hijau + badge WARGA.
 14. **Chatbot AI (`/chat`)** — menjawab pertanyaan umum dengan **rotasi otomatis 2 API key** saat kuota habis.
 15. **Mode mobile (HP)** — sidebar jadi menu hamburger (drawer geser + backdrop), navigasi ringkas, tabel bisa digeser horizontal; diuji Playwright viewport 390×844 (35 pemeriksaan lulus).
 16. **Machine Learning prediktif (`/machine-learning`)** — layanan Python/FastAPI terpisah untuk peramalan permintaan (Holt-Winters), risiko stok & reorder point (Monte Carlo), segmentasi pelanggan (KMeans), prediksi churn (regresi logistik), dan deteksi anomali (Isolation Forest). Tetap berjalan dengan data minim lewat mode simulasi yang diberi label jelas.
 17. **Pagar rahasia, pagar data & ingatan AI** — semua role AI memakai kebijakan anti-kebocoran global, sensor output, dan batas konteks. Chatbot juga menolak permintaan laporan, akun, pelanggan, pesanan, transaksi, stok, harga aktual, backup, atau ekspor data. Chatbot menyimpan fakta/preferensi pengguna, bisa menyesuaikan bobot ingatan dari umpan balik 👍/👎, dan menyediakan panel **Ingatan AI** untuk melihat/menghapusnya.
-18. **Dasbor Pintar (`/dasbor`)** — antarmuka React modern yang disajikan langsung oleh Laravel: hero 3D tabung LPG, stok, pesanan, kas, LISA, prediksi, audit anomali, dan perencanaan. Login dasbor memakai portal terpisah per peran (`/dasbor/auth` → `/dasbor/auth/warga|petugas|admin`); sesi admin, kasir/petugas, dan pelanggan dari Laravel diteruskan lewat jembatan `/dasbor/auth?peran=...` sesuai peran sesi.
+18. **Dasbor Pintar (`/dasbor`)** — antarmuka React modern yang disajikan langsung oleh Laravel: hero 3D tabung LPG, stok, pesanan, kas, LISA, prediksi, audit anomali, dan perencanaan. Login dasbor memakai **satu halaman masuk** (`/dasbor/auth`, email + password) tanpa pemilih portal; sesi admin, kasir/petugas, dan pelanggan dari Laravel diteruskan lewat jembatan `/dasbor/auth?peran=...` sesuai peran sesi lalu diarahkan otomatis ke workspace sesuai peran akun (`admin`, `petugas`, atau `warga`).
 
 ## Peran & halaman
 
 | Peran | Halaman awal | Menu |
 |---|---|---|
-| `pelanggan` | `/pesanan-saya` | Pesan Gas, Pesanan Saya, Tanya AI |
-| `admin` / `kasir` / `petugas` | `/dashboard` | Dashboard, Pelanggan, Produk, Pesanan, Pembukuan, Pengajuan Stok, Laporan, Tanya AI |
+| `warga` | `/dashboard/warga` | Pesan Gas, Pesanan Saya, Komunikasi, Lokasi Pangkalan, Tanya E-LPG AI |
+| `petugas` | `/dashboard/petugas` | Dasbor Pintar, Dasbor Operasional, Pelanggan, Produk & Stok, Stok Masuk, Pesanan, Keuangan, Pengajuan Stok, Komunikasi, Tanya E-LPG AI |
+| `admin` | `/dashboard/admin` | Semua menu petugas + Pengaturan Harga, Lokasi & Kontak, Kelola Pengguna, Machine Learning, Backup Database |
 
-Akses lintas peran otomatis dialihkan ke halaman awal milik pengguna (403 hanya untuk request JSON).
+Semua peran masuk lewat satu halaman `/login` (email + password); setelah login
+diarahkan otomatis ke dasbor sesuai peran akun. Tautan `/` dan `/dashboard` lama
+mengarah ke dasbor peran; membuka `/dashboard/<peran lain>` ditolak `403`.
+Halaman lain yang bukan hak peran dialihkan ke dasbor peran dengan pesan gagal
+(request JSON selalu `403`). Akun dengan role lama `kasir` dimigrasikan ke
+`petugas` dan `pelanggan` ke `warga`.
 
 ## Dasbor Pintar
 
@@ -55,7 +61,7 @@ npm install
 npm run build:laravel
 ```
 
-- Buka `http://localhost:8080/dasbor` setelah login pangkalan. Tautan **Dasbor Pintar** di sidebar membawa sesi Laravel ke `/dasbor/auth?peran=...`; dari sana pengguna bisa masuk lewat portal peran (`/dasbor/auth/admin|petugas|warga`) atau langsung diteruskan oleh jembatan demo sesuai peran sesi.
+- Buka `http://localhost:8080/dasbor` setelah login pangkalan. Tautan **Dasbor Pintar** di sidebar membawa sesi Laravel ke `/dasbor/auth?peran=...`; dari sana jembatan demo langsung meneruskan sesi sesuai peran akun. Halaman `/dasbor/auth` juga dapat dibuka langsung untuk login manual dengan email + password — peran dikenali otomatis dari akun, tanpa memilih portal.
 - Untuk pengembangan cepat dengan hot reload: `npm run dev -- --port 5180`.
 - Data pilot dasbor berasal dari mesin AI/ML FastAPI di port `8000`; data transaksi
   pangkalan yang sesungguhnya tetap berada di MySQL melalui REST API v1.
@@ -139,7 +145,7 @@ php artisan migrate --seed
 php artisan serve             # http://127.0.0.1:8000
 ```
 
-**Akun demo:** `admin@gasrayhan.test` / `password` · `kasir@gasrayhan.test` / `password`
+**Akun demo:** `gugugaga@gmail.com` / `password` (admin) · `haijamet@gmail.com` / `password` (petugas) · `warga@gmail.com` / `password` (warga) · akun lama: `admin@gasrayhan.test` / `password` (admin) · `kasir@gasrayhan.test` / `password` (petugas). Semua akun masuk lewat satu halaman `/login` (email + password) dan diarahkan ke dasbor sesuai peran.
 
 ### Layanan Machine Learning (opsional)
 

@@ -42,8 +42,8 @@ Route::prefix('v1')->middleware('throttle:120,1')->group(function () {
         Route::get('pesanan-saya', [PesananController::class, 'mine']);
         Route::post('pesanan-saya/{pesanan}/batalkan', [PesananController::class, 'cancel']);
 
-        // Operasional pangkalan: admin, kasir, petugas.
-        Route::middleware('role:admin,kasir,petugas')->group(function () {
+        // Operasional pangkalan: admin, petugas.
+        Route::middleware('role:admin,petugas')->group(function () {
             Route::post('produk', [ProdukController::class, 'store']);
             Route::put('produk/{produk}', [ProdukController::class, 'update']);
             Route::patch('produk/{produk}', [ProdukController::class, 'update']);

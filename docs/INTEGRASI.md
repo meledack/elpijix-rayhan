@@ -65,12 +65,13 @@ Nilai port dapat diubah lewat script launcher atau environment variable.
 - Token Sanctum disimpan di tabel `personal_access_tokens` dan hanya ditampilkan sekali saat dibuat.
 - Password di-hash dengan bcrypt.
 - Endpoint tulis dibatasi middleware peran.
+- FastAPI hanya menerima origin yang terdaftar di `ELPIJI_CORS_ORIGINS`; default dan `.env.example` mencakup Dasbor Pintar di `/dasbor` (`http://localhost:8080`, `http://127.0.0.1:8080`), Vite dev/preview (`5173`, `5180`, `4173`), serta aplikasi native.
 - Aset dan halaman `/dasbor` hanya dilayani untuk sesi Laravel yang sudah login.
 - Jembatan demo `?peran=` hanya berlaku di `/dasbor/auth` dan mengikuti peran sesi
-  Laravel (`admin` → admin, `pelanggan` → warga, lainnya → petugas). Permintaan peran
-  lain ditolak/diarahkan ke portal peran yang sesuai, sehingga URL tidak bisa menaikkan
-  hak akses. Di luar `/dasbor/auth`, `?peran=` tidak memicu auto-login; di halaman `/auth`
-  parameter itu hanya mengarahkan ke `/auth/<peran>`.
+  Laravel (`admin` → admin, `warga` → warga, lainnya → petugas). Permintaan peran
+  lain diarahkan ke peran sesi yang sesuai, sehingga URL tidak bisa menaikkan
+  hak akses. Di luar `/dasbor/auth`, `?peran=` tidak memicu auto-login; halaman `/auth`
+  adalah satu-satunya halaman login (tanpa pemilih portal) dan parameter itu diabaikan.
 - File `.env` berisi kredensial lokal; sudah masuk `.gitignore`.
 - Kunci Gemini Neko Assistant asli tidak disimpan di repo: `apps/neko-assistant/server/.env` hanya placeholder `your_api_key_here` dan diabaikan `.gitignore`. Kunci asli diberikan lewat environment saat menjalankan server (tidak pernah dicetak/di-commit).
 - Data runtime aksi administrasi Neko (`apps/neko-assistant/server/data/`) diabaikan `.gitignore` dan tidak dibuat saat server hanya berjalan.

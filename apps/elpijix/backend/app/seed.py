@@ -170,6 +170,49 @@ def seed_if_empty(db: Session) -> bool:
         preferred_nav_style="liquid_glass",
     )
     db.add_all([admin, petugas, warga])
+
+    # Akun seeder tambahan dengan email yang diminta; password "password".
+    # Akun demo bawaan di atas tetap dipertahankan untuk jembatan dasbor Laravel.
+    password_seeder = hash_password("password")
+    db.add_all([
+        User(
+            full_name="Gugugaga Admin",
+            email="gugugaga@gmail.com",
+            hashed_password=password_seeder,
+            role="admin",
+            organization_name="PT Energi Melon Sejahtera",
+            avatar_initials="GA",
+            monthly_income_target=320_000_000,
+            monthly_expense_limit=210_000_000,
+            monthly_subsidy_quota=0,
+            preferred_nav_style="floating_button",
+        ),
+        User(
+            full_name="Haijamet Petugas",
+            email="haijamet@gmail.com",
+            hashed_password=password_seeder,
+            role="petugas",
+            organization_name="Pangkalan Berkah Gas",
+            avatar_initials="HP",
+            monthly_income_target=120_000_000,
+            monthly_expense_limit=78_000_000,
+            monthly_subsidy_quota=0,
+            preferred_nav_style="neon_lens",
+        ),
+        User(
+            full_name="Warga Elpiji",
+            email="warga@gmail.com",
+            hashed_password=password_seeder,
+            role="warga",
+            organization_name="Rumah Tangga RT 04",
+            avatar_initials="WE",
+            nik_masked="W-0442-7731",
+            monthly_income_target=9_000_000,
+            monthly_expense_limit=7_000_000,
+            monthly_subsidy_quota=10,
+            preferred_nav_style="liquid_glass",
+        ),
+    ])
     db.flush()
 
     stocks = [

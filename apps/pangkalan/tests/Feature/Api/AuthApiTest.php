@@ -92,11 +92,11 @@ class AuthApiTest extends TestCase
         ]);
 
         $response->assertCreated()
-            ->assertJsonPath('data.user.role', 'pelanggan')
+            ->assertJsonPath('data.user.role', 'warga')
             ->assertJsonPath('data.user.email', $email);
 
         $this->assertNotEmpty($response->json('data.token'));
-        $this->assertDatabaseHas('users', ['email' => $email, 'role' => 'pelanggan']);
+        $this->assertDatabaseHas('users', ['email' => $email, 'role' => 'warga']);
         $this->assertDatabaseHas('pelanggan', ['nama' => 'Warga Baru']);
     }
 

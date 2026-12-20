@@ -15,7 +15,7 @@ Dokumen ini menjelaskan bagaimana **E-LPG Rayhan** menjadi aplikasi utama, denga
 | Domain | Pemilik Data | Keterangan |
 | --- | --- | --- |
 | Pelanggan pangkalan, pesanan COD, pembukuan | E-LPG Rayhan | MySQL `gas_rayhan` |
-| Stok masuk, pengajuan stok ke distributor | E-LPG Rayhan | Alur kasir → admin |
+| Stok masuk, pengajuan stok ke distributor | E-LPG Rayhan | Alur petugas → admin |
 | Laporan keuangan pangkalan | E-LPG Rayhan | Pemasukan/pengeluaran |
 | Chatbot & AI pendukung pangkalan | E-LPG Rayhan | `ai-platform` |
 | Prediksi permintaan & risiko stok pangkalan | E-LPG Rayhan | `ml-service` |
@@ -100,13 +100,13 @@ Mobile / aplikasi lain
 | Peran | Akses |
 | --- | --- |
 | `admin` | Semua endpoint, termasuk persetujuan stok, pengguna, laporan |
-| `kasir` / `petugas` | Operasional: produk, pelanggan, pesanan, transaksi, stok masuk, pengajuan |
-| `pelanggan` | Profil, katalog produk aktif, pesanan sendiri, pembatalan pesanan yang masih menunggu |
+| `petugas` | Operasional: produk, pelanggan, pesanan, transaksi, stok masuk, pengajuan |
+| `warga` | Profil, katalog produk aktif, pesanan sendiri, pembatalan pesanan yang masih menunggu |
 
 Middleware:
 
-- `auth:sanctum` — validasi token.
-- `role:admin,kasir,petugas` — validasi peran.
+- `auth:sanctum` - validasi token.
+- `role:admin,petugas` - validasi peran.
 - Form Request — validasi input dan otorisasi per aksi.
 
 ## 6. Mengapa Tidak Satu Database?
