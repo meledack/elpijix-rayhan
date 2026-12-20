@@ -30,7 +30,9 @@ for _secret in (
     "BOOKKEEPING_API_KEY",
     "ELPIJI_ENABLE_DEMO_LOGIN",
 ):
-    os.environ.pop(_secret, None)
+    # Kosongkan (bukan hapus) agar _load_local_env(.env) memakai setdefault dan
+    # nilai .env lokal tidak bocor ke test.
+    os.environ[_secret] = ""
 os.environ["ELPIJI_LLM_ENABLED"] = "0"
 os.environ["PROFIT_PREDICTION_API_KEY"] = "test-profit-prediction-key-not-secret-0123456789"
 

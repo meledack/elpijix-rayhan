@@ -10,13 +10,14 @@ from __future__ import annotations
 from sqlalchemy import delete, update
 from sqlalchemy.orm import Session
 
-from ..models import CylinderOrder, CylinderStock, SavingsGoal, Transaction, User
+from ..models import CylinderOrder, CylinderStock, OrderTrackingPoint, SavingsGoal, Transaction, User
 from .ml_engine import invalidate_bundle
 
 
 def reset_ledger_data(db: Session) -> dict[str, int]:
     """Delete all ledger rows & orders and zero quantity/balance derived fields."""
     deleted_transactions = db.execute(delete(Transaction)).rowcount or 0
+    db.execute(delete(OrderTrackingPoint))
     deleted_orders = db.execute(delete(CylinderOrder)).rowcount or 0
     stocks_reset = (
         db.execute(

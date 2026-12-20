@@ -15,6 +15,7 @@ import { LisaPage } from "./pages/LisaPage";
 import { MlStudioPage } from "./pages/MlStudioPage";
 import { PlanningPage } from "./pages/PlanningPage";
 import { ShowcasePage } from "./pages/ShowcasePage";
+import { TrackingPage } from "./pages/TrackingPage";
 import { TransactionsPage } from "./pages/TransactionsPage";
 import { checkSchemaVersion } from "./lib/api";
 import { initNativeBridge } from "./lib/native";
@@ -70,6 +71,7 @@ function AppRoutes() {
     </Route>
     <Route path="/app" element={<ProtectedRoute><AppShell /></ProtectedRoute>}>
       <Route path="transactions" element={<RoleRoute allow={ALL_ROLES}><ErrorBoundary resetKey="transactions"><TransactionsPage /></ErrorBoundary></RoleRoute>} />
+      <Route path="tracking" element={<RoleRoute allow={ALL_ROLES}><ErrorBoundary resetKey="tracking"><TrackingPage /></ErrorBoundary></RoleRoute>} />
       <Route path="lisa" element={<RoleRoute allow={ALL_ROLES}><ErrorBoundary resetKey="lisa"><LisaPage /></ErrorBoundary></RoleRoute>} />
       <Route path="ml" element={<RoleRoute allow={ALL_ROLES}><ErrorBoundary resetKey="ml"><MlStudioPage /></ErrorBoundary></RoleRoute>} />
       <Route path="planning" element={<RoleRoute allow={ALL_ROLES}><ErrorBoundary resetKey="planning"><PlanningPage /></ErrorBoundary></RoleRoute>} />

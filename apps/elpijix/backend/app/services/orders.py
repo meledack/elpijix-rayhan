@@ -9,9 +9,11 @@ from fastapi import HTTPException
 from sqlalchemy import select
 from sqlalchemy.orm import Session, joinedload
 
+from ..geo import eta_minutes_for, haversine_km
 from ..models import (
     CylinderOrder,
     CylinderStock,
+    OrderTrackingPoint,
     Transaction,
     User,
     category_for_variant,
@@ -29,6 +31,7 @@ ORDER_FLOW: dict[str, set[str]] = {
 
 
 def serialize_order(order: CylinderOrder) -> dict[str, Any]:
+    stock = order.stock
     return {
         "id": order.id,
         "order_code": order.order_code,
@@ -42,8 +45,18 @@ def serialize_order(order: CylinderOrder) -> dict[str, Any]:
         "payment_method": order.payment_method,
         "status": order.status,
         "delivery_address": order.delivery_address,
+        "destination_lat": order.destination_lat,
+        "destination_lon": order.destination_lon,
+        "origin_lat": stock.latitude if stock else None,
+        "origin_lon": stock.longitude if stock else None,
+        "courier_name": order.courier_name or "",
+        "courier_lat": order.courier_lat,
+        "courier_lon": order.courier_lon,
+        "courier_accuracy_m": order.courier_accuracy_m,
+        "courier_located_at": order.courier_located_at,
+        "dispatched_at": order.dispatched_at,
         "notes": order.notes,
-        "pangkalan_name": order.stock.pangkalan_name if order.stock else None,
+        "pangkalan_name": stock.pangkalan_name if stock else None,
         "created_at": order.created_at,
         "updated_at": order.updated_at,
         "completed_at": order.completed_at,
@@ -85,6 +98,8 @@ def create_order(
     payment_method: str,
     stock_id: int | None = None,
     notes: str | None = None,
+    destination_lat: float | None = None,
+    destination_lon: float | None = None,
 ) -> CylinderOrder:
     if user.role != "warga":
         raise HTTPException(status_code=403, detail="Pemesanan tabung dilakukan dari akun warga.")
@@ -119,6 +134,8 @@ def create_order(
         payment_method=payment_method,
         status="Menunggu",
         delivery_address=delivery_address,
+        destination_lat=destination_lat,
+        destination_lon=destination_lon,
         notes=notes,
     )
     db.add(order)
@@ -229,10 +246,183 @@ def advance_order(db: Session, order_id: int, new_status: str, actor: User) -> C
             {"from": order.status, "to": new_status},
         )
     order.status = new_status
-    order.updated_at = datetime.now(timezone.utc)
+    now = datetime.now(timezone.utc)
+    order.updated_at = now
+    if new_status == "Diantar":
+        order.dispatched_at = order.dispatched_at or now
+        if not order.courier_name:
+            order.courier_name = actor.full_name
+            order.courier_id = actor.id
     if new_status in {"Dibatalkan"} and order.cylinder_variant == "LPG 3 kg (Melon)":
         if order.warga is not None:
             order.warga.used_subsidy_quota = max(0, int(order.warga.used_subsidy_quota or 0) - order.quantity)
+    db.commit()
+    db.refresh(order)
+    return order
+
+
+def list_tracking_points(db: Session, order_id: int, limit: int = 300) -> list[OrderTrackingPoint]:
+    """Ambil jejak GPS terbaru (maks. ``limit``) dalam urutan waktu naik."""
+    rows = db.execute(
+        select(OrderTrackingPoint)
+        .where(OrderTrackingPoint.order_id == order_id)
+        .order_by(OrderTrackingPoint.recorded_at.desc(), OrderTrackingPoint.id.desc())
+        .limit(limit)
+    ).scalars().all()
+    return list(reversed(rows))
+
+
+def build_tracking_payload(
+    order: CylinderOrder,
+    points: list[OrderTrackingPoint],
+    now: datetime | None = None,
+) -> dict[str, Any]:
+    """Gabungkan posisi kurir, titik tujuan, jejak, serta estimasi jarak/ETA jujur."""
+    current = now or datetime.now(timezone.utc)
+    distance_km: float | None = None
+    distance_source: str | None = None
+    eta_note = ""
+
+    destination_ready = order.destination_lat is not None and order.destination_lon is not None
+    courier_ready = order.courier_lat is not None and order.courier_lon is not None
+    origin_ready = (
+        order.stock is not None
+        and order.stock.latitude is not None
+        and order.stock.longitude is not None
+    )
+
+    if order.status in {"Selesai", "Dibatalkan"}:
+        eta_note = (
+            "Pesanan sudah selesai diantar."
+            if order.status == "Selesai"
+            else "Pesanan dibatalkan."
+        )
+    elif not destination_ready:
+        eta_note = "Titik tujuan belum ditetapkan oleh warga."
+    elif order.status != "Diantar":
+        eta_note = "Estimasi perjalanan tersedia setelah pesanan mulai diantar."
+    elif courier_ready:
+        distance_km = round(
+            haversine_km(
+                float(order.courier_lat),
+                float(order.courier_lon),
+                float(order.destination_lat),
+                float(order.destination_lon),
+            ),
+            2,
+        )
+        distance_source = "courier"
+        eta_note = (
+            "Estimasi garis lurus dari posisi GPS kurir ke tujuan "
+            "(asumsi kecepatan kota 18 km/jam)."
+        )
+    elif origin_ready:
+        distance_km = round(
+            haversine_km(
+                float(order.stock.latitude),
+                float(order.stock.longitude),
+                float(order.destination_lat),
+                float(order.destination_lon),
+            ),
+            2,
+        )
+        distance_source = "pangkalan"
+        eta_note = (
+            "GPS kurir belum dibagikan; estimasi dari pangkalan ke tujuan "
+            "(garis lurus, asumsi 18 km/jam)."
+        )
+
+    eta_minutes = eta_minutes_for(distance_km)
+    return {
+        "order": serialize_order(order),
+        "points": [
+            {
+                "latitude": point.latitude,
+                "longitude": point.longitude,
+                "accuracy_m": point.accuracy_m,
+                "recorded_at": point.recorded_at,
+            }
+            for point in points
+        ],
+        "distance_km": distance_km,
+        "eta_minutes": eta_minutes,
+        "distance_source": distance_source,
+        "eta_note": eta_note,
+        "server_time": current,
+    }
+
+
+def update_courier_location(
+    db: Session,
+    order: CylinderOrder,
+    actor: User,
+    latitude: float,
+    longitude: float,
+    accuracy_m: float | None = None,
+) -> CylinderOrder:
+    """Simpan posisi GPS kurir (hanya saat pesanan berstatus Diantar)."""
+    if order.status != "Diantar":
+        raise HTTPException(
+            status_code=409,
+            detail="Lokasi kurir hanya dapat dibagikan saat pesanan berstatus Diantar.",
+        )
+    now = datetime.now(timezone.utc)
+    first_fix = order.courier_located_at is None
+    order.courier_id = actor.id
+    order.courier_name = actor.full_name
+    order.courier_lat = round(float(latitude), 7)
+    order.courier_lon = round(float(longitude), 7)
+    order.courier_accuracy_m = round(float(accuracy_m), 1) if accuracy_m is not None else None
+    order.courier_located_at = now
+    order.updated_at = now
+    db.add(
+        OrderTrackingPoint(
+            order_id=order.id,
+            actor_id=actor.id,
+            latitude=order.courier_lat,
+            longitude=order.courier_lon,
+            accuracy_m=order.courier_accuracy_m,
+            recorded_at=now,
+        )
+    )
+    if first_fix:
+        log_action(
+            db,
+            actor,
+            "order.tracking_start",
+            "cylinder_order",
+            order.id,
+            {"order_code": order.order_code, "courier": actor.full_name},
+        )
+    db.commit()
+    db.refresh(order)
+    return order
+
+
+def update_destination(
+    db: Session,
+    order: CylinderOrder,
+    actor: User,
+    latitude: float,
+    longitude: float,
+) -> CylinderOrder:
+    """Tetapkan/perbarui titik tujuan pengantaran untuk pesanan aktif."""
+    if order.status in {"Selesai", "Dibatalkan"}:
+        raise HTTPException(
+            status_code=409,
+            detail="Titik tujuan tidak bisa diubah untuk pesanan yang sudah selesai atau dibatalkan.",
+        )
+    order.destination_lat = round(float(latitude), 7)
+    order.destination_lon = round(float(longitude), 7)
+    order.updated_at = datetime.now(timezone.utc)
+    log_action(
+        db,
+        actor,
+        "order.destination",
+        "cylinder_order",
+        order.id,
+        {"order_code": order.order_code},
+    )
     db.commit()
     db.refresh(order)
     return order

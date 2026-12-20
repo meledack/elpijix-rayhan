@@ -1,9 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
 import { TactileCard, emitConfirmation } from "./interaction/GlobalClickFeedbackLayer";
-import { Box, Check, ChevronRight, CircleAlert, Minus, PackageCheck, Pencil, Plus, Trash2, Truck } from "lucide-react";
+import { Box, Check, ChevronRight, CircleAlert, LocateFixed, Minus, Navigation, PackageCheck, Pencil, Plus, Trash2, Truck } from "lucide-react";
 import { useMemo, useState } from "react";
 import type { ReactNode } from "react";
-import { api } from "../lib/api";
+import { useNavigate } from "react-router-dom";
+import { api, apiError } from "../lib/api";
 import { cn, formatCurrency, formatDateTime, formatNumber } from "../lib/format";
 import { sfx } from "../lib/audio";
 import { hapticCylinder, hapticSuccess } from "../lib/native";
@@ -71,6 +72,7 @@ function StockForm({ initial, onDone, onCancel }: { initial?: CylinderStock; onD
 function RestockForm({ stock, onDone, onCancel }: { stock: CylinderStock; onDone: () => Promise<void>; onCancel: () => void }) { const [full, setFull] = useState(10); const [empty, setEmpty] = useState(0); return <div className="space-y-4"><p className="text-sm text-slate-500">{stock.pangkalan_name} · {stock.variant}</p><div className="grid grid-cols-2 gap-2"><div><label className="label">Perubahan tabung isi</label><input className="field" type="number" value={full} onChange={(event) => setFull(Number(event.target.value))} /></div><div><label className="label">Perubahan tabung kosong</label><input className="field" type="number" value={empty} onChange={(event) => setEmpty(Number(event.target.value))} /></div></div><p className="text-[10px] text-slate-400">Angka negatif untuk mengurangi. Backend menolak hasil negatif.</p><div className="flex justify-end gap-2"><button type="button" className="btn-secondary" onClick={onCancel}>Batal</button><button type="button" className="btn-primary" onClick={async () => { await api.post("/api/stocks/restock", { stock_id: stock.id, full_delta: full, empty_delta: empty }); await onDone(); }}>Simpan perubahan</button></div></div>; }
 
 function CitizenOrders({ operator }: { operator: boolean }) {
+  const navigate = useNavigate();
   const query = useQuery({ queryKey: ["orders"], queryFn: async () => (await api.get<OrderPage>("/api/orders", { params: { page_size: 100 } })).data }); const dashboardQuery = useQuery({ queryKey: ["dashboard"], queryFn: async () => (await api.get<DashboardOverview>("/api/dashboard")).data }); const invalidate = useInvalidateFinanceData(); const [createOpen, setCreateOpen] = useState(false); const [filter, setFilter] = useState<OrderStatus | "Semua">("Semua"); const [message, setMessage] = useState<string | null>(null); const role = dashboardQuery.data?.role ?? (operator ? "petugas" : "warga"); const quota = dashboardQuery.data?.quota;
   const orders = useMemo(() => query.data?.items.filter((order) => filter === "Semua" || order.status === filter) ?? [], [filter, query.data?.items]);
   const refresh = async (): Promise<void> => { await invalidate(); };
@@ -79,10 +81,114 @@ function CitizenOrders({ operator }: { operator: boolean }) {
   return <section className="card p-4 sm:p-5"><div className="mb-4 flex flex-wrap items-center gap-3"><div><p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Pesanan warga</p><h3 className="text-lg font-black">{operator ? "Verifikasi & pengantaran" : "Pesanan saya"}</h3></div>{!operator ? <button type="button" className="btn-primary ml-auto px-3 py-2 text-xs" onClick={() => setCreateOpen(true)}><Plus className="h-3.5 w-3.5" />Pesan tabung</button> : null}</div>
     {!operator && quota ? <div className="mb-4 grid gap-2 rounded-2xl border border-slate-200 bg-slate-50 p-3 text-xs sm:grid-cols-3"><span>Kuota bulan ini <b className="block text-slate-950">{quota.total}</b></span><span>Sudah dipakai <b className="block text-slate-950">{quota.used}</b></span><span>Tersisa <b className="block text-melon-dark">{quota.remaining}</b></span></div> : null}
     <div className="mb-3 flex flex-wrap gap-2">{(["Semua", ...ORDER_STATUSES] as Array<OrderStatus | "Semua">).map((status) => <button key={status} type="button" className={cn("rounded-full border px-3 py-1.5 text-[9px] font-bold", filter === status ? "border-slate-950 bg-slate-950 text-white" : "border-slate-200 text-slate-500")} onClick={() => setFilter(status)}>{status}</button>)}</div>
-    <div className="space-y-2">{orders.length ? orders.map((order) => { const steps = ["Menunggu", "Diproses", "Diantar", "Selesai"]; const current = Math.max(0, steps.indexOf(order.status)); const cancelled = order.status === "Dibatalkan"; return <MotionOrder key={order.id}><div className="flex flex-wrap items-start gap-3"><div className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-flame/10 text-flame"><Truck className="h-4 w-4" /></div><div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-2"><b className="text-sm">{order.quantity} tabung {VARIANT_META[order.cylinder_variant]?.short ?? order.cylinder_variant}</b><span className="rounded-full bg-slate-100 px-2 py-1 text-[9px] font-bold">{order.status}</span></div><p className="mt-1 truncate text-[10px] text-slate-500">{order.warga_name ?? "Warga"} · {order.pangkalan_name ?? "Pangkalan"}</p><p className="mt-1 text-[9px] text-slate-400">{order.delivery_address} · {formatDateTime(order.created_at)}</p><p className="mt-1 text-xs font-bold">{formatCurrency(order.total_price)} · {order.payment_method}</p></div><div className="flex gap-2">{!cancelled && order.status !== "Selesai" && !(!operator && order.status !== "Menunggu" && order.status !== "Diproses") ? <button type="button" className="btn-secondary px-3 py-1.5 text-[10px]" onClick={() => void cancel(order)}>Batal</button> : null}{operator && !cancelled && ORDER_ACTION[order.status] ? <button type="button" className="btn-primary px-3 py-1.5 text-[10px]" onClick={() => void advance(order)}>{ORDER_ACTION[order.status]!.label}{ORDER_ACTION[order.status]!.icon === "process" ? <ChevronRight className="h-3 w-3" /> : ORDER_ACTION[order.status]!.icon === "ship" ? <Truck className="h-3 w-3" /> : <Check className="h-3 w-3" />}</button> : null}{order.status === "Selesai" ? <span className="flex items-center gap-1 text-[10px] font-bold text-melon-dark"><Check className="h-3 w-3" />Stok & kas sinkron</span> : null}</div></div>{!cancelled ? <div className="mt-4 grid grid-cols-4 gap-1">{steps.map((step, index) => <div key={step} className="text-center"><div className={cn("mx-auto mb-1 h-1.5 rounded-full", index <= current ? "bg-melon" : "bg-slate-200")} /><span className="text-[8px] text-slate-400">{step}</span></div>)}</div> : null}</MotionOrder>; }) : <div className="rounded-2xl border border-dashed border-slate-200 p-8 text-center text-sm text-slate-400">Belum ada pesanan pada filter ini.</div>}</div>{message ? <p className="mt-3 text-xs text-safety-crimson">{message}</p> : null}<Modal open={createOpen} title="Pesan tabung LPG" onClose={() => setCreateOpen(false)}><OrderForm onDone={async () => { setCreateOpen(false); await refresh(); }} onCancel={() => setCreateOpen(false)} quotaRemaining={quota?.remaining ?? 50} /></Modal><span className="sr-only">Role {role}</span></section>;
+    <div className="space-y-2">{orders.length ? orders.map((order) => { const steps = ["Menunggu", "Diproses", "Diantar", "Selesai"]; const current = Math.max(0, steps.indexOf(order.status)); const cancelled = order.status === "Dibatalkan"; return <MotionOrder key={order.id}><div className="flex flex-wrap items-start gap-3"><div className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-flame/10 text-flame"><Truck className="h-4 w-4" /></div><div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-2"><b className="text-sm">{order.quantity} tabung {VARIANT_META[order.cylinder_variant]?.short ?? order.cylinder_variant}</b><span className="rounded-full bg-slate-100 px-2 py-1 text-[9px] font-bold">{order.status}</span></div><p className="mt-1 truncate text-[10px] text-slate-500">{order.warga_name ?? "Warga"} · {order.pangkalan_name ?? "Pangkalan"}</p><p className="mt-1 text-[9px] text-slate-400">{order.delivery_address} · {formatDateTime(order.created_at)}</p><p className="mt-1 text-xs font-bold">{formatCurrency(order.total_price)} · {order.payment_method}</p></div><div className="flex flex-wrap gap-2">{!cancelled ? <button type="button" className="btn-secondary px-3 py-1.5 text-[10px]" onClick={() => navigate(`/app/tracking?order=${order.id}`)}><Navigation className="h-3 w-3" />Lacak</button> : null}{!cancelled && order.status !== "Selesai" && !(!operator && order.status !== "Menunggu" && order.status !== "Diproses") ? <button type="button" className="btn-secondary px-3 py-1.5 text-[10px]" onClick={() => void cancel(order)}>Batal</button> : null}{operator && !cancelled && ORDER_ACTION[order.status] ? <button type="button" className="btn-primary px-3 py-1.5 text-[10px]" onClick={() => void advance(order)}>{ORDER_ACTION[order.status]!.label}{ORDER_ACTION[order.status]!.icon === "process" ? <ChevronRight className="h-3 w-3" /> : ORDER_ACTION[order.status]!.icon === "ship" ? <Truck className="h-3 w-3" /> : <Check className="h-3 w-3" />}</button> : null}{order.status === "Selesai" ? <span className="flex items-center gap-1 text-[10px] font-bold text-melon-dark"><Check className="h-3 w-3" />Stok & kas sinkron</span> : null}</div></div>{!cancelled ? <div className="mt-4 grid grid-cols-4 gap-1">{steps.map((step, index) => <div key={step} className="text-center"><div className={cn("mx-auto mb-1 h-1.5 rounded-full", index <= current ? "bg-melon" : "bg-slate-200")} /><span className="text-[8px] text-slate-400">{step}</span></div>)}</div> : null}</MotionOrder>; }) : <div className="rounded-2xl border border-dashed border-slate-200 p-8 text-center text-sm text-slate-400">Belum ada pesanan pada filter ini.</div>}</div>{message ? <p className="mt-3 text-xs text-safety-crimson">{message}</p> : null}<Modal open={createOpen} title="Pesan tabung LPG" onClose={() => setCreateOpen(false)}><OrderForm onDone={async () => { setCreateOpen(false); await refresh(); }} onCancel={() => setCreateOpen(false)} quotaRemaining={quota?.remaining ?? 50} /></Modal><span className="sr-only">Role {role}</span></section>;
 }
 
 function MotionOrder({ children }: { children: ReactNode }) { return <div className="rounded-2xl border border-slate-200 bg-white p-3 transition hover:border-slate-300 hover:shadow-glass">{children}</div>; }
 function sfxSuccess(): void { sfx.playSuccessChime(); void hapticSuccess(); }
 
-function OrderForm({ onDone, onCancel, quotaRemaining }: { onDone: () => Promise<void>; onCancel: () => void; quotaRemaining: number }) { const [variant, setVariant] = useState<CylinderVariant>("LPG 3 kg (Melon)"); const [qty, setQty] = useState(1); const [address, setAddress] = useState(""); const [payment, setPayment] = useState<PaymentMethod>("QRIS"); const [notes, setNotes] = useState(""); const [error, setError] = useState<string | null>(null); const submit = async (): Promise<void> => { try { await api.post("/api/orders", { variant, qty, delivery_address: address, payment_method: payment, notes }); sfxSuccess(); await onDone(); } catch (caught) { setError(caught instanceof Error ? caught.message : "Pesanan belum tersimpan."); } }; return <div className="space-y-3"><div><label className="label">Varian tabung</label><select className="field" value={variant} onChange={(event) => setVariant(event.target.value as CylinderVariant)}>{LPG_VARIANTS.map((value) => <option key={value}>{value}</option>)}</select></div><div className="grid grid-cols-2 gap-2"><div><label className="label">Jumlah</label><input className="field" type="number" min="1" max={variant === "LPG 3 kg (Melon)" ? Math.max(1, quotaRemaining) : 50} value={qty} onChange={(event) => setQty(Math.max(1, Number(event.target.value)))} /></div><div><label className="label">Pembayaran</label><select className="field" value={payment} onChange={(event) => setPayment(event.target.value as PaymentMethod)}>{PAYMENT_METHODS.map((value) => <option key={value}>{value}</option>)}</select></div></div>{variant === "LPG 3 kg (Melon)" ? <p className="text-[10px] text-slate-500">Sisa kuota Melon {quotaRemaining}. Pesanan kuota khusus tabung 3 kg.</p> : <p className="text-[10px] text-slate-500">Pembayaran Melon subsidi hanya untuk 3 kg; varian ini mengikuti harga pangkalan.</p>}<div><label className="label">Alamat pengantaran</label><textarea className="field" value={address} onChange={(event) => setAddress(event.target.value)} minLength={5} required placeholder="Jl. ... No. ..., Palembang" /></div><div><label className="label">Catatan</label><input className="field" value={notes} onChange={(event) => setNotes(event.target.value)} /></div>{error ? <p className="rounded-xl bg-safety/10 p-3 text-xs text-safety-crimson">{error}</p> : null}<div className="flex justify-end gap-2"><button type="button" className="btn-secondary" onClick={onCancel}>Batal</button><button type="button" className="btn-primary" disabled={address.trim().length < 5} onClick={() => void submit()}><Box className="h-4 w-4" />Buat pesanan</button></div></div>; }
+function OrderForm({ onDone, onCancel, quotaRemaining }: { onDone: () => Promise<void>; onCancel: () => void; quotaRemaining: number }) {
+  const [variant, setVariant] = useState<CylinderVariant>("LPG 3 kg (Melon)");
+  const [qty, setQty] = useState(1);
+  const [address, setAddress] = useState("");
+  const [payment, setPayment] = useState<PaymentMethod>("QRIS");
+  const [notes, setNotes] = useState("");
+  const [destination, setDestination] = useState<{ latitude: number; longitude: number } | null>(null);
+  const [locating, setLocating] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+
+  const useMyLocation = (): void => {
+    if (typeof navigator === "undefined" || !("geolocation" in navigator)) {
+      setError("Browser ini tidak mendukung GPS/lokasi. Titik tujuan tetap bisa diatur dari peta di halaman Lacak Pengantaran.");
+      return;
+    }
+    setLocating(true);
+    setError(null);
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        setDestination({ latitude: Number(position.coords.latitude.toFixed(7)), longitude: Number(position.coords.longitude.toFixed(7)) });
+        setLocating(false);
+      },
+      () => {
+        setLocating(false);
+        setError("Lokasi perangkat tidak dapat dibaca. Izinkan akses lokasi atau atur titik tujuan nanti di halaman Lacak Pengantaran.");
+      },
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 },
+    );
+  };
+
+  const submit = async (): Promise<void> => {
+    setSubmitting(true);
+    setError(null);
+    try {
+      await api.post("/api/orders", {
+        cylinder_variant: variant,
+        quantity: qty,
+        delivery_address: address.trim(),
+        payment_method: payment,
+        notes: notes.trim() ? notes.trim() : null,
+        destination_lat: destination?.latitude ?? null,
+        destination_lon: destination?.longitude ?? null,
+      });
+      sfxSuccess();
+      await onDone();
+    } catch (caught) {
+      setError(apiError(caught));
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <div className="space-y-3">
+      <div>
+        <label className="label">Varian tabung</label>
+        <select className="field" value={variant} onChange={(event) => setVariant(event.target.value as CylinderVariant)}>
+          {LPG_VARIANTS.map((value) => <option key={value}>{value}</option>)}
+        </select>
+      </div>
+      <div className="grid grid-cols-2 gap-2">
+        <div>
+          <label className="label">Jumlah</label>
+          <input className="field" type="number" min="1" max={variant === "LPG 3 kg (Melon)" ? Math.max(1, quotaRemaining) : 50} value={qty} onChange={(event) => setQty(Math.max(1, Number(event.target.value)))} />
+        </div>
+        <div>
+          <label className="label">Pembayaran</label>
+          <select className="field" value={payment} onChange={(event) => setPayment(event.target.value as PaymentMethod)}>
+            {PAYMENT_METHODS.map((value) => <option key={value}>{value}</option>)}
+          </select>
+        </div>
+      </div>
+      {variant === "LPG 3 kg (Melon)" ? <p className="text-[10px] text-slate-500">Sisa kuota Melon {quotaRemaining}. Pesanan kuota khusus tabung 3 kg.</p> : <p className="text-[10px] text-slate-500">Pembayaran Melon subsidi hanya untuk 3 kg; varian ini mengikuti harga pangkalan.</p>}
+      <div>
+        <label className="label">Alamat pengantaran</label>
+        <textarea className="field" value={address} onChange={(event) => setAddress(event.target.value)} minLength={5} required placeholder="Jl. ... No. ..., Palembang" />
+      </div>
+      <div className="rounded-2xl border border-slate-200 bg-slate-50 p-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="min-w-0 flex-1">
+            <p className="text-[11px] font-bold text-slate-700">Titik tujuan di peta (opsional)</p>
+            <p className="mt-0.5 text-[10px] leading-relaxed text-slate-500">
+              {destination ? <>Tersimpan: <b className="font-mono text-slate-700">{destination.latitude.toFixed(5)}, {destination.longitude.toFixed(5)}</b></> : "Ambil dari GPS agar kurir dan estimasi jarak/ETA langsung tersedia. Bisa juga diatur nanti di halaman Lacak Pengantaran."}
+            </p>
+          </div>
+          <button type="button" className="btn-secondary px-3 py-1.5 text-[10px]" disabled={locating} onClick={useMyLocation}>
+            <LocateFixed className="h-3.5 w-3.5" />{locating ? "Membaca GPS..." : destination ? "Perbarui dari GPS" : "Pakai lokasi saya"}
+          </button>
+        </div>
+      </div>
+      <div>
+        <label className="label">Catatan</label>
+        <input className="field" value={notes} onChange={(event) => setNotes(event.target.value)} maxLength={1000} />
+      </div>
+      {error ? <p className="rounded-xl bg-safety/10 p-3 text-xs text-safety-crimson">{error}</p> : null}
+      <div className="flex justify-end gap-2">
+        <button type="button" className="btn-secondary" onClick={onCancel}>Batal</button>
+        <button type="button" className="btn-primary" disabled={address.trim().length < 5 || submitting} onClick={() => void submit()}>
+          <Box className="h-4 w-4" />{submitting ? "Menyimpan..." : "Buat pesanan"}
+        </button>
+      </div>
+    </div>
+  );
+}

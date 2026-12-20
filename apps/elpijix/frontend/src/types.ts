@@ -96,10 +96,15 @@ export interface CylinderStock {
   empty_cylinders: number;
   max_capacity: number;
   unit_price: number;
+  weight_kg?: number;
+  short_label?: string;
+  fill_percent?: number;
   theme_color: string;
   pangkalan_name: string;
   district: string;
   address: string;
+  latitude?: number | null;
+  longitude?: number | null;
   is_primary: boolean;
   updated_at: string;
 }
@@ -127,6 +132,16 @@ export interface CylinderOrder {
   payment_method: PaymentMethod;
   status: OrderStatus;
   delivery_address: string;
+  destination_lat?: number | null;
+  destination_lon?: number | null;
+  origin_lat?: number | null;
+  origin_lon?: number | null;
+  courier_name?: string;
+  courier_lat?: number | null;
+  courier_lon?: number | null;
+  courier_accuracy_m?: number | null;
+  courier_located_at?: string | null;
+  dispatched_at?: string | null;
   notes?: string | null;
   pangkalan_name?: string | null;
   created_at: string;
@@ -135,6 +150,23 @@ export interface CylinderOrder {
 }
 
 export interface OrderPage { items: CylinderOrder[]; total: number; page: number; page_size: number }
+
+export interface OrderTrackingPoint {
+  latitude: number;
+  longitude: number;
+  accuracy_m?: number | null;
+  recorded_at: string;
+}
+
+export interface OrderTracking {
+  order: CylinderOrder;
+  points: OrderTrackingPoint[];
+  distance_km: number | null;
+  eta_minutes: number | null;
+  distance_source: "courier" | "pangkalan" | null;
+  eta_note: string;
+  server_time: string;
+}
 
 export interface SavingsGoal {
   id: number;

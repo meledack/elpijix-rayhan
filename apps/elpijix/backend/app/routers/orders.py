@@ -8,9 +8,26 @@ from sqlalchemy.orm import joinedload
 from fastapi import APIRouter, HTTPException, Query
 
 from ..models import CylinderOrder
-from ..schemas import OrderCreate, OrderOut, OrderPage, OrderStatus, OrderStatusUpdate
+from ..schemas import (
+    CourierLocationUpdate,
+    DestinationUpdate,
+    OrderCreate,
+    OrderOut,
+    OrderPage,
+    OrderStatus,
+    OrderStatusUpdate,
+    OrderTrackingOut,
+)
 from ..security import CurrentUser, DbSession, OperatorUser
-from ..services.orders import advance_order, create_order, serialize_order
+from ..services.orders import (
+    advance_order,
+    build_tracking_payload,
+    create_order,
+    list_tracking_points,
+    serialize_order,
+    update_courier_location,
+    update_destination,
+)
 
 router = APIRouter(prefix="/orders", tags=["Cylinder Orders"])
 
@@ -90,6 +107,8 @@ def create(payload: OrderCreate, db: DbSession, user: CurrentUser) -> OrderOut:
         payment_method=payload.payment_method,
         stock_id=payload.stock_id,
         notes=payload.notes,
+        destination_lat=payload.destination_lat,
+        destination_lon=payload.destination_lon,
     )
     order = _load_order(db, order.id)
     return OrderOut.model_validate(serialize_order(order))
@@ -101,6 +120,52 @@ def read(order_id: int, db: DbSession, user: CurrentUser) -> OrderOut:
     if user.role == "warga" and order.warga_id != user.id:
         raise HTTPException(status_code=403, detail="Pesanan ini bukan milik akun Anda.")
     return OrderOut.model_validate(serialize_order(order))
+
+
+@router.get("/{order_id}/tracking", response_model=OrderTrackingOut)
+def read_tracking(order_id: int, db: DbSession, user: CurrentUser) -> OrderTrackingOut:
+    order = _load_order(db, order_id)
+    if user.role == "warga" and order.warga_id != user.id:
+        raise HTTPException(status_code=403, detail="Pesanan ini bukan milik akun Anda.")
+    points = list_tracking_points(db, order.id)
+    return OrderTrackingOut.model_validate(build_tracking_payload(order, points))
+
+
+@router.post("/{order_id}/location", response_model=OrderTrackingOut)
+def share_location(
+    order_id: int,
+    payload: CourierLocationUpdate,
+    db: DbSession,
+    user: OperatorUser,
+) -> OrderTrackingOut:
+    current = _load_order(db, order_id)
+    update_courier_location(
+        db,
+        current,
+        user,
+        payload.latitude,
+        payload.longitude,
+        payload.accuracy_m,
+    )
+    order = _load_order(db, order_id)
+    points = list_tracking_points(db, order.id)
+    return OrderTrackingOut.model_validate(build_tracking_payload(order, points))
+
+
+@router.post("/{order_id}/destination", response_model=OrderTrackingOut)
+def set_destination(
+    order_id: int,
+    payload: DestinationUpdate,
+    db: DbSession,
+    user: CurrentUser,
+) -> OrderTrackingOut:
+    current = _load_order(db, order_id)
+    if user.role == "warga" and current.warga_id != user.id:
+        raise HTTPException(status_code=403, detail="Pesanan ini bukan milik akun Anda.")
+    update_destination(db, current, user, payload.latitude, payload.longitude)
+    order = _load_order(db, order_id)
+    points = list_tracking_points(db, order.id)
+    return OrderTrackingOut.model_validate(build_tracking_payload(order, points))
 
 
 @router.post("/{order_id}/advance", response_model=OrderOut)

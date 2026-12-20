@@ -98,6 +98,7 @@ export const ADMIN_ONLY_PATHS = ["/app/audit"];
 export const PAGE_TITLES: Record<string, string> = {
   "/app": "Beranda",
   "/app/transactions": "Transaksi & Stok",
+  "/app/tracking": "Lacak Pengantaran",
   "/app/lisa": "LISA AI",
   "/app/ml": "Prediksi ML",
   "/app/planning": "Target & Budget",

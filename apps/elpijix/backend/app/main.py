@@ -188,10 +188,20 @@ def meta() -> dict[str, Any]:
         "nav_tabs": [
             {"to": "/app", "label": "Dashboard"},
             {"to": "/app/transactions", "label": "Transaksi & Stok"},
+            {"to": "/app/tracking", "label": "Lacak Pengantaran"},
             {"to": "/app/lisa", "label": "LISA AI"},
             {"to": "/app/ml", "label": "Prediksi ML"},
             {"to": "/app/planning", "label": "Perencanaan"},
         ],
+        "delivery_tracking": {
+            "list_endpoint": "/api/orders",
+            "tracking_endpoint": "/api/orders/{order_id}/tracking",
+            "location_endpoint": "/api/orders/{order_id}/location",
+            "destination_endpoint": "/api/orders/{order_id}/destination",
+            "location_roles": ["petugas", "admin"],
+            "location_status": "Diantar",
+            "estimate": "garis lurus 18 km/jam (bukan rute jalan)",
+        },
         "bookkeeping_export": {
             "endpoint": "/api/bookkeeping/export.xlsx",
             "method": "GET",

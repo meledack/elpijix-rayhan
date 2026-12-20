@@ -15,6 +15,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from .config import settings
+from .geo import PANGKALAN_GEO
 from .models import (
     AuditLog,
     CategoryBudget,
@@ -285,6 +286,11 @@ def seed_if_empty(db: Session) -> bool:
         )
     db.add_all(stocks)
     db.flush()
+
+    for stock in stocks:
+        coords = PANGKALAN_GEO.get(stock.pangkalan_name)
+        if coords:
+            stock.latitude, stock.longitude = coords
 
     transactions: list[Transaction] = []
     for offset in range(settings.seed_days - 1, -1, -1):

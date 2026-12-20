@@ -244,6 +244,8 @@ class StockOut(ORMModel):
     pangkalan_name: str
     district: str
     address: str
+    latitude: float | None = None
+    longitude: float | None = None
     is_primary: bool
     updated_at: datetime
 
@@ -257,7 +259,15 @@ class StockCreate(BaseModel):
     pangkalan_name: str = Field(min_length=2, max_length=190)
     district: str = Field(default="Palembang", max_length=120)
     address: str = Field(default="", max_length=255)
+    latitude: float | None = Field(default=None, ge=-90, le=90)
+    longitude: float | None = Field(default=None, ge=-180, le=180)
     is_primary: bool = False
+
+    @model_validator(mode="after")
+    def validate_coordinate_pair(self) -> "StockCreate":
+        if (self.latitude is None) != (self.longitude is None):
+            raise ValueError("Koordinat pangkalan harus diisi berpasangan.")
+        return self
 
 
 class StockUpdate(BaseModel):
@@ -268,6 +278,8 @@ class StockUpdate(BaseModel):
     pangkalan_name: str | None = Field(default=None, min_length=2, max_length=190)
     district: str | None = Field(default=None, max_length=120)
     address: str | None = Field(default=None, max_length=255)
+    latitude: float | None = Field(default=None, ge=-90, le=90)
+    longitude: float | None = Field(default=None, ge=-180, le=180)
 
 
 class RestockRequest(BaseModel):
@@ -315,10 +327,34 @@ class OrderCreate(BaseModel):
     delivery_address: str = Field(min_length=5, max_length=255)
     payment_method: PaymentMethod = "QRIS"
     notes: str | None = Field(default=None, max_length=1000)
+    destination_lat: float | None = Field(default=None, ge=-90, le=90)
+    destination_lon: float | None = Field(default=None, ge=-180, le=180)
+
+    @model_validator(mode="after")
+    def validate_destination_pair(self) -> "OrderCreate":
+        if (self.destination_lat is None) != (self.destination_lon is None):
+            raise ValueError("Koordinat tujuan harus diisi berpasangan.")
+        return self
 
 
 class OrderStatusUpdate(BaseModel):
     status: OrderStatus
+
+
+class DestinationUpdate(BaseModel):
+    latitude: float = Field(ge=-90, le=90)
+    longitude: float = Field(ge=-180, le=180)
+
+
+class CourierLocationUpdate(DestinationUpdate):
+    accuracy_m: float | None = Field(default=None, ge=0, le=100_000)
+
+
+class OrderTrackingPointOut(BaseModel):
+    latitude: float
+    longitude: float
+    accuracy_m: float | None = None
+    recorded_at: datetime
 
 
 class OrderOut(ORMModel):
@@ -334,6 +370,16 @@ class OrderOut(ORMModel):
     payment_method: PaymentMethod
     status: OrderStatus
     delivery_address: str
+    destination_lat: float | None = None
+    destination_lon: float | None = None
+    origin_lat: float | None = None
+    origin_lon: float | None = None
+    courier_name: str = ""
+    courier_lat: float | None = None
+    courier_lon: float | None = None
+    courier_accuracy_m: float | None = None
+    courier_located_at: datetime | None = None
+    dispatched_at: datetime | None = None
     notes: str | None
     pangkalan_name: str | None = None
     created_at: datetime
@@ -346,6 +392,16 @@ class OrderPage(BaseModel):
     total: int
     page: int
     page_size: int
+
+
+class OrderTrackingOut(BaseModel):
+    order: OrderOut
+    points: list[OrderTrackingPointOut]
+    distance_km: float | None = None
+    eta_minutes: int | None = None
+    distance_source: Literal["courier", "pangkalan"] | None = None
+    eta_note: str = ""
+    server_time: datetime
 
 
 # ---------------------------------------------------------------------------

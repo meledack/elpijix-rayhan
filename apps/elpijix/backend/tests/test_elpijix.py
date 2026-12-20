@@ -64,7 +64,8 @@ def test_health_meta_and_domain(client: TestClient, admin_headers: dict[str, str
     assert "Penebusan LO Pertamina / SPPBE" in meta["expense_categories"]
     assert meta["payment_methods"] == list(PAYMENT_METHODS)
     assert len(meta["nav_styles"]) == 6
-    assert len(meta["nav_tabs"]) == 5
+    assert len(meta["nav_tabs"]) == 6
+    assert {"to": "/app/tracking", "label": "Lacak Pengantaran"} in meta["nav_tabs"]
     assert meta["nav_styles"] == [
         "liquid_glass",
         "neon_lens",
@@ -2033,3 +2034,193 @@ def test_bookkeeping_key_falls_back_to_profit_and_groq_keys(
 
     monkeypatch.setenv("BOOKKEEPING_API_KEY", "dedicated-bookkeeping-key-for-test")
     assert Settings().bookkeeping_api_key == "dedicated-bookkeeping-key-for-test"
+
+def test_delivery_tracking_lifecycle_permissions_estimates_and_audit(
+    client: TestClient,
+    warga_headers: dict[str, str],
+    petugas_headers: dict[str, str],
+    admin_headers: dict[str, str],
+) -> None:
+    outsider = client.post(
+        "/api/auth/register",
+        json={
+            "full_name": "Warga Tetangga",
+            "email": "tetangga.tracking@example.id",
+            "password": "rahasia12345",
+            "organization_name": "Rumah Tangga Tetangga",
+        },
+    )
+    assert outsider.status_code == 201, outsider.text
+    outsider_headers = {"Authorization": f"Bearer {outsider.json()['access_token']}"}
+
+    created = client.post(
+        "/api/orders",
+        headers=warga_headers,
+        json={
+            "cylinder_variant": "Bright Gas 5.5 kg",
+            "quantity": 1,
+            "delivery_address": "Jl. Demang Lebar Daun No.77 Palembang",
+            "payment_method": "QRIS",
+            "destination_lat": -2.9750,
+            "destination_lon": 104.7600,
+        },
+    )
+    assert created.status_code == 201, created.text
+    order = created.json()
+    order_id = order["id"]
+    assert order["status"] == "Menunggu"
+    assert order["destination_lat"] == -2.975
+    assert order["destination_lon"] == 104.76
+    assert order["origin_lat"] is not None and order["origin_lon"] is not None
+    assert order["courier_name"] == ""
+
+    # Koordinat wajib berpasangan dan berada di rentang valid.
+    missing_pair = client.post(
+        "/api/orders",
+        headers=warga_headers,
+        json={
+            "cylinder_variant": "Bright Gas 5.5 kg",
+            "quantity": 1,
+            "delivery_address": "Jl. Demang Lebar Daun No.78 Palembang",
+            "destination_lat": -2.97,
+        },
+    )
+    assert missing_pair.status_code == 422
+    bad_coord = client.post(
+        f"/api/orders/{order_id}/location",
+        headers=petugas_headers,
+        json={"latitude": -91, "longitude": 104.7},
+    )
+    assert bad_coord.status_code == 422
+
+    # Hanya pemilik (warga), petugas, dan admin yang dapat melihat tracking.
+    initial = client.get(f"/api/orders/{order_id}/tracking", headers=warga_headers)
+    assert initial.status_code == 200, initial.text
+    initial_body = initial.json()
+    assert initial_body["points"] == []
+    assert initial_body["eta_minutes"] is None
+    assert initial_body["distance_source"] is None
+    assert "belum" in initial_body["eta_note"].lower() or "tersedia" in initial_body["eta_note"].lower()
+    assert client.get(f"/api/orders/{order_id}/tracking", headers=outsider_headers).status_code == 403
+    assert client.get(f"/api/orders/{order_id}/tracking", headers=petugas_headers).status_code == 200
+    assert client.get(f"/api/orders/{order_id}/tracking", headers=admin_headers).status_code == 200
+    assert (
+        client.post(
+            f"/api/orders/{order_id}/destination",
+            headers=outsider_headers,
+            json={"latitude": -2.98, "longitude": 104.75},
+        ).status_code
+        == 403
+    )
+
+    # Warga tidak boleh membagikan lokasi kurir; lokasi hanya saat Diantar.
+    assert (
+        client.post(
+            f"/api/orders/{order_id}/location",
+            headers=warga_headers,
+            json={"latitude": -2.99, "longitude": 104.75},
+        ).status_code
+        == 403
+    )
+    too_early = client.post(
+        f"/api/orders/{order_id}/location",
+        headers=petugas_headers,
+        json={"latitude": -2.99, "longitude": 104.75, "accuracy_m": 10},
+    )
+    assert too_early.status_code == 409
+    assert "Diantar" in too_early.json()["detail"]
+
+    for expected in ("Diproses", "Diantar"):
+        advanced = client.post(f"/api/orders/{order_id}/advance", headers=petugas_headers)
+        assert advanced.status_code == 200, advanced.text
+        assert advanced.json()["status"] == expected
+    dispatched = advanced.json()
+    assert dispatched["dispatched_at"] is not None
+    assert dispatched["courier_name"]
+
+    # Tanpa GPS kurir: estimasi jujur dari pangkalan ke tujuan.
+    before_gps = client.get(f"/api/orders/{order_id}/tracking", headers=warga_headers).json()
+    assert before_gps["distance_source"] == "pangkalan"
+    assert before_gps["distance_km"] is not None and before_gps["distance_km"] > 0
+    assert before_gps["eta_minutes"] is not None and before_gps["eta_minutes"] >= 1
+    assert before_gps["points"] == []
+
+    first_fix = client.post(
+        f"/api/orders/{order_id}/location",
+        headers=petugas_headers,
+        json={"latitude": -2.9850, "longitude": 104.7550, "accuracy_m": 14.26},
+    )
+    assert first_fix.status_code == 200, first_fix.text
+    first_body = first_fix.json()
+    assert first_body["distance_source"] == "courier"
+    assert first_body["order"]["courier_lat"] == -2.985
+    assert first_body["order"]["courier_lon"] == 104.755
+    assert first_body["order"]["courier_accuracy_m"] == 14.3
+    assert first_body["order"]["courier_located_at"] is not None
+    assert len(first_body["points"]) == 1
+    assert first_body["points"][0]["accuracy_m"] == 14.3
+    assert first_body["distance_km"] is not None and first_body["distance_km"] < before_gps["distance_km"]
+
+    second_fix = client.post(
+        f"/api/orders/{order_id}/location",
+        headers=petugas_headers,
+        json={"latitude": -2.9790, "longitude": 104.7585},
+    )
+    assert second_fix.status_code == 200
+    assert len(second_fix.json()["points"]) == 2
+    assert second_fix.json()["distance_km"] <= first_body["distance_km"]
+
+    # Warga pemilik dapat memindahkan titik tujuan selama pesanan aktif.
+    moved = client.post(
+        f"/api/orders/{order_id}/destination",
+        headers=warga_headers,
+        json={"latitude": -2.9765, "longitude": 104.7615},
+    )
+    assert moved.status_code == 200, moved.text
+    assert moved.json()["order"]["destination_lat"] == -2.9765
+    assert moved.json()["points"][-1]["latitude"] == -2.979
+
+    # Daftar pesanan operator & warga memuat kolom pelacakan.
+    listed = client.get("/api/orders", headers=petugas_headers, params={"page_size": 100}).json()["items"]
+    row = next(item for item in listed if item["id"] == order_id)
+    assert row["destination_lat"] == -2.9765
+    assert row["origin_lat"] is not None
+    assert row["courier_lat"] == -2.979
+
+    completed = client.post(f"/api/orders/{order_id}/advance", headers=admin_headers)
+    assert completed.status_code == 200, completed.text
+    assert completed.json()["status"] == "Selesai"
+    final_tracking = client.get(f"/api/orders/{order_id}/tracking", headers=warga_headers).json()
+    assert final_tracking["eta_minutes"] is None
+    assert final_tracking["distance_source"] is None
+    assert "selesai" in final_tracking["eta_note"].lower()
+    assert len(final_tracking["points"]) == 2
+    after_done = client.post(
+        f"/api/orders/{order_id}/location",
+        headers=petugas_headers,
+        json={"latitude": -2.977, "longitude": 104.761},
+    )
+    assert after_done.status_code == 409
+    assert (
+        client.post(
+            f"/api/orders/{order_id}/destination",
+            headers=warga_headers,
+            json={"latitude": -2.977, "longitude": 104.761},
+        ).status_code
+        == 409
+    )
+
+    audit = client.get(
+        "/api/audit",
+        headers=admin_headers,
+        params={"entity": "cylinder_order", "limit": 200},
+    ).json()
+    actions = [entry["action"] for entry in audit if entry["entity_id"] == order_id]
+    assert "order.tracking_start" in actions
+    assert "order.destination" in actions
+    assert actions.count("order.tracking_start") == 1
+    assert any(entry["action"] == "order.status" and entry["detail"].get("to") == "Diantar" for entry in audit if entry["entity_id"] == order_id)
+
+    meta = client.get("/api/meta").json()
+    assert meta["delivery_tracking"]["location_status"] == "Diantar"
+    assert {"to": "/app/tracking", "label": "Lacak Pengantaran"} in meta["nav_tabs"]

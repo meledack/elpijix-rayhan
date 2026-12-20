@@ -115,7 +115,9 @@ class User(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
 
     transactions: Mapped[list["Transaction"]] = relationship(back_populates="user")
-    orders: Mapped[list["CylinderOrder"]] = relationship(back_populates="warga")
+    orders: Mapped[list["CylinderOrder"]] = relationship(
+        back_populates="warga", foreign_keys="CylinderOrder.warga_id"
+    )
     goals: Mapped[list["SavingsGoal"]] = relationship(back_populates="user")
     budgets: Mapped[list["CategoryBudget"]] = relationship(back_populates="user")
     recurring_rules: Mapped[list["RecurringRule"]] = relationship(back_populates="user")
@@ -184,6 +186,8 @@ class CylinderStock(Base):
     pangkalan_name: Mapped[str] = mapped_column(String(190), index=True, nullable=False)
     district: Mapped[str] = mapped_column(String(120), nullable=False, default="Palembang")
     address: Mapped[str] = mapped_column(String(255), nullable=False, default="")
+    latitude: Mapped[float | None] = mapped_column(Float, nullable=True)
+    longitude: Mapped[float | None] = mapped_column(Float, nullable=True)
     is_primary: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=now_utc, onupdate=now_utc
@@ -211,6 +215,19 @@ class CylinderOrder(Base):
     payment_method: Mapped[str] = mapped_column(String(30), nullable=False, default="QRIS")
     status: Mapped[str] = mapped_column(String(20), index=True, nullable=False, default="Menunggu")
     delivery_address: Mapped[str] = mapped_column(String(255), nullable=False, default="")
+    destination_lat: Mapped[float | None] = mapped_column(Float, nullable=True)
+    destination_lon: Mapped[float | None] = mapped_column(Float, nullable=True)
+    courier_id: Mapped[int | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True
+    )
+    courier_name: Mapped[str] = mapped_column(String(190), nullable=False, default="")
+    courier_lat: Mapped[float | None] = mapped_column(Float, nullable=True)
+    courier_lon: Mapped[float | None] = mapped_column(Float, nullable=True)
+    courier_accuracy_m: Mapped[float | None] = mapped_column(Float, nullable=True)
+    courier_located_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    dispatched_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     notes: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
     updated_at: Mapped[datetime] = mapped_column(
@@ -218,13 +235,40 @@ class CylinderOrder(Base):
     )
     completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
-    warga: Mapped[User] = relationship(back_populates="orders")
+    warga: Mapped[User] = relationship(
+        back_populates="orders", foreign_keys=[warga_id]
+    )
+    courier: Mapped[User | None] = relationship(foreign_keys=[courier_id])
     stock: Mapped[CylinderStock] = relationship(back_populates="orders")
     transaction: Mapped[Transaction | None] = relationship(
         back_populates="order", uselist=False, foreign_keys="Transaction.order_id"
     )
 
     __table_args__ = (Index("ix_orders_status_created", "status", "created_at"),)
+
+
+class OrderTrackingPoint(Base):
+    """Riwayat posisi GPS kurir untuk satu pesanan (jejak perjalanan)."""
+
+    __tablename__ = "order_tracking_points"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    order_id: Mapped[int] = mapped_column(
+        ForeignKey("cylinder_orders.id", ondelete="CASCADE"), index=True, nullable=False
+    )
+    actor_id: Mapped[int | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+    latitude: Mapped[float] = mapped_column(Float, nullable=False)
+    longitude: Mapped[float] = mapped_column(Float, nullable=False)
+    accuracy_m: Mapped[float | None] = mapped_column(Float, nullable=True)
+    recorded_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=now_utc, index=True
+    )
+
+    __table_args__ = (
+        Index("ix_order_tracking_order_recorded", "order_id", "recorded_at"),
+    )
 
 
 class SavingsGoal(Base):

@@ -1,5 +1,5 @@
 import { motion, type Transition } from "framer-motion";
-import { BrainCircuit, CalendarClock, Home, ListChecks, ShieldCheck } from "lucide-react";
+import { BrainCircuit, CalendarClock, Home, ListChecks, Navigation, ShieldCheck } from "lucide-react";
 import type { ReactNode } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { cn } from "../../lib/format";
@@ -19,6 +19,7 @@ const ROLE_NAV: Record<Role, Array<NavItem | "lisa">> = {
   admin: [
     { to: "/app", label: "Beranda", short: "Home", icon: Home },
     { to: "/app/transactions", label: "Transaksi & Stok", short: "Transaksi", icon: ListChecks },
+    { to: "/app/tracking", label: "Lacak Pengantaran", short: "Lacak", icon: Navigation },
     "lisa",
     { to: "/app/ml", label: "Prediksi ML", short: "Prediksi", icon: BrainCircuit },
     { to: "/app/planning", label: "Target & Budget", short: "Target", icon: CalendarClock },
@@ -27,6 +28,7 @@ const ROLE_NAV: Record<Role, Array<NavItem | "lisa">> = {
   petugas: [
     { to: "/app", label: "Beranda", short: "Home", icon: Home },
     { to: "/app/transactions", label: "Kasir & Stok", short: "Kasir", icon: ListChecks },
+    { to: "/app/tracking", label: "Lacak Pengantaran", short: "Lacak", icon: Navigation },
     "lisa",
     { to: "/app/ml", label: "Prediksi Operasional", short: "Prediksi", icon: BrainCircuit },
     { to: "/app/planning", label: "Target Pangkalan", short: "Target", icon: CalendarClock },
@@ -34,6 +36,7 @@ const ROLE_NAV: Record<Role, Array<NavItem | "lisa">> = {
   warga: [
     { to: "/app", label: "Beranda", short: "Home", icon: Home },
     { to: "/app/transactions", label: "Belanja & Pesanan", short: "Belanja", icon: ListChecks },
+    { to: "/app/tracking", label: "Lacak Pengantaran", short: "Lacak", icon: Navigation },
     "lisa",
     { to: "/app/ml", label: "Simulasi Hemat", short: "Simulasi", icon: BrainCircuit },
     { to: "/app/planning", label: "Target Keluarga", short: "Target", icon: CalendarClock },

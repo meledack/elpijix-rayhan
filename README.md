@@ -123,6 +123,39 @@ npm install
 npm run dev -- --host 0.0.0.0 --port 5180
 ```
 
+#### Pelacakan Pengantaran Live
+
+Dasbor Pintar (E-LPG Rayhan) menyediakan halaman `/app/tracking` untuk semua peran
+dengan peta OpenFreeMap (MapLibre GL JS):
+
+- **Warga** melihat daftar pesanan sendiri, memantau posisi kurir, jejak GPS, jarak,
+  dan estimasi tiba, serta dapat menetapkan/memindahkan titik tujuan lewat GPS
+  perangkat atau ketuk peta (GPS opsional, tanpa data palsu).
+- **Petugas/Admin** memproses pesanan (`Menunggu` → `Diproses` → `Diantar` →
+  `Selesai`), membatalkan pesanan aktif, dan mengirim posisi kurir nyata dari GPS
+  perangkat (siaran langsung tiap ±4 detik) atau ketuk peta saat status `Diantar`.
+- Estimasi jarak/ETA memakai garis lurus (haversine, asumsi 18 km/jam): sumber
+  `courier` bila GPS kurir tersedia, `pangkalan` bila belum, dan `null` setelah
+  pesanan selesai/dibatalkan. Estimasi ini bukan rute jalan.
+- Tanpa pesanan, halaman menampilkan zero-state tanpa seed atau posisi palsu.
+
+Endpoint backend (JWT):
+
+| Metode | Endpoint | Akses |
+| --- | --- | --- |
+| `GET` | `/api/orders/{id}/tracking` | pemilik pesanan, admin, petugas |
+| `POST` | `/api/orders/{id}/location` | admin/petugas; hanya saat status `Diantar` (selain itu `409`) |
+| `POST` | `/api/orders/{id}/destination` | pemilik pesanan atau admin/petugas; pesanan final `409` |
+| `PATCH` | `/api/orders/{id}/status` | admin/petugas (alur status pesanan) |
+| `POST` | `/api/orders` | warga; menerima `destination_lat`/`destination_lon` berpasangan (opsional) |
+
+Koordinat pangkalan (`CylinderStock.latitude/longitude`) diisi dari `PANGKALAN_GEO`
+dan migrasi SQLite aditif (`_migrate_sqlite_additive`) menambahkan kolom/tabel
+tracking pada database lama tanpa menghapus data. Setiap titik GPS kurir dicatat di
+`order_tracking_points`; mulai berbagi lokasi pertama dan perubahan tujuan tercatat
+di audit (`order.tracking_start`, `order.destination`). `/api/meta` menyertakan
+`nav_tabs` keenam (`/app/tracking`) dan ringkasan `delivery_tracking`.
+
 ### 2. E-LPG Rayhan
 
 Prasyarat: PHP 8.3+, Composer, MySQL/MariaDB (XAMPP), database `gas_rayhan`.

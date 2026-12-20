@@ -124,11 +124,15 @@ def update_stock(stock_id: int, payload: StockUpdate, db: DbSession, user: Opera
         "pangkalan_name",
         "district",
         "address",
+        "latitude",
+        "longitude",
     ):
         if field in fields:
             value = getattr(payload, field)
             if value is not None:
                 setattr(row, field, value)
+    if (row.latitude is None) != (row.longitude is None):
+        raise HTTPException(status_code=422, detail="Koordinat pangkalan harus diisi berpasangan.")
     if row.full_cylinders < 0 or row.empty_cylinders < 0:
         raise HTTPException(status_code=422, detail="Jumlah tabung tidak boleh negatif.")
     _refresh_stock_metrics(row)

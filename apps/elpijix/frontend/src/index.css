@@ -109,3 +109,13 @@ input:focus + label, textarea:focus + label, select:focus + label { transform: t
 @keyframes kpiPulse { 0% { box-shadow: 0 0 0 0 rgba(16,185,129,.55); } 100% { box-shadow: 0 0 0 18px rgba(16,185,129,0); } }
 .kpi-pulse { animation: kpiPulse 700ms ease-out; }
 @keyframes dockShockwave { 0% { opacity: .8; transform: scale(.3); } 100% { opacity: 0; transform: scale(2.4); } }
+
+/* Delivery tracking map markers (MapLibre HTML markers) */
+.tracking-pin { position: relative; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 9999px; border: 2px solid #fff; color: #fff; font: 800 12px/1 Inter, ui-sans-serif, system-ui, sans-serif; box-shadow: 0 8px 20px rgba(15, 23, 42, .32); pointer-events: none; }
+.tracking-pin-origin { background: linear-gradient(135deg, #16a34a, #0d9488); }
+.tracking-pin-destination { background: linear-gradient(135deg, #e11d48, #f97316); }
+.tracking-pin-courier { background: linear-gradient(135deg, #0284c7, #1d4ed8); }
+.tracking-pin-courier::before { content: ""; position: absolute; inset: -8px; border-radius: 9999px; border: 2px solid rgba(2, 132, 199, .6); animation: trackingPing 1.9s cubic-bezier(0, 0, .2, 1) infinite; }
+.tracking-pin-courier svg { width: 16px; height: 16px; }
+.tracking-pin-label { position: absolute; top: calc(100% + 5px); left: 50%; transform: translateX(-50%); white-space: nowrap; border-radius: 9999px; background: rgba(15, 23, 42, .88); color: #fff; padding: 3px 8px; font: 700 9px/1.2 Inter, ui-sans-serif, system-ui, sans-serif; letter-spacing: .02em; box-shadow: 0 4px 10px rgba(15, 23, 42, .25); pointer-events: none; }
+@keyframes trackingPing { 0% { transform: scale(.78); opacity: .85; } 100% { transform: scale(1.8); opacity: 0; } }
