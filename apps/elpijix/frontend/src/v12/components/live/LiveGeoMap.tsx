@@ -204,7 +204,7 @@ function buildNodeLabelLayer(
 
 /**
  * Tambahkan sumber GeoJSON + layer peta: spoke alur distribusi, node
- * wilayah dengan label anti-tabrakan, dan agen utama di tengah Palembang.
+ * wilayah dengan label anti-tabrakan, dan agen utama di titik pangkalan ELPIJI-X.
  * Semua warna dibaca dari token `--v12-*` saat runtime (tanpa hex di komponen).
  */
 function addLiveLayers(map: MapLibreMap, nodes: NovaLiveNode[]): void {

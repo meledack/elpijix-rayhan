@@ -197,6 +197,7 @@ The scripts use `ELPIJI_PYTHON`, start backend on port 8000 or a free fallback (
 - **Operational targets**, dual-layer circular rings, deposit; current budgets; recent LPG transactions + orders.
 - Role-aware Warga household quota vs pangkalan/agen cashflow.
 - **V12 / NOVA (Overview, Analytics, Wallet, Live) bebas seed palsu:** seluruh kartu membaca data live `GET /api/dashboard/overview` + transaksi. Bila data live kosong, builder mengembalikan baseline nol/array kosong (tanpa `V12_FALLBACK`/seed NOVA): 12 bulan identitas + heatmap 84 sel level 0, kartu virtual tanpa nomor kartu palsu (`"Nomor kartu belum tersedia"`), notifikasi `"Belum ada notifikasi"`, dan simulator Live nonaktif (`"Belum ada aktivitas live"`) sampai ada node/event nyata.
+- **Titik pangkalan di peta Live:** penanda agen utama (`NOVA_LIVE_HUB_GEO`) memakai koordinat pangkalan ELPIJI-X Rayhan di Jl. Mujahidin, Talang Semut, Kec. Bukit Kecil, Palembang (`-2.9903155, 104.7544846`; patokan RM Lintau Buo), bukan titik tengah kota.
 
 ### `/app/transactions` — Transaksi & Stok
 

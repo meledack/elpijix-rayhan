@@ -1540,8 +1540,12 @@ export interface NovaLiveGeoPoint {
   lat: number;
 }
 
-/** Titik tengah Palembang sebagai lokasi agen utama ELPIJI-X HUB. */
-export const NOVA_LIVE_HUB_GEO: NovaLiveGeoPoint = { lon: 104.7743042, lat: -2.9773082 };
+/**
+ * Titik pangkalan ELPIJI-X Rayhan sebagai lokasi agen utama ELPIJI-X HUB
+ * (patokan RM Lintau Buo, Jl. Mujahidin, Talang Semut, Kec. Bukit Kecil, Palembang).
+ * Sumber: https://maps.app.goo.gl/D5gKmfJBuByx9WMY8 (lat -2.9903155, lon 104.7544846).
+ */
+export const NOVA_LIVE_HUB_GEO: NovaLiveGeoPoint = { lon: 104.7544846, lat: -2.9903155 };
 
 /**
  * Koordinat pusat wilayah layanan (OpenStreetMap/Nominatim).
