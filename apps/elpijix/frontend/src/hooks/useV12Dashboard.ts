@@ -6,7 +6,8 @@ import type { DashboardOverview } from "../types";
 /**
  * Ambil ringkasan dasbor live dari `GET /api/dashboard/overview`.
  * Bila rute khusus belum tersedia (404) jatuh ke `GET /api/dashboard` (payload sama).
- * Kegagalan jaringan/auth dibiarkan naik agar halaman memakai fallback seed bertipe.
+ * Kegagalan jaringan/auth dibiarkan naik; halaman V12 memakai baseline nol
+ * (tanpa seed/fallback palsu) ketika data live tidak tersedia.
  */
 async function fetchDashboardOverview(): Promise<DashboardOverview> {
   try {

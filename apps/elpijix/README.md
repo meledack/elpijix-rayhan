@@ -19,6 +19,8 @@ ELPIJI-X replaces unrelated personal-finance demos with a complete Indonesian LP
 
 The authenticated app has three separate login portals: `/auth` to choose a portal and `/auth/admin`, `/auth/petugas`, `/auth/warga` for the role-specific login form. The backend rejects a role mismatch with `403` (unknown role `422`, wrong credentials `401`), so an account only enters its own workspace and receives only that role's navigation and features. Public registration exists only at `/auth/warga` and always creates a `warga` account. The header role badge is read-only (no free role switching); logout returns to the same role's portal. Bcrypt password hashing, signed JWTs, immutable audit records, and server-side role checks protect mutations.
 
+> **Login demo tanpa kredensial dinonaktifkan secara default.** `ELPIJI_ENABLE_DEMO_LOGIN` bernilai `False`, sehingga `POST /api/auth/demo/{role}` dan `POST /api/auth/demo-login` menjawab `403` ("Login demo tanpa kredensial dinonaktifkan. Masuk dengan email dan password akun terdaftar."). Tombol demo di UI dan jembatan Laravel `/dasbor/auth?peran=` memakai `POST /api/auth/login` dengan email akun terdaftar di atas + password `demo1234`; akun tersebut hanya tersedia bila DB pernah di-seed saat tabel user kosong. Atur `ELPIJI_ENABLE_DEMO_LOGIN=1` hanya di lingkungan lokal tepercaya bila endpoint demo tanpa kredensial memang dibutuhkan.
+
 ### Official cylinder variants & prices
 
 | Variant | Reference price |
@@ -85,6 +87,14 @@ Copy-Item .env.example .env   # fill optional secrets; existing environment wins
 
 On machines with Windows Application Control issues, use the already working `ELPIJI_PYTHON` environment variable to point to a trusted venv. This project does **not** require pandas, and removes/never reads stale `.pkl`, `.pickle`, or `.joblib` artifacts owned by its artifact directory. Legacy databases are neither opened nor overwritten.
 
+**Konfigurasi wajib & keamanan (`backend/.env`):**
+
+- `ELPIJI_JWT_SECRET` **wajib** diisi secret acak unik minimal 32 karakter (mis. `python -c "import secrets; print(secrets.token_urlsafe(48))"`). Backend menolak start bila kosong, terlalu pendek, atau masih berupa placeholder contoh (`replace-with...`, `change-before-production`, `changeme`, `your-secret`, dsb.). Jangan pernah commit nilai aslinya.
+- `ELPIJI_CORS_ORIGINS` — daftar origin eksplisit dipisah koma (mis. `http://localhost:5173,http://127.0.0.1:5173,http://10.0.2.2:5173,capacitor://localhost,https://localhost,capacitor://localhost`). Tidak ada wildcard; origin lain ditolak. `allow_credentials=False`, method/header dibatasi eksplisit, dan `Content-Disposition` diekspos agar nama file unduhan terbaca.
+- `ELPIJI_ENABLE_DEMO_LOGIN` — default `0`/`False`.
+- `BOOKKEEPING_API_KEY` (opsional) — kunci `X-API-Key` untuk unduhan Excel pembukuan; bila kosong memakai `PROFIT_PREDICTION_API_KEY` → `GROQ_API_KEY` → `GROQ_DASHBOARD_KEY`.
+- `PROFIT_PREDICTION_API_KEY` (opsional) — kunci `X-API-Key` untuk `GET /api/ml/profit-prediction`; bila kosong memakai `GROQ_API_KEY`/`GROQ_DASHBOARD_KEY`.
+
 Database defaults to `backend/data/elpijix.db`. SQLite is configured with:
 
 ```sql
@@ -96,7 +106,7 @@ PRAGMA busy_timeout=30000;
 
 On a clean DB, startup creates schemas and seeds **180 days**, roughly **600+ realistic LPG transactions**, multi-pangkalan cylinder stock, orders, goals, budgets, recurring schedules, chat history, and audit entries. Five deliberate anomalies are embedded (including sudden bulk purchase of **90 LPG 3 kg cylinders**, an abnormal SPPBE maintenance spike, unusual volume/nominal/waktu, and suspicious penimbunan). Additional statistical outliers may be flagged by the ML scanner; all can be reviewed/dismissed.
 
-An existing DB is **preserved across restarts** (no wipe); startup only creates missing tables and seeds when the DB has no users. Set `ELPIJI_RESET_DB=1` once to wipe and reseed the demo DB.
+An existing DB is **preserved across restarts** (no wipe); startup only creates missing tables and seeds (`seed_if_empty`) **only when the users table is empty** (`COUNT(User.id) == 0`), so a restarted or reset live database never gets demo transactions back. Set `ELPIJI_RESET_DB=1` once to wipe and reseed the demo DB only if you explicitly want the seed data again.
 
 To start recording real transactions from zero, stop the backend and run `.\.venv\Scripts\python.exe scripts\reset_data.py` from `backend`. It deletes all transactions and orders, zeroes cylinder stock counts (`full_cylinders`/`empty_cylinders`), used subsidy quota, and savings-goal balances, while keeping user accounts, login passwords, stock master rows (pangkalan/variant/price/capacity), budgets, and recurring schedules.
 
@@ -160,7 +170,7 @@ The scripts use `ELPIJI_PYTHON`, start backend on port 8000 or a free fallback (
 
 - Three separate portal cards (Admin / Petugas / Warga); no combined login form.
 - Each card opens its own role portal and shows the role's demo email.
-- The Laravel demo bridge (`?peran=`) is only honored at `/dasbor/auth`; elsewhere `?peran=` never auto-logs in.
+- The Laravel demo bridge (`?peran=`) is only honored at `/dasbor/auth`; elsewhere `?peran=` never auto-logs in. Di `/dasbor/auth` jembatan memanggil `POST /api/auth/login` dengan kredensial akun demo terdaftar (`demo1234`), bukan `/api/auth/demo/*`; kegagalan (mis. `403`/`404`/`401`) ditampilkan sebagai pesan error beserta tombol "Buka portal manual".
 - Server URL check and safe-area.
 
 ### `/auth/:role` — Separate role login
@@ -186,12 +196,15 @@ The scripts use `ELPIJI_PYTHON`, start backend on port 8000 or a free fallback (
 - Right **dark slate telemetry EKG**, pulsing LIVE, live waveform, health score, operational cost/day, stock runway; anomaly details.
 - **Operational targets**, dual-layer circular rings, deposit; current budgets; recent LPG transactions + orders.
 - Role-aware Warga household quota vs pangkalan/agen cashflow.
+- **V12 / NOVA (Overview, Analytics, Wallet, Live) bebas seed palsu:** seluruh kartu membaca data live `GET /api/dashboard/overview` + transaksi. Bila data live kosong, builder mengembalikan baseline nol/array kosong (tanpa `V12_FALLBACK`/seed NOVA): 12 bulan identitas + heatmap 84 sel level 0, kartu virtual tanpa nomor kartu palsu (`"Nomor kartu belum tersedia"`), notifikasi `"Belum ada notifikasi"`, dan simulator Live nonaktif (`"Belum ada aktivitas live"`) sampai ada node/event nyata.
 
 ### `/app/transactions` — Transaksi & Stok
 
 #### Ledger
 
 Full paginated CRUD + edit + delete; multi-filter **keyword**, type, category, variant, payment, source, anomaly, anomaly reviewed, date range, sort. Official sources `manual`, `ai_chat`, `recurring`, `seed`. Filtered totals, live update. **Bulk selection + Bulk Delete**. Floating action. **UTF-8 BOM CSV** `text/csv; charset=utf-8`, full financial statement + anomaly/audit columns. Safe creation + editing with official fields. Smart **250 ms** `/api/ml/predict-category` suggestions + confidence, official categories. Budget threshold + unusual-spike preview. Quick presets `1 × 3kg · Rp20rb`, `5 × 3kg · Rp100rb`, `1 Bright Gas · Rp95rb`, `1 Elpiji 12kg · Rp195rb`.
+
+**Ekspor Buku Kas Excel (admin):** tombol **Unduh Excel** di header ledger (hanya `role === "admin"`) mengunduh `GET /api/bookkeeping/export.xlsx` dengan filter aktif `type=income|expense`, `category`, `date_from`, `date_to` (`date_from > date_to` → `422`). Workbook `.xlsx` berisi 5 sheet: `Ringkasan`, `Harian`, `Mingguan`, `Bulanan`, `Detail`; seluruh total/agregat memakai **rumus Excel** (`SUMIFS`, `SUM`, `COUNT`, `COUNTIF`, `AVERAGEIF`, `IFERROR`) yang merujuk kolom `Detail` (A ID, B Tanggal serial Excel, C Waktu, D Jenis, E Judul, F Kategori, G Nominal, H Varian, I Qty, J Metode, K Counterparty, L Sumber, M Catatan, N Pengguna) dan `calcPr fullCalcOnLoad="1"` agar dihitung ulang saat dibuka di Excel. Saat ledger kosong, sel total memakai angka `0` literal (bukan string formula). Akses: sesi JWT `admin` atau header `X-API-Key` yang cocok dengan `BOOKKEEPING_API_KEY` (fallback `PROFIT_PREDICTION_API_KEY` → `GROQ_API_KEY` → `GROQ_DASHBOARD_KEY`; `401` bila salah, `503` bila key belum dikonfigurasi, `403` untuk sesi petugas/warga). Respons `application/vnd.openxmlformats-officedocument.spreadsheetml.sheet`, `Content-Disposition: attachment; filename="elpijix-pembukuan-YYYY-MM-DD.xlsx"`, `Cache-Control: no-store`. Nilai API key tidak pernah ditulis ke workbook, respons, log, atau audit; setiap unduhan dicatat sebagai `bookkeeping.export_xlsx` dengan `via: admin_session|api_key`.
 
 #### Stok & Pesanan
 
@@ -227,7 +240,8 @@ Prediksi kebutuhan stok LPG 3kg minggu depan
 - **Multi-horizon forecast** 7 / 14 / 30; actual → projected; 80% confidence; expense/income/net; totals + accuracy + error + generated insights; retrain.
 - **Faktor utama & pola efisiensi**, driver strength + explanations; **KMeans + PCA behavioral cluster map** + labels; human-readable persona.
 - **What-if Simulator:** `Penghematan Biaya Operasional 0–50%`, `Tambah Volume Distribusi`, `Horizon 3–24 Bulan`; dual trajectories; operational target completion + acceleration.
-- **Prediksi laba/rugi bulan ini:** ensemble yang sama memproyeksikan sisa hari bulan berjalan dari seluruh transaksi tercatat (transaksi bertanda anomali tetap dihitung karena memengaruhi kas bersih), lalu simulasi Monte Carlo 5.000 jalur residual holdout menghasilkan peluang profit/rugi, rentang keyakinan 90%, riwayat bulanan, dan faktor pembentuk prediksi. Kartu tersedia untuk admin/petugas di `/app/ml`; API `GET /api/ml/profit-prediction` menerima header `X-API-Key` (`PROFIT_PREDICTION_API_KEY` di `backend/.env`; bila kosong otomatis memakai key bersama `GROQ_API_KEY` yang juga dipakai `GROQ_DASHBOARD_KEY` di pangkalan) atau sesi JWT admin/petugas.
+- **Zero-data jujur (ML):** bila ledger kosong, `GET /api/ml/insights` / `GET /api/ml/preview` mengembalikan `data_available: false`, `transaction_count: 0`, metrik & `accuracy_percent` `0` (tidak pernah `r²=1` dari deret nol), `drivers: []`, `persona` `"Belum Ada Data"`, `clusters: []`, dan forecast nol. UI `/app/ml` menampilkan empty state "Belum ada transaksi tercatat" untuk ringkasan ML, bukan metrik/persona/cluster palsu.
+- **Prediksi laba/rugi bulan ini:** ensemble yang sama (RF + Gradient Boosting + Ridge, holdout 21 hari, Monte Carlo 5.000 jalur, seed 42) memproyeksikan sisa hari bulan berjalan dari seluruh transaksi tercatat (transaksi bertanda anomali tetap dihitung karena memengaruhi kas bersih), lalu menghasilkan peluang profit/rugi, rentang keyakinan 90%, riwayat bulanan, dan faktor pembentuk prediksi. Prediksi **selalu dihitung segar** dari ledger terkini (tanpa cache/fingerprint; parameter `refresh` dipertahankan untuk kompatibilitas API). Bila belum ada transaksi, endpoint mengembalikan `422` dengan detail `"Belum ada transaksi tercatat untuk memprediksi laba/rugi bulan ini."` dan kartu prediksi di UI menampilkan pesan tersebut. Kartu tersedia untuk admin/petugas di `/app/ml`; API `GET /api/ml/profit-prediction` menerima header `X-API-Key` (`PROFIT_PREDICTION_API_KEY` di `backend/.env`; bila kosong otomatis memakai key bersama `GROQ_API_KEY` yang juga dipakai `GROQ_DASHBOARD_KEY` di pangkalan) atau sesi JWT admin/petugas.
 - **Anomaly audit:** filter active/all/reviewed; severity; plain-Indonesian reason; anomaly score; mark reviewed / reopen / dismiss; rescan; flagged transactions.
 - **Forecast baseline excludes flagged anomalies** to prevent one suspicious spike from poisoning rolling lag/mean/std features; anomaly pillar still models anomalies independently.
 
@@ -251,7 +265,7 @@ Prediksi kebutuhan stok LPG 3kg minggu depan
 2. **Category prediction** custom word unigram/bigram + character 3–5 TF-IDF + `LinearSVC`, balanced classes, margin→softmax confidence, keyword LPG safeguards, alternatives, official-category filtering. Smart-category API `POST /api/ml/predict-category`.
 3. **Anomaly** `IsolationForest` + robust MAD/z + category-ratio + volume + hour rules; score/severity/reason; seeded anomalies preserved; reviewed flags; rescan; forecast baseline excludes `is_anomaly`. Detects sudden bulk purchase / penimbunan, unusual SPPBE maintenance, income/expense nominal, volume, operational time.
 4. **Persona** `KMeans` + `PCA`, daily income/expense/net/count/qty/weekend profiles; cluster + point output; human-readable archetype + description. Rebuilds on data fingerprint + explicit retrain. No stale artifacts.
-5. **Monthly profit/loss** (`app/services/profit_model.py`): the same inverse-MAE ensemble on daily income/expense over all ledger rows (flagged anomalies included), recursive remaining-day forecast, then centered 21-day holdout-residual bootstrap with 5,000 Monte Carlo paths for `probability_profit`, `probability_loss`, a 90% net interval, `prediction` (`profit`/`rugi`), monthly history, and explanation factors. No pandas. Exposed as `GET /api/ml/profit-prediction`: requires header `X-API-Key` matching `PROFIT_PREDICTION_API_KEY` (constant-time compare, `.env` only, no secret echo) or an admin/petugas JWT; when `PROFIT_PREDICTION_API_KEY` is empty the guard falls back to the shared Groq key (`GROQ_API_KEY`, same value as pangkalan `GROQ_DASHBOARD_KEY`); `?refresh=true` recomputes. Dashboard card on `/app/ml` uses the operator session; when neither key is configured, API-key callers receive `503`.
+5. **Monthly profit/loss** (`app/services/profit_model.py`): the same inverse-MAE ensemble on daily income/expense over all ledger rows (flagged anomalies included), recursive remaining-day forecast, then centered 21-day holdout-residual bootstrap with 5,000 Monte Carlo paths for `probability_profit`, `probability_loss`, a 90% net interval, `prediction` (`profit`/`rugi`), monthly history, and explanation factors. Lead-in zero-only days before the first recorded transaction are trimmed, weekday means are shrunk toward the global mean for unobserved weekdays, and every request computes fresh from the ledger (no cache/fingerprint; `refresh` is accepted for compatibility but unused). On an empty ledger it returns `422` with `"Belum ada transaksi tercatat untuk memprediksi laba/rugi bulan ini."`. No pandas. Exposed as `GET /api/ml/profit-prediction`: requires header `X-API-Key` matching `PROFIT_PREDICTION_API_KEY` (constant-time compare, `.env` only, no secret echo) or an admin/petugas JWT; when `PROFIT_PREDICTION_API_KEY` is empty the guard falls back to the shared Groq key (`GROQ_API_KEY`, same value as pangkalan `GROQ_DASHBOARD_KEY`); when neither key is configured, API-key callers receive `503`. Dashboard card on `/app/ml` uses the operator session. Zero-data ML insights return `data_available: false` with zero metrics, no drivers/clusters, and zero forecasts.
 
 Model version `1`. Cache key checks DB identity, day, transaction count, anomaly count, latest transaction id. Every transaction/stock-affecting-order/recurring mutation invalidates.
 
@@ -290,8 +304,8 @@ Prefix `/api`; health `GET /api/health`; metadata `GET /api/meta`. Interactive O
 ### Auth
 - `POST /api/auth/register` — publik, selalu membuat akun `warga`
 - `POST /api/auth/login` — body `{ email, password, role? }`; `role` opsional untuk klien lama. Jika `role` dikirim dan tidak cocok dengan peran akun → `403`; nilai `role` tidak dikenal → `422`; kredensial salah → `401`
-- `POST /api/auth/demo/{warga|petugas|admin}` — sesi demo; dipakai jembatan Laravel `/dasbor/auth?peran=...`
-- `POST /api/auth/demo-login` body `{ "role": "admin" }`
+- `POST /api/auth/demo/{warga|petugas|admin}` — **nonaktif default (`403`)**; hanya aktif bila `ELPIJI_ENABLE_DEMO_LOGIN=1` (lokal tepercaya)
+- `POST /api/auth/demo-login` body `{ "role": "admin" }` — sama, `403` secara default; jembatan demo UI/Laravel memakai `POST /api/auth/login` + kredensial akun terdaftar
 - `GET /api/auth/me`
 - `PATCH /api/auth/preferences` `{ preferred_nav_style }`
 - `PATCH /api/auth/profile`
@@ -316,12 +330,15 @@ Prefix `/api`; health `GET /api/health`; metadata `GET /api/meta`. Interactive O
 - Budgets `GET/POST /api/budgets`; `PATCH/PUT/DELETE /api/budgets/{id}`; query `month=YYYY-MM`
 - Recurring `GET/POST /api/recurring`; `PATCH/PUT/DELETE /api/recurring/{id}`; `POST /api/recurring/run-due`
 
+### Bookkeeping (Excel `.xlsx`)
+- `GET /api/bookkeeping/export.xlsx` (alias tersembunyi: `GET /api/transactions/export.xlsx`, `GET /api/bookkeeping/export`) — query `type=income|expense`, `category`, `date_from`, `date_to` (format `YYYY-MM-DD`). Akses: sesi JWT `admin` atau header `X-API-Key` cocok `BOOKKEEPING_API_KEY` (fallback `PROFIT_PREDICTION_API_KEY` → `GROQ_API_KEY` → `GROQ_DASHBOARD_KEY`). Respons `application/vnd.openxmlformats-officedocument.spreadsheetml.sheet`, `Content-Disposition: attachment; filename="elpijix-pembukuan-YYYY-MM-DD.xlsx"`, `Cache-Control: no-store`; sheet `Ringkasan`, `Harian`, `Mingguan`, `Bulanan`, `Detail` dengan rumus Excel; audit `bookkeeping.export_xlsx`; nilai API key tidak pernah disimpan/ditulis.
+
 ### Dashboard / ML / Chat / Audit
 - `GET /api/dashboard`
-- `GET /api/ml/insights`; `GET/POST /api/ml/forecast`; `POST /api/ml/retrain`
+- `GET /api/ml/insights`; `GET /api/ml/preview`; `GET/POST /api/ml/forecast`; `POST /api/ml/retrain` — zero-data: `data_available: false`, metrik `0`, `drivers: []`, `clusters: []`
 - `GET /api/ml/anomalies`; `POST /api/ml/anomalies/rescan`; `PATCH/POST /api/ml/anomalies/{id}/review`; `POST /{id}/dismiss`
 - `POST /api/ml/predict-category`; `POST /api/ml/simulate`; `POST /api/ml/what-if`; `GET /api/ml/persona`
-- `GET /api/ml/profit-prediction` — prediksi profit/rugi bulan berjalan (ensemble + Monte Carlo); header `X-API-Key` (`PROFIT_PREDICTION_API_KEY`, atau fallback ke `GROQ_API_KEY` bila kosong) atau JWT admin/petugas; `?refresh=true` untuk hitung ulang
+- `GET /api/ml/profit-prediction` — prediksi profit/rugi bulan berjalan (ensemble + Monte Carlo), dihitung segar (tanpa cache/fingerprint); ledger kosong → `422`; header `X-API-Key` (`PROFIT_PREDICTION_API_KEY`, atau fallback ke `GROQ_API_KEY`/`GROQ_DASHBOARD_KEY` bila kosong) atau JWT admin/petugas; `?refresh=true` diterima untuk kompatibilitas
 - `POST /api/chat/stream`; `GET/DELETE /api/chat/history`; `GET /api/chat/prompts`
 - `GET /api/audit`
 
@@ -378,6 +395,6 @@ npm run build
 npx cap sync android
 ```
 
-Tests use an isolated temp DB. Coverage includes three roles + demo + registration, 180-day seed, stock LPG-only inventory, transaction full CRUD + update + delete + filter + CSV + bulk + audit, role scope, orders + quota + cancel + stock + income + idempotence, goals atomic deposit/withdraw, budgets live spend, recurring run-due, ML horizons + confidence + metrics + drivers + persona + what-if + anomaly + review + category + retrain, LISA SSE + compound + tools + confirmation + history + roles, preferences.
+Tests use an isolated temp DB. Coverage includes three roles + demo + registration, JWT secret guard, explicit CORS allow-list, 403 demo endpoints, 180-day seed, stock LPG-only inventory, transaction full CRUD + update + delete + filter + CSV + bulk + audit, Excel bookkeeping export (API key / admin session / role denial / `.xlsx` structure & formulas / zero-data / audit without leaking key), role scope, orders + quota + cancel + stock + income + idempotence, goals atomic deposit/withdraw, budgets live spend, recurring run-due, ML horizons + confidence + metrics + drivers + persona + what-if + anomaly + review + category + retrain, zero-data ML insights (`data_available: false`, zero metrics, no clusters), fresh profit prediction + 422 on empty ledger, LISA SSE + compound + tools + confirmation + history + roles, preferences.
 
 Safe verification of current repo simply runs those commands. Existing user processes are not stopped.

@@ -11,7 +11,6 @@ holdout-residual bootstrap (Monte Carlo).
 from __future__ import annotations
 
 import math
-import threading
 from calendar import monthrange
 from collections import defaultdict
 from dataclasses import dataclass
@@ -19,7 +18,7 @@ from datetime import date, timedelta
 from typing import Any
 
 import numpy as np
-from sqlalchemy import func, select
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from ..config import settings
@@ -78,10 +77,24 @@ def _daily_ledger(db: Session, end: date, days: int) -> tuple[list[date], np.nda
 
 
 def _weekday_means(values: np.ndarray, dates: list[date]) -> dict[int, float]:
+    """Shrink each weekday mean toward the global daily mean.
+
+    Days of the week that have never been observed would otherwise fall back to
+    0 and halve/zero the forecast for a partial first week. A small prior
+    (strength 2) lets unobserved weekdays inherit the global mean while
+    observed weekdays keep their own pattern.
+    """
+    global_mean = float(np.mean(values)) if len(values) else 0.0
+    prior_strength = 2.0
     means: dict[int, float] = {}
     for weekday in range(7):
         subset = [float(value) for value, day in zip(values, dates) if day.weekday() == weekday]
-        means[weekday] = float(np.mean(subset)) if subset else 0.0
+        if subset:
+            means[weekday] = (float(np.sum(subset)) + global_mean * prior_strength) / (
+                len(subset) + prior_strength
+            )
+        else:
+            means[weekday] = global_mean
     return means
 
 
@@ -201,42 +214,31 @@ def _monthly_history(
     return history
 
 
-_CACHE: dict[str, Any] = {"key": None, "payload": None}
-_CACHE_LOCK = threading.Lock()
-
-
-def _fingerprint(db: Session, today: date) -> tuple[Any, ...]:
-    row = db.execute(
-        select(
-            func.count(Transaction.id),
-            func.coalesce(func.max(Transaction.id), 0),
-            func.coalesce(func.sum(Transaction.amount), 0.0),
-            func.max(Transaction.transaction_date),
-        )
-    ).one()
-    return (
-        settings.database_url,
-        today.isoformat(),
-        int(row[0] or 0),
-        int(row[1] or 0),
-        round(float(row[2] or 0.0), 2),
-        str(row[3]),
-    )
-
-
 def profit_prediction_payload(db: Session, refresh: bool = False) -> dict[str, Any]:
-    """Predict whether the current calendar month ends in profit or loss."""
+    """Predict whether the current calendar month ends in profit or loss.
+
+    The projection is always computed fresh from the current ledger; ``refresh``
+    is kept for API compatibility and intentionally unused (no cache/fingerprint).
+    """
+    del refresh
     now = local_now()
     today = now.date()
-    fingerprint = _fingerprint(db, today)
-    with _CACHE_LOCK:
-        if not refresh and _CACHE["key"] == fingerprint and _CACHE["payload"] is not None:
-            return _CACHE["payload"]
 
     days = max(60, int(settings.seed_days))
     dates, income, expense = _daily_ledger(db, today, days)
     if float(income.sum() + expense.sum()) <= 0.0:
         raise ValueError("Belum ada transaksi tercatat untuk memprediksi laba/rugi bulan ini.")
+
+    # Trim leading all-zero days before the first recorded transaction so an
+    # empty pre-history window neither dilutes model training nor invents
+    # cosmetic zero-income months in the history.
+    active = (np.abs(income) > 0.0) | (np.abs(expense) > 0.0)
+    if bool(active.any()):
+        first_active = int(np.argmax(active))
+        if first_active > 0:
+            dates = dates[first_active:]
+            income = income[first_active:]
+            expense = expense[first_active:]
 
     month_start = today.replace(day=1)
     month_end = today.replace(day=monthrange(today.year, today.month)[1])
@@ -400,7 +402,4 @@ def profit_prediction_payload(db: Session, refresh: bool = False) -> dict[str, A
         ),
         "generated_at": now,
     }
-    with _CACHE_LOCK:
-        _CACHE["key"] = fingerprint
-        _CACHE["payload"] = payload
     return payload

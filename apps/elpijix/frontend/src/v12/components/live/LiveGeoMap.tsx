@@ -203,7 +203,7 @@ function buildNodeLabelLayer(
 }
 
 /**
- * Tambahkan sumber GeoJSON + layer peta: spoke alur distribusi, tujuh node
+ * Tambahkan sumber GeoJSON + layer peta: spoke alur distribusi, node
  * wilayah dengan label anti-tabrakan, dan agen utama di tengah Palembang.
  * Semua warna dibaca dari token `--v12-*` saat runtime (tanpa hex di komponen).
  */
@@ -417,7 +417,7 @@ function addLiveLayers(map: MapLibreMap, nodes: NovaLiveNode[]): void {
 
 /**
  * LiveGeoMap — peta vektor OpenFreeMap (MapLibre GL JS) untuk Pantauan Live.
- * Menampilkan agen utama + tujuh wilayah Palembang dengan alur spoke, label
+ * Menampilkan agen utama + wilayah layanan dengan alur spoke, label
  * anti-tabrakan, pencarian, serta sorotan dua arah yang sinkron dengan radar,
  * feed aktivitas, dan daftar wilayah di samping peta.
  */
@@ -651,15 +651,17 @@ export function LiveGeoMap({
               </span>
             </div>
             <p className="mt-1 text-[11px] font-medium leading-relaxed text-[var(--v12-text-muted)]">
-              Sebaran tabung aktif tujuh wilayah Palembang, tersinkron dengan radar dan aktivitas langsung.
+              {nodes.length > 0
+                ? "Sebaran tabung aktif wilayah Palembang, tersinkron dengan radar dan aktivitas langsung."
+                : "Belum ada data wilayah aktif untuk ditampilkan di peta."}
             </p>
           </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <span className={cn("v12-live-geo-live", paused && "is-paused")}>
+          <span className={cn("v12-live-geo-live", (paused || nodes.length === 0) && "is-paused")}>
             <span className="v12-live-geo-live-dot" aria-hidden="true" />
-            {paused ? "Dijeda" : "Live"}
+            {nodes.length === 0 ? "Belum ada aktivitas" : paused ? "Dijeda" : "Live"}
           </span>
           <span className="v12-live-geo-badge">{nodes.length} Wilayah</span>
         </div>
@@ -671,7 +673,7 @@ export function LiveGeoMap({
             ref={containerRef}
             className="v12-live-geo-canvas"
             role="region"
-            aria-label="Peta interaktif sebaran tujuh wilayah Palembang"
+            aria-label="Peta interaktif sebaran wilayah Palembang"
           />
           <div className="v12-live-geo-tint" aria-hidden="true" />
 
@@ -695,7 +697,7 @@ export function LiveGeoMap({
                 type="button"
                 className="v12-live-geo-reset"
                 onClick={handleResetView}
-                aria-label="Pusatkan peta ke tujuh wilayah"
+                aria-label="Pusatkan peta ke cakupan wilayah"
               >
                 <LocateFixed className="h-3.5 w-3.5" strokeWidth={2.3} aria-hidden="true" />
                 Pusatkan
@@ -708,7 +710,9 @@ export function LiveGeoMap({
               <span className="v12-live-geo-spinner" aria-hidden="true" />
               <p className="text-[12px] font-bold text-[var(--v12-text-secondary)]">Memuat peta OpenFreeMap…</p>
               <p className="text-[10px] font-medium text-[var(--v12-text-muted)]">
-                Menyiapkan vektor Palembang dan tujuh titik wilayah.
+                {nodes.length > 0
+                  ? `Menyiapkan vektor ${nodes.length} titik wilayah layanan.`
+                  : "Menyiapkan vektor peta wilayah layanan."}
               </p>
             </div>
           ) : null}
@@ -741,6 +745,15 @@ export function LiveGeoMap({
           </div>
 
           <div className="v12-live-geo-list">
+            {nodes.length === 0 ? (
+              <p
+                className="px-2 py-4 text-[11px] font-medium leading-relaxed text-[var(--v12-text-muted)]"
+                role="status"
+                aria-live="polite"
+              >
+                Belum ada aktivitas live di wilayah layanan.
+              </p>
+            ) : null}
             {nodes.map((node) => {
               const isDim = normalizedQuery.length > 0 && !node.name.toLowerCase().includes(normalizedQuery);
               const isHot = hoverNodeId === node.id || lockedNodeId === node.id;
@@ -788,7 +801,9 @@ export function LiveGeoMap({
           <p className="hidden text-[10px] font-medium leading-relaxed text-[var(--v12-text-muted)] lg:block">
             {activeNode
               ? `${activeNode.name} · ${activeNode.stock === "low" ? "stok menipis" : "stok aman"} · pembaruan ${activeNode.lastEvent}`
-              : "Klik wilayah di peta atau daftar untuk mengunci fokus."}
+              : nodes.length > 0
+                ? "Klik wilayah di peta atau daftar untuk mengunci fokus."
+                : "Belum ada wilayah untuk dipilih."}
           </p>
         </aside>
       </div>

@@ -249,6 +249,30 @@ def _new_estimators() -> dict[str, Any]:
 
 def _fit_ensemble(values: np.ndarray, dates: list[date], metric: str) -> ForecastResult:
     x_all, y_all = _matrix(values, dates)
+    if len(values) == 0 or len(dates) == 0 or float(np.max(np.abs(values))) <= 0.0:
+        # Zero-data / completely flat ledger: never train on constant zeros,
+        # because r2_score([0, ...], [0, ...]) artificially returns 1.0.
+        base_day = dates[-1] if dates else local_now().date()
+        points = []
+        for step in range(1, 31):
+            day = base_day + timedelta(days=step)
+            points.append(
+                {
+                    "label": _label(day),
+                    "date": day.isoformat(),
+                    "predicted": 0.0,
+                    "lower": 0.0,
+                    "upper": 0.0,
+                }
+            )
+        return ForecastResult(
+            metric=metric,
+            points=points,
+            metrics={"r2": 0.0, "mae": 0.0, "rmse": 0.0},
+            weights={"Random Forest": 0.34, "Gradient Boosting": 0.33, "Ridge": 0.33},
+            predicted_total=0.0,
+            average_daily=0.0,
+        )
     if len(y_all) < 30:
         # Deterministic fallback for extremely small datasets, still fully modelled.
         average = float(np.mean(values)) if len(values) else 0.0
@@ -287,8 +311,13 @@ def _fit_ensemble(values: np.ndarray, dates: list[date], metric: str) -> Forecas
     weights_array = inverse / inverse.sum()
     weights = {name: float(weight) for name, weight in zip(holdout_predictions, weights_array)}
     ensemble_hold = sum(holdout_predictions[name] * weights[name] for name in holdout_predictions)
+    r2 = (
+        _safe_float(r2_score(y_hold, ensemble_hold))
+        if len(y_hold) > 1 and float(np.var(y_hold)) > 0.0
+        else 0.0
+    )
     metrics = {
-        "r2": _safe_float(r2_score(y_hold, ensemble_hold)) if len(y_hold) > 1 else 0.0,
+        "r2": r2,
         "mae": _safe_float(mean_absolute_error(y_hold, ensemble_hold)),
         "rmse": _safe_float(math.sqrt(mean_squared_error(y_hold, ensemble_hold))),
     }
@@ -662,6 +691,16 @@ def scan_anomalies(db: Session) -> AnomalyScan:
 def _persona(db: Session, end: date, days: int) -> dict[str, Any]:
     dates, income = _daily_series(db, "income", end, days, exclude_anomalies=False)
     _, expense = _daily_series(db, "expense", end, days, exclude_anomalies=False)
+    if float(np.sum(income) + np.sum(expense)) <= 0.0:
+        return {
+            "label": "Belum Ada Data",
+            "description": (
+                "Belum ada transaksi tercatat. Pola persona akan muncul setelah "
+                "transaksi pertama masuk."
+            ),
+            "points": [],
+            "clusters": [],
+        }
     counts_statement = (
         select(Transaction.transaction_date, func.count(Transaction.id), func.coalesce(func.sum(Transaction.cylinder_qty), 0))
         .where(
@@ -773,6 +812,7 @@ class MlBundle:
     trained_at: datetime
     transaction_count: int
     anomaly_count: int
+    data_available: bool
     expense_forecast: ForecastResult
     income_forecast: ForecastResult
     net_forecast: ForecastResult
@@ -808,6 +848,8 @@ def _train_category_model(db: Session) -> CategoryModel:
 
 def _drivers(db: Session, end: date) -> list[dict[str, Any]]:
     _, expense = _daily_series(db, "expense", end, settings.seed_days, exclude_anomalies=True)
+    if len(expense) == 0 or float(np.max(np.abs(expense))) <= 0.0:
+        return []
     dates = _date_range(end - timedelta(days=settings.seed_days - 1), end)
     x_all, y_all = _matrix(expense, dates)
     if len(y_all) < 30:
@@ -851,11 +893,13 @@ def build_bundle(db: Session, force: bool = False, scan: bool = True) -> MlBundl
     income_forecast = _fit_ensemble(income, dates, "income")
     net_forecast = _fit_ensemble(net, dates, "net")
     category_model = _train_category_model(db)
+    transaction_count = int(fingerprint[2])
     bundle = MlBundle(
         fingerprint=fingerprint,
         trained_at=datetime.now(timezone.utc),
-        transaction_count=int(fingerprint[2]),
+        transaction_count=transaction_count,
         anomaly_count=int(fingerprint[3]),
+        data_available=transaction_count > 0,
         expense_forecast=expense_forecast,
         income_forecast=income_forecast,
         net_forecast=net_forecast,
@@ -989,6 +1033,7 @@ def insights_payload() -> dict[str, Any]:
         "trained_at": bundle.trained_at,
         "transaction_count": bundle.transaction_count,
         "anomaly_count": bundle.anomaly_count,
+        "data_available": bundle.data_available,
         "expense_metrics": {key: _round(value, 4) for key, value in bundle.expense_metrics.items()},
         "income_metrics": {key: _round(value, 4) for key, value in bundle.income_metrics.items()},
         "drivers": bundle.drivers,

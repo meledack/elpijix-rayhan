@@ -105,8 +105,9 @@ function resolveCardState(id: AnalyticsCardId, tokens: string[]): AnalyticsSearc
  * AnalyticsPage — NOVA-V12 `Analytique`.
  * Empat kartu: Perbandingan Tahunan (12 batang + pill) + Aktivitas · 12 Minggu
  * (heatmap 7×12) di baris pertama, lalu Saluran Transaksi + Wilayah Distribusi
- * (progress 4 baris) di baris kedua. Data live `GET /api/dashboard/overview`
- * dengan fallback seed bertipe; pencarian topbar menyoroti kartu/baris cocok.
+ * (progress 4 baris) di baris kedua. Data live `GET /api/dashboard/overview`;
+ * tanpa data builder mengembalikan baseline nol. Pencarian topbar menyoroti
+ * kartu/baris cocok.
  */
 export function AnalyticsPage({ search, revealVersion }: V12PageProps) {
   const dashboard = useV12Dashboard();

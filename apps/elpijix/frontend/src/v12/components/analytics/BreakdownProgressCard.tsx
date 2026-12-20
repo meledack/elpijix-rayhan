@@ -62,6 +62,14 @@ export function BreakdownProgressCard({
       </div>
 
       <div key={revealVersion} className="flex flex-col gap-3.5">
+        {rows.length === 0 ? (
+          <p
+            className="rounded-[10px] border border-dashed border-[var(--v12-border-subtle)] px-3 py-4 text-center text-[11px] font-medium leading-relaxed text-[var(--v12-text-muted)]"
+            role="status"
+          >
+            Belum ada data untuk ditampilkan.
+          </p>
+        ) : null}
         {rows.map((row, index) => {
           const percent = Math.min(100, Math.max(0, Number.isFinite(row.percent) ? row.percent : 0));
           const delaySec = V12_ANALYTICS_DELAY + 0.15 + index * 0.09;

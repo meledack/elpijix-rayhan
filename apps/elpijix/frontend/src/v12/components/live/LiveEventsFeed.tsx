@@ -29,7 +29,7 @@ interface LiveEventsFeedProps {
 }
 
 /**
- * LiveEventsFeed — sepuluh aktivitas terbaru dari tujuh wilayah.
+ * LiveEventsFeed — sepuluh aktivitas terbaru dari wilayah layanan.
  * Baris baru selalu di atas, tinggi panel tidak berubah, dan hover dua arah
  * menyorot spoke/node radar yang sama.
  */
@@ -64,7 +64,10 @@ export function LiveEventsFeed({
       <div className="flex items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-2">
           <span
-            className={cn("h-2 w-2 shrink-0 rounded-full", paused ? "bg-[var(--v12-text-muted)]" : "bg-[var(--v12-accent-primary)]")}
+            className={cn(
+              "h-2 w-2 shrink-0 rounded-full",
+              paused || events.length === 0 ? "bg-[var(--v12-text-muted)]" : "bg-[var(--v12-accent-primary)]",
+            )}
             aria-hidden="true"
           />
           <span className="truncate text-[13px] font-semibold text-[var(--v12-text-muted)]">
@@ -72,7 +75,7 @@ export function LiveEventsFeed({
           </span>
         </div>
         <span className="shrink-0 rounded-full bg-[var(--v12-surface-track)] px-2.5 py-1 text-[10px] font-extrabold text-[var(--v12-text-secondary)]">
-          10 terbaru
+          {events.length > 0 ? `${events.length} terbaru` : "Belum ada aktivitas"}
         </span>
       </div>
 
@@ -82,6 +85,20 @@ export function LiveEventsFeed({
         onPointerEnter={handleListEnter}
         onPointerLeave={handleListLeave}
       >
+        {events.length === 0 ? (
+          <div
+            className="flex flex-1 flex-col items-center justify-center gap-2 px-4 py-8 text-center"
+            role="status"
+            aria-live="polite"
+          >
+            <p className="text-[13px] font-bold text-[var(--v12-text-primary)]">
+              Belum ada aktivitas live
+            </p>
+            <p className="max-w-[240px] text-[11px] font-medium leading-relaxed text-[var(--v12-text-muted)]">
+              Transaksi dan pesanan baru akan tampil di sini setelah tercatat.
+            </p>
+          </div>
+        ) : null}
         {events.map((event, index) => {
           const isSearchHit =
             normalizedQuery.length > 0 &&

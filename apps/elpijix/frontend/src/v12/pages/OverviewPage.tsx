@@ -41,8 +41,9 @@ function resolveCardState(id: NovaCardId, tokens: string[]): OverviewSearchState
 /**
  * OverviewPage — NOVA-V12 `Vue d'ensemble`.
  * Enam kartu (2 hero + 4 KPI) dalam urutan DOM Top-Left → Top-Right → KPI 1–4 agar GSAP
- * Phase 1 men-tilt berurutan. Data live `GET /api/dashboard/overview` dengan fallback seed
- * bertipe; pencarian topbar menyoroti kartu cocok tanpa mengubah geometri grid.
+ * Phase 1 men-tilt berurutan. Data live `GET /api/dashboard/overview`; tanpa data
+ * builder mengembalikan nilai netral (0 / deret kosong). Pencarian topbar
+ * menyoroti kartu cocok tanpa mengubah geometri grid.
  */
 export function OverviewPage({ search, revealVersion }: V12PageProps) {
   const dashboard = useV12Dashboard();

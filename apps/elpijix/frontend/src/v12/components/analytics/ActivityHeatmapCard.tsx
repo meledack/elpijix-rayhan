@@ -19,7 +19,7 @@ export interface ActivityHeatmapCardProps {
  * Kartu Aktivitas · 12 Minggu — heatmap 7 hari × 12 minggu (84 sel) dengan
  * gelombang diagonal CSS (`--cell-delay = col*32 + row*22` ms) yang di-replay
  * lewat `key={revealVersion}`. Hover/tap sel membesar `scale(1.18)` + ring dan
- * memperbarui footer tinggi tetap; idle menampilkan puncak Jumat (428 tabung).
+ * memperbarui footer tinggi tetap; idle menampilkan puncak 12 minggu bila ada.
  */
 export function ActivityHeatmapCard({ heatmap, revealVersion, searchState, className }: ActivityHeatmapCardProps) {
   const cells = heatmap.cells;
@@ -52,7 +52,9 @@ export function ActivityHeatmapCard({ heatmap, revealVersion, searchState, class
 
   const footerText = activeCell
     ? `${activeCell.dateLabel} · ${formatNumberId(activeCell.transactions)} transaksi · ${formatNumberId(activeCell.value)} tabung`
-    : `12 Minggu Terakhir · Puncak: ${heatmap.peak.dayLabel} (${formatNumberId(heatmap.peak.value)} tabung)`;
+    : heatmap.peak.value > 0 && heatmap.peak.dayLabel
+      ? `12 Minggu Terakhir · Puncak: ${heatmap.peak.dayLabel} (${formatNumberId(heatmap.peak.value)} tabung)`
+      : "12 Minggu Terakhir · Belum ada aktivitas tercatat";
 
   return (
     <article

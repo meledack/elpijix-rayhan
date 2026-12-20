@@ -8,6 +8,7 @@ from typing import Literal
 from fastapi import APIRouter, HTTPException, status
 from sqlalchemy import select
 
+from ..config import settings
 from ..models import ROLES, User
 from ..schemas import (
     DemoLogin,
@@ -106,6 +107,14 @@ def login(payload: UserLogin, db: DbSession) -> TokenResponse:
 def _demo_for_role(role: str, db: DbSession) -> TokenResponse:
     if role not in ROLES:
         raise HTTPException(status_code=422, detail="Peran tidak dikenali.")
+    if not settings.demo_login_enabled:
+        raise HTTPException(
+            status_code=403,
+            detail=(
+                "Login demo tanpa kredensial dinonaktifkan. "
+                "Masuk dengan email dan password akun terdaftar."
+            ),
+        )
     seed_if_empty(db)
     user = db.execute(select(User).where(User.email == DEMO_EMAILS[role])).scalar_one_or_none()
     if user is None:

@@ -27,7 +27,7 @@ from .models import (
     ROLES,
     SOURCES,
 )
-from .routers import ai, audit, auth, chat, dashboard, ml, orders, planning, stocks, transactions
+from .routers import ai, audit, auth, bookkeeping, chat, dashboard, ml, orders, planning, stocks, transactions
 from .seed import seed_if_empty
 from .services.ml_engine import ML_BACKEND, MODEL_VERSION, build_bundle, invalidate_bundle
 
@@ -122,15 +122,16 @@ app = FastAPI(
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=list(settings.cors_origins),
     allow_credentials=False,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=["GET", "POST", "PATCH", "PUT", "DELETE", "OPTIONS"],
+    allow_headers=["Authorization", "Content-Type", "X-API-Key"],
     expose_headers=["Content-Disposition"],
 )
 
 for registered_router in (
     auth.router,
+    bookkeeping.router,
     transactions.router,
     stocks.router,
     orders.router,
@@ -191,6 +192,15 @@ def meta() -> dict[str, Any]:
             {"to": "/app/ml", "label": "Prediksi ML"},
             {"to": "/app/planning", "label": "Perencanaan"},
         ],
+        "bookkeeping_export": {
+            "endpoint": "/api/bookkeeping/export.xlsx",
+            "method": "GET",
+            "auth_header": "X-API-Key",
+            "api_key_configured": bool(settings.bookkeeping_api_key),
+            "admin_session_allowed": True,
+            "format": "xlsx",
+            "sheets": ["Ringkasan", "Harian", "Mingguan", "Bulanan", "Detail"],
+        },
     }
 
 

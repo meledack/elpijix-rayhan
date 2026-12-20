@@ -83,14 +83,15 @@ def test_three_demo_roles_and_180_day_lpg_seed(client: TestClient, admin_headers
     ]
     for role, email in roles:
         login = client.post("/api/auth/demo/" + role)
-        assert login.status_code == 200
-        assert login.json()["user"]["email"] == email
-        assert login.json()["user"]["role"] == role
-        assert login.json()["access_token"]
+        assert login.status_code == 403
+        assert "Login demo" in login.json()["detail"]
         explicit = client.post(
             "/api/auth/login", json={"email": email, "password": "demo1234"}
         )
         assert explicit.status_code == 200
+        assert explicit.json()["user"]["email"] == email
+        assert explicit.json()["user"]["role"] == role
+        assert explicit.json()["access_token"]
 
     seeded = client.get(
         "/api/transactions",
@@ -142,7 +143,7 @@ def test_separate_role_portals_enforce_login_role(client: TestClient) -> None:
         ("warga", "warga@elpijix.id"),
     ]
     for role, email in accounts:
-        assert client.post(f"/api/auth/demo/{role}").status_code == 200
+        assert client.post(f"/api/auth/demo/{role}").status_code == 403
         allowed = client.post(
             "/api/auth/login", json={"email": email, "password": "demo1234", "role": role}
         )
@@ -1480,3 +1481,555 @@ def test_reset_ledger_data_zeroes_activity_and_keeps_accounts(tmp_path: Any) -> 
             assert saved_goal is not None and saved_goal.current_amount == 0.0
     finally:
         engine.dispose()
+
+
+def test_jwt_secret_required_and_placeholder_rejected(monkeypatch: pytest.MonkeyPatch) -> None:
+    from app.config import Settings
+
+    monkeypatch.delenv("ELPIJI_JWT_SECRET", raising=False)
+    with pytest.raises(RuntimeError):
+        Settings()
+    monkeypatch.setenv("ELPIJI_JWT_SECRET", "short")
+    with pytest.raises(RuntimeError):
+        Settings()
+    for placeholder in (
+        "replace-with-at-least-32-random-characters",
+        "elpijix-local-demo-secret-change-before-production-2026",
+    ):
+        monkeypatch.setenv("ELPIJI_JWT_SECRET", placeholder)
+        with pytest.raises(RuntimeError):
+            Settings()
+    valid = "v" * 40
+    monkeypatch.setenv("ELPIJI_JWT_SECRET", valid)
+    assert Settings().jwt_secret == valid
+
+
+def test_demo_login_disabled_by_default(client: TestClient) -> None:
+    from app.config import Settings
+
+    assert Settings().demo_login_enabled is False
+    for role in ("admin", "petugas", "warga"):
+        response = client.post(f"/api/auth/demo/{role}")
+        assert response.status_code == 403, response.text
+        assert "Login demo" in response.json()["detail"]
+    payload = client.post("/api/auth/demo-login", json={"role": "admin"})
+    assert payload.status_code == 403
+    assert client.post("/api/auth/demo/unknown").status_code == 422
+
+
+def test_cors_uses_configured_origins_not_wildcard(client: TestClient) -> None:
+    from app.config import settings
+
+    allowed = settings.cors_origins[0]
+    preflight = client.options(
+        "/api/auth/login",
+        headers={
+            "Origin": allowed,
+            "Access-Control-Request-Method": "POST",
+            "Access-Control-Request-Headers": "content-type, authorization",
+        },
+    )
+    assert preflight.status_code == 200
+    assert preflight.headers.get("access-control-allow-origin") == allowed
+    assert preflight.headers.get("access-control-allow-origin") != "*"
+
+    evil = client.options(
+        "/api/auth/login",
+        headers={"Origin": "https://evil.example", "Access-Control-Request-Method": "POST"},
+    )
+    assert evil.headers.get("access-control-allow-origin") in (None, "")
+    assert evil.headers.get("access-control-allow-origin") != "*"
+
+    evil_get = client.get("/api/health", headers={"Origin": "https://evil.example"})
+    assert evil_get.status_code == 200
+    assert "access-control-allow-origin" not in evil_get.headers
+
+    allowed_get = client.get("/api/health", headers={"Origin": allowed})
+    assert allowed_get.headers.get("access-control-allow-origin") == allowed
+
+
+def test_forged_jwt_with_old_default_secret_rejected(client: TestClient) -> None:
+    import jwt
+
+    with SessionLocal() as db:
+        admin = db.execute(select(User).where(User.role == "admin")).scalar_one()
+        now = datetime.now(timezone.utc)
+        forged = jwt.encode(
+            {
+                "sub": str(admin.id),
+                "role": "admin",
+                "email": admin.email,
+                "iat": int(now.timestamp()),
+                "exp": int((now + timedelta(minutes=30)).timestamp()),
+                "iss": "elpijix",
+            },
+            "elpijix-local-demo-secret-change-before-production-2026",
+            algorithm="HS256",
+        )
+    for path in ("/api/dashboard", "/api/ml/profit-prediction"):
+        response = client.get(path, headers={"Authorization": f"Bearer {forged}"})
+        assert response.status_code == 401, response.text
+
+
+def test_ml_zero_data_reports_zero_metrics_and_no_fake_clusters(tmp_path: Any) -> None:
+    from pathlib import Path
+
+    from sqlalchemy import create_engine
+    from sqlalchemy.orm import Session
+
+    from app.database import Base
+    from app.routers.ml import _augment_insights
+    from app.schemas import MlInsights
+    from app.services.ml_engine import (
+        build_bundle,
+        forecast_payload,
+        insights_payload,
+        invalidate_bundle,
+    )
+
+    engine = create_engine(f"sqlite:///{(Path(str(tmp_path)) / 'zero-ml.db').as_posix()}")
+    Base.metadata.create_all(engine)
+    try:
+        with Session(engine) as db:
+            invalidate_bundle()
+            bundle = build_bundle(db, scan=True)
+            assert bundle.transaction_count == 0
+            assert bundle.data_available is False
+            payload = _augment_insights(insights_payload(), db)
+            validated = MlInsights.model_validate(payload)
+            assert validated.transaction_count == 0
+            assert validated.data_available is False
+            assert validated.accuracy_percent == 0.0
+            assert validated.r2_score == 0.0
+            assert validated.mae_rupiah == 0.0
+            assert validated.rmse_rupiah == 0.0
+            assert validated.anomaly_rate_percent == 0.0
+            assert validated.clusters == []
+            assert validated.top_drivers == []
+            assert validated.persona.label == "Belum Ada Data"
+            assert validated.persona.points == []
+            assert validated.persona.clusters == []
+            assert len(validated.forecast_30.points) == 30
+            assert all(point.predicted == 0.0 for point in validated.forecast_30.points)
+            forecast = forecast_payload(7)
+            assert forecast["expense"]["predicted_total"] == 0.0
+            assert forecast["income"]["predicted_total"] == 0.0
+            assert forecast["net"]["predicted_total"] == 0.0
+            assert len(forecast["expense"]["points"]) == 7
+            assert all(point["predicted"] == 0.0 for point in forecast["expense"]["points"])
+    finally:
+        invalidate_bundle()
+        engine.dispose()
+
+
+def test_profit_prediction_trims_leading_zero_days_and_is_fresh(tmp_path: Any) -> None:
+    from calendar import monthrange
+    from pathlib import Path
+
+    from sqlalchemy import create_engine
+    from sqlalchemy.orm import Session
+
+    from app.database import Base
+    from app.models import Transaction, User
+    from app.services.common import local_now
+    from app.services.profit_model import profit_prediction_payload
+
+    engine = create_engine(f"sqlite:///{(Path(str(tmp_path)) / 'profit-trim.db').as_posix()}")
+    Base.metadata.create_all(engine)
+    try:
+        with Session(engine) as db:
+            with pytest.raises(ValueError, match="Belum ada transaksi"):
+                profit_prediction_payload(db)
+
+            user = User(
+                full_name="Tes Profit",
+                email="profit-test@example.id",
+                hashed_password="not-a-real-hash",
+                role="admin",
+                organization_name="Tes",
+            )
+            db.add(user)
+            db.flush()
+            now = local_now()
+            tx_time = datetime.now(timezone.utc)
+            db.add(
+                Transaction(
+                    user_id=user.id,
+                    title="Penjualan LPG 3 kg (Melon)",
+                    amount=20_000.0,
+                    type="income",
+                    category="Penjualan LPG 3 kg (Melon)",
+                    cylinder_variant="LPG 3 kg (Melon)",
+                    cylinder_qty=1,
+                    payment_method="QRIS",
+                    transaction_date=tx_time,
+                )
+            )
+            db.commit()
+
+            payload = profit_prediction_payload(db)
+            days_remaining = monthrange(now.year, now.month)[1] - now.day
+            assert payload["actual"]["income"] == 20_000.0
+            assert payload["actual"]["expense"] == 0.0
+            assert len(payload["history"]) == 1
+            assert payload["history"][0]["month"] == f"{now.year:04d}-{now.month:02d}"
+            if days_remaining > 0:
+                assert payload["projected_remaining"]["income"] == pytest.approx(
+                    20_000.0 * days_remaining, abs=1.0
+                )
+                assert payload["projected_month_end"]["income"] == pytest.approx(
+                    20_000.0 + 20_000.0 * days_remaining, abs=1.0
+                )
+                assert payload["projected_remaining"]["expense"] == 0.0
+                assert payload["prediction"] == "profit"
+                assert payload["probability_profit"] == 1.0
+
+            # Tanga cache/fingerprint: pengeluaran baru langsung tercermin pada panggilan berikutnya.
+            db.add(
+                Transaction(
+                    user_id=user.id,
+                    title="Operasional Armada & BBM Truk",
+                    amount=15_000.0,
+                    type="expense",
+                    category="Operasional Armada & BBM Truk",
+                    cylinder_variant="Non-Tabung / Operasional",
+                    cylinder_qty=0,
+                    payment_method="Tunai / Cash",
+                    transaction_date=tx_time,
+                )
+            )
+            db.commit()
+            refreshed = profit_prediction_payload(db)
+            assert refreshed["actual"]["income"] == 20_000.0
+            assert refreshed["actual"]["expense"] == 15_000.0
+            if days_remaining > 0:
+                assert refreshed["projected_remaining"]["income"] == pytest.approx(
+                    20_000.0 * days_remaining, abs=1.0
+                )
+                assert refreshed["projected_remaining"]["expense"] == pytest.approx(
+                    15_000.0 * days_remaining, abs=1.0
+                )
+    finally:
+        engine.dispose()
+
+
+BOOKKEEPING_TEST_KEY = "bookkeeping-dedicated-key-test-0123456789abcdef"
+_XLSX_NS = "http://schemas.openxmlformats.org/spreadsheetml/2006/main"
+_XLSX_MEDIA_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+
+
+def _load_xlsx(raw: bytes) -> dict[str, dict[str, dict[str, Any]]]:
+    import xml.etree.ElementTree as ET
+    import zipfile
+
+    with zipfile.ZipFile(io.BytesIO(raw)) as archive:
+        names = set(archive.namelist())
+        for required in (
+            "[Content_Types].xml",
+            "_rels/.rels",
+            "xl/workbook.xml",
+            "xl/_rels/workbook.xml.rels",
+            "xl/styles.xml",
+            "docProps/core.xml",
+            "docProps/app.xml",
+        ):
+            assert required in names
+        for index in range(1, 6):
+            assert f"xl/worksheets/sheet{index}.xml" in names
+
+        ns = f"{{{_XLSX_NS}}}"
+        workbook = ET.fromstring(archive.read("xl/workbook.xml"))
+        sheet_names = [sheet.get("name") for sheet in workbook.iter(f"{ns}sheet")]
+        assert sheet_names == ["Ringkasan", "Harian", "Mingguan", "Bulanan", "Detail"]
+        calc_pr = workbook.find(f"{ns}calcPr")
+        assert calc_pr is not None and calc_pr.get("fullCalcOnLoad") == "1"
+
+        sheets: dict[str, dict[str, dict[str, Any]]] = {}
+        for sheet_name, index in zip(sheet_names, range(1, 6)):
+            root = ET.fromstring(archive.read(f"xl/worksheets/sheet{index}.xml"))
+            cells: dict[str, dict[str, Any]] = {}
+            for cell in root.iter(f"{ns}c"):
+                formula = cell.find(f"{ns}f")
+                value = cell.find(f"{ns}v")
+                inline = cell.find(f"{ns}is/{ns}t")
+                cells[cell.get("r", "")] = {
+                    "formula": formula.text if formula is not None else None,
+                    "value": value.text if value is not None else None,
+                    "text": (inline.text or "") if inline is not None else None,
+                }
+            sheets[str(sheet_name)] = cells
+    return sheets
+
+
+def _all_formulas(sheets: dict[str, dict[str, dict[str, Any]]]) -> list[str]:
+    return [
+        cell["formula"]
+        for cells in sheets.values()
+        for cell in cells.values()
+        if cell["formula"] is not None
+    ]
+
+
+def test_bookkeeping_xlsx_access_filters_formulas_and_audit(
+    client: TestClient,
+    admin_headers: dict[str, str],
+    petugas_headers: dict[str, str],
+    warga_headers: dict[str, str],
+) -> None:
+    from app.config import settings
+
+    endpoint = "/api/bookkeeping/export.xlsx"
+
+    # Akses: wajib API key atau sesi admin; petugas/warga ditolak.
+    assert client.get(endpoint).status_code == 401
+    assert client.get(endpoint, headers={"X-API-Key": "wrong-key"}).status_code == 401
+    assert client.get(endpoint, headers={"Authorization": "Bearer invalid"}).status_code == 401
+    assert client.get(endpoint, headers=warga_headers).status_code == 403
+    assert client.get(endpoint, headers=petugas_headers).status_code == 403
+    assert client.get(endpoint, headers={**admin_headers, "X-API-Key": "wrong-key"}).status_code == 401
+
+    # Siapkan tiga transaksi nyata pada rentang uji yang terisolasi (Maret-April 2031).
+    samples = [
+        {
+            "title": "Penjualan LPG 3 kg (Melon)",
+            "amount": 20_000,
+            "type": "income",
+            "category": "Penjualan LPG 3 kg (Melon)",
+            "cylinder_variant": "LPG 3 kg (Melon)",
+            "cylinder_qty": 1,
+            "payment_method": "Tunai / Cash",
+            "counterparty_name": "Pangkalan Uji Excel",
+            "notes": "baris uji excel",
+            "transaction_date": "2031-03-03T09:00:00+07:00",
+        },
+        {
+            "title": "Operasional Armada & BBM Truk",
+            "amount": 15_000,
+            "type": "expense",
+            "category": "Operasional Armada & BBM Truk",
+            "cylinder_variant": "Non-Tabung / Operasional",
+            "cylinder_qty": 0,
+            "payment_method": "Tunai / Cash",
+            "counterparty_name": "SPBU Uji Excel",
+            "notes": "pengeluaran uji",
+            "transaction_date": "2031-03-10T10:30:00+07:00",
+        },
+        {
+            "title": "Penjualan LPG 3 kg (Melon)",
+            "amount": 30_000,
+            "type": "income",
+            "category": "Penjualan LPG 3 kg (Melon)",
+            "cylinder_variant": "LPG 3 kg (Melon)",
+            "cylinder_qty": 2,
+            "payment_method": "QRIS",
+            "counterparty_name": "Pangkalan Uji April",
+            "transaction_date": "2031-04-01T08:15:00+07:00",
+        },
+    ]
+    for sample in samples:
+        created = client.post("/api/transactions", headers=admin_headers, json=sample)
+        assert created.status_code == 201, created.text
+
+    assert client.get(endpoint, params={"date_from": "2031-03-31", "date_to": "2031-03-01"}, headers=admin_headers).status_code == 422
+
+    # Fallback key: BOOKKEEPING_API_KEY kosong -> PROFIT_PREDICTION_API_KEY.
+    by_key = client.get(endpoint, headers={"X-API-Key": PROFIT_TEST_API_KEY})
+    assert by_key.status_code == 200, by_key.text
+    assert by_key.headers["content-type"].startswith(_XLSX_MEDIA_TYPE)
+    assert by_key.headers["content-disposition"].startswith('attachment; filename="elpijix-pembukuan-')
+    assert by_key.headers["content-disposition"].endswith('.xlsx"')
+    assert by_key.headers["cache-control"] == "no-store"
+    assert PROFIT_TEST_API_KEY not in by_key.text
+    assert PROFIT_TEST_API_KEY.encode() not in by_key.content
+    assert by_key.content[:2] == b"PK"
+
+    # Alias tersembunyi juga melayani unduhan yang sama.
+    for alias in ("/api/transactions/export.xlsx", "/api/bookkeeping/export"):
+        response = client.get(alias, headers=admin_headers)
+        assert response.status_code == 200, response.text
+        assert response.headers["content-type"].startswith(_XLSX_MEDIA_TYPE)
+        _load_xlsx(response.content)
+
+    # Filter rentang tanggal: hanya 2 transaksi Maret pada sheet Detail.
+    filtered = client.get(
+        endpoint,
+        headers=admin_headers,
+        params={"date_from": "2031-03-01", "date_to": "2031-03-31"},
+    )
+    assert filtered.status_code == 200, filtered.text
+    assert admin_headers["Authorization"] not in filtered.text
+    sheets = _load_xlsx(filtered.content)
+
+    for sheet in sheets.values():
+        for cell in sheet.values():
+            formula = cell["formula"] or ""
+            # Detail: A=ID, B=Tanggal, C=Waktu, D=Jenis, E=Judul, F=Kategori, G=Nominal.
+            assert "Detail!$C" not in formula, formula
+            assert "Detail!$F" not in formula, formula
+
+    detail = sheets["Detail"]
+    assert detail["A1"]["text"] == "ID"
+    assert detail["D1"]["text"] == "Jenis"
+    assert detail["G1"]["text"] == "Nominal IDR"
+    assert detail["B2"]["value"] == str((date(2031, 3, 3) - date(1899, 12, 30)).days)
+    assert detail["C2"]["text"] == "09:00"
+    assert detail["D2"]["text"] == "Pemasukan"
+    assert detail["E2"]["text"] == "Penjualan LPG 3 kg (Melon)"
+    assert detail["G2"]["value"] == "20000"
+    assert detail["H2"]["text"] == "LPG 3 kg (Melon)"
+    assert detail["I2"]["value"] == "1"
+    assert detail["K2"]["text"] == "Pangkalan Uji Excel"
+    assert detail["M2"]["text"] == "baris uji excel"
+    assert detail["N2"]["text"]
+    assert detail["D3"]["text"] == "Pengeluaran"
+    assert detail["G3"]["value"] == "15000"
+    assert "A4" not in detail
+
+    ringkasan = sheets["Ringkasan"]
+    assert ringkasan["B5"]["formula"] == "COUNT(Detail!$A$2:$A$3)"
+    assert ringkasan["B8"]["formula"] == 'SUMIFS(Detail!$G$2:$G$3,Detail!$D$2:$D$3,"Pemasukan")'
+    assert ringkasan["B9"]["formula"] == 'SUMIFS(Detail!$G$2:$G$3,Detail!$D$2:$D$3,"Pengeluaran")'
+    assert ringkasan["B10"]["formula"] == "B8-B9"
+    assert ringkasan["B11"]["formula"] == "COUNT(Detail!$A$2:$A$3)"
+    assert 'AVERAGEIF(Harian!$B$2:$B$9,">0")' in ringkasan["B12"]["formula"]
+
+    harian = sheets["Harian"]
+    assert harian["A2"]["value"] == str((date(2031, 3, 3) - date(1899, 12, 30)).days)
+    assert harian["A9"]["value"] == str((date(2031, 3, 10) - date(1899, 12, 30)).days)
+    assert harian["B2"]["formula"] == 'SUMIFS(Detail!$G$2:$G$3,Detail!$B$2:$B$3,$A2,Detail!$D$2:$D$3,"Pemasukan")'
+    assert harian["C2"]["formula"] == 'SUMIFS(Detail!$G$2:$G$3,Detail!$B$2:$B$3,$A2,Detail!$D$2:$D$3,"Pengeluaran")'
+    assert harian["D2"]["formula"] == "B2-C2"
+    assert harian["E2"]["formula"] == "COUNTIF(Detail!$B$2:$B$3,$A2)"
+    assert harian["A10"]["text"] == "TOTAL"
+    assert harian["B10"]["formula"] == "SUM(B2:B9)"
+    assert harian["E10"]["formula"] == "SUM(E2:E9)"
+
+    formulas = _all_formulas(sheets)
+    assert any(f.startswith("SUMIFS(Harian!$B:$B") and '">="&$B2' in f for f in formulas)
+    mingguan = sheets["Mingguan"]
+    assert any((cell["formula"] or "").startswith("SUM(") for cell in mingguan.values())
+    assert any((cell["formula"] or "").startswith("SUMIFS(Harian!$B:$B") for cell in mingguan.values())
+
+    bulanan = sheets["Bulanan"]
+    assert bulanan["A2"]["text"] == "2031-03"
+    assert bulanan["B2"]["text"] == "Maret 2031"
+    assert bulanan["E2"]["formula"].startswith("SUMIFS(Harian!$B:$B")
+    assert bulanan["G2"]["formula"] == "E2-F2"
+    assert bulanan["H2"]["formula"].startswith("SUMIFS(Harian!$E:$E")
+    assert bulanan["A3"]["text"] == "TOTAL"
+    assert bulanan["E3"]["formula"] == "SUM(E2:E2)"
+    assert all(cell["formula"] is not None for cell in [bulanan["E2"], bulanan["F2"], bulanan["H2"]])
+    assert len(formulas) > 20
+
+    # Filter tipe: hanya pengeluaran.
+    expense_only = client.get(
+        endpoint,
+        headers=admin_headers,
+        params={"date_from": "2031-03-01", "date_to": "2031-03-31", "type": "expense"},
+    )
+    assert expense_only.status_code == 200, expense_only.text
+    expense_sheets = _load_xlsx(expense_only.content)
+    assert expense_sheets["Detail"]["D2"]["text"] == "Pengeluaran"
+    assert expense_sheets["Detail"]["G2"]["value"] == "15000"
+    assert "A3" not in expense_sheets["Detail"]
+    assert expense_sheets["Ringkasan"]["B5"]["formula"] == "COUNT(Detail!$A$2:$A$2)"
+    assert any(
+        (cell["formula"] or "").startswith("SUM(") for cell in expense_sheets["Mingguan"].values()
+    )
+
+    # Zero-data: workbook tetap valid, 5 sheet, angka 0 dan pesan jujur.
+    empty = client.get(
+        endpoint,
+        headers={"X-API-Key": PROFIT_TEST_API_KEY},
+        params={"date_from": "2035-01-01", "date_to": "2035-01-02"},
+    )
+    assert empty.status_code == 200, empty.text
+    empty_sheets = _load_xlsx(empty.content)
+    assert set(empty_sheets) == {"Ringkasan", "Harian", "Mingguan", "Bulanan", "Detail"}
+    assert "Belum ada transaksi" in empty_sheets["Ringkasan"]["A19"]["text"]
+    assert empty_sheets["Ringkasan"]["B5"]["formula"] == "COUNT(Detail!$A$2:$A$2)"
+    assert empty_sheets["Ringkasan"]["B8"]["formula"] == 'SUMIFS(Detail!$G$2:$G$2,Detail!$D$2:$D$2,"Pemasukan")'
+    assert empty_sheets["Ringkasan"]["B12"]["value"] == "0"
+    assert "A2" not in empty_sheets["Detail"] and empty_sheets["Detail"]["N1"]["text"] == "Pengguna"
+    assert empty_sheets["Harian"]["A2"]["text"] == "TOTAL"
+    assert empty_sheets["Harian"]["B2"]["value"] == "0"
+    assert "A3" not in empty_sheets["Harian"]
+    assert empty_sheets["Mingguan"]["A2"]["text"] == "TOTAL"
+    assert empty_sheets["Mingguan"]["E2"]["value"] == "0"
+    assert empty_sheets["Bulanan"]["A2"]["text"] == "TOTAL"
+    assert empty_sheets["Bulanan"]["F2"]["value"] == "0"
+
+    # Server tanpa key: jalur X-API-Key 503, sesi admin tetap 200.
+    original_key = settings.bookkeeping_api_key
+    assert original_key == PROFIT_TEST_API_KEY
+    try:
+        object.__setattr__(settings, "bookkeeping_api_key", "")
+        assert client.get(endpoint, headers={"X-API-Key": "anything"}).status_code == 503
+        assert client.get(endpoint, headers=admin_headers).status_code == 200
+
+        object.__setattr__(settings, "bookkeeping_api_key", BOOKKEEPING_TEST_KEY)
+        assert client.get(endpoint, headers={"X-API-Key": PROFIT_TEST_API_KEY}).status_code == 401
+        dedicated = client.get(endpoint, headers={"X-API-Key": BOOKKEEPING_TEST_KEY})
+        assert dedicated.status_code == 200, dedicated.text
+        assert BOOKKEEPING_TEST_KEY not in dedicated.text
+        assert BOOKKEEPING_TEST_KEY.encode() not in dedicated.content
+        _load_xlsx(dedicated.content)
+    finally:
+        object.__setattr__(settings, "bookkeeping_api_key", original_key)
+
+    # Audit log mencatat ekspor tanpa membocorkan nilai key.
+    audit = client.get(
+        "/api/audit",
+        headers=admin_headers,
+        params={"action": "bookkeeping.export_xlsx"},
+    )
+    assert audit.status_code == 200, audit.text
+    entries = audit.json()
+    assert entries, "audit bookkeeping.export_xlsx harus tercatat"
+    vias = {entry["detail"].get("via") for entry in entries}
+    assert "admin_session" in vias and "api_key" in vias
+    for entry in entries:
+        assert set(entry["detail"]) >= {"rows", "type", "category", "date_from", "date_to", "via"}
+        assert entry["detail"]["via"] in {"admin_session", "api_key"}
+        assert not any("key" in field.lower() for field in entry["detail"].keys())
+        assert "test-profit-prediction-key" not in json.dumps(entry["detail"]).lower()
+        assert "bookkeeping-dedicated-key" not in json.dumps(entry["detail"]).lower()
+    assert PROFIT_TEST_API_KEY not in audit.text
+    assert BOOKKEEPING_TEST_KEY not in audit.text
+
+    meta = client.get("/api/meta").json()
+    export_info = meta["bookkeeping_export"]
+    assert export_info["endpoint"] == endpoint
+    assert export_info["format"] == "xlsx"
+    assert export_info["auth_header"] == "X-API-Key"
+    assert export_info["admin_session_allowed"] is True
+    assert export_info["api_key_configured"] is True
+    assert export_info["sheets"] == ["Ringkasan", "Harian", "Mingguan", "Bulanan", "Detail"]
+    assert PROFIT_TEST_API_KEY not in json.dumps(meta)
+
+
+def test_bookkeeping_key_falls_back_to_profit_and_groq_keys(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from app.config import Settings
+
+    for variable in (
+        "BOOKKEEPING_API_KEY",
+        "PROFIT_PREDICTION_API_KEY",
+        "GROQ_API_KEY",
+        "GROQ_DASHBOARD_KEY",
+    ):
+        monkeypatch.delenv(variable, raising=False)
+    assert Settings().bookkeeping_api_key == ""
+
+    monkeypatch.setenv("GROQ_DASHBOARD_KEY", "dashboard-groq-key-for-fallback-test")
+    assert Settings().bookkeeping_api_key == "dashboard-groq-key-for-fallback-test"
+
+    monkeypatch.setenv("GROQ_API_KEY", "shared-groq-key-for-fallback-test")
+    assert Settings().bookkeeping_api_key == "shared-groq-key-for-fallback-test"
+
+    monkeypatch.setenv("PROFIT_PREDICTION_API_KEY", "dedicated-profit-key-for-fallback-test")
+    assert Settings().bookkeeping_api_key == "dedicated-profit-key-for-fallback-test"
+
+    monkeypatch.setenv("BOOKKEEPING_API_KEY", "dedicated-bookkeeping-key-for-test")
+    assert Settings().bookkeeping_api_key == "dedicated-bookkeeping-key-for-test"

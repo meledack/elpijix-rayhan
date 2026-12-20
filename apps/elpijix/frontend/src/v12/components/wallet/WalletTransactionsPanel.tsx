@@ -130,7 +130,7 @@ export function WalletTransactionsPanel({
         <div className="flex flex-1 flex-col justify-between divide-y divide-[var(--v12-border-subtle)]">
           {transactions.map((tx, index) => {
             const state = states[index] ?? "normal";
-            const Icon = ICON_MAP[tx.icon];
+            const Icon = ICON_MAP[tx.icon] ?? ReceiptText;
             const isIncome = tx.type === "income";
             return (
               <button

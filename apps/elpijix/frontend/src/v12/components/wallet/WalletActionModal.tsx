@@ -562,7 +562,11 @@ function OtherMenu({ cardNumber, cardRevealed, onQuickAction }: OtherMenuProps) 
           ELPIJI-X PAY
         </span>
         <span className="v12-wallet-mono text-[11px] text-[var(--v12-text-inverse)]">
-          {cardRevealed ? cardNumber : "••••  ••••  ••••  4821"}
+          {cardRevealed && cardNumber
+            ? cardNumber
+            : cardNumber
+              ? "••••  ••••  ••••  ••••"
+              : "Nomor kartu belum tersedia"}
         </span>
       </div>
 
@@ -606,7 +610,9 @@ const DAILY_LIMIT_PRESETS = [1_000_000, 2_500_000, 5_000_000, 10_000_000] as con
 
 function LimitsForm({ limits, quota, role, onSaveLimits, onClose }: LimitsFormProps) {
   const [dailyLimit, setDailyLimit] = useState(limits.dailyLimit);
-  const [subsidyQuota, setSubsidyQuota] = useState(() => (limits.subsidyQuota > 0 ? limits.subsidyQuota : quota.total || 6));
+  const [subsidyQuota, setSubsidyQuota] = useState(() =>
+    limits.subsidyQuota > 0 ? limits.subsidyQuota : Math.max(0, quota.total),
+  );
 
   const error = useMemo<string | null>(() => {
     if (dailyLimit < 10_000) return "Batas harian minimal Rp 10.000.";
@@ -664,7 +670,9 @@ function LimitsForm({ limits, quota, role, onSaveLimits, onClose }: LimitsFormPr
             />
           </label>
           <p className="v12-wallet-note">
-            Sisa kuota saat ini {quota.remaining} dari {quota.total}. Isi 0 untuk mengikuti kuota akun.
+            {quota.total > 0
+              ? `Sisa kuota saat ini ${quota.remaining} dari ${quota.total}. Isi 0 untuk mengikuti kuota akun.`
+              : "Belum ada kuota subsidi tercatat untuk akun ini. Isi 0 untuk mengikuti kuota akun."}
           </p>
         </>
       ) : (

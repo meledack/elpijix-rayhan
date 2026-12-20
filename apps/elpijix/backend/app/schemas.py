@@ -596,6 +596,7 @@ class MlInsights(BaseModel):
     trained_at: datetime
     transaction_count: int
     anomaly_count: int
+    data_available: bool = False
     expense_metrics: MetricSet
     income_metrics: MetricSet
     drivers: list[DriverItem]

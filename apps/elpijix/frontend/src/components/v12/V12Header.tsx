@@ -86,9 +86,11 @@ export function V12Header({ page, search, onSearchChange, alerts, demoActive, on
   const bellRef = useRef<HTMLDivElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
 
-  const role: Role = user?.role ?? "admin";
+  const role: Role = user?.role ?? "warga";
   const meta = ROLE_META[role];
-  const avatarText = useMemo(() => (user?.full_name ? initials(user.full_name) : "RH"), [user?.full_name]);
+  const avatarText = useMemo(() => (user?.full_name?.trim() ? initials(user.full_name) : "?"), [user?.full_name]);
+  const displayName = user?.full_name?.trim() || "Pengguna";
+  const displayEmail = user?.email?.trim() || "—";
   const workspaceLinks = WORKSPACE_LINKS[role];
 
   useEffect(() => {
@@ -193,7 +195,7 @@ export function V12Header({ page, search, onSearchChange, alerts, demoActive, on
               aria-expanded={bellOpen}
             >
               <Bell className="h-[18px] w-[18px]" />
-              <span className="v12-pulse-dot" aria-hidden="true" />
+              {alerts.length > 0 ? <span className="v12-pulse-dot" aria-hidden="true" /> : null}
             </button>
             {bellOpen ? (
               <div className="v12-popover w-[min(86vw,330px)] p-3" role="dialog" aria-label="Notifikasi operasional">
@@ -201,8 +203,19 @@ export function V12Header({ page, search, onSearchChange, alerts, demoActive, on
                   <p className="text-[11px] font-extrabold uppercase tracking-[0.12em]" style={{ color: "var(--v12-text-muted)" }}>
                     Notifikasi Operasional
                   </p>
-                  <span className="v12-chip is-primary">3 terbaru</span>
+                  <span className="v12-chip is-primary">
+                    {alerts.length > 0 ? `${alerts.length} terbaru` : "Belum ada notifikasi"}
+                  </span>
                 </div>
+                {alerts.length === 0 ? (
+                  <p
+                    className="rounded-2xl px-3 py-4 text-center text-[11px] font-medium leading-relaxed"
+                    style={{ color: "var(--v12-text-muted)", border: "1px dashed var(--v12-border-subtle)" }}
+                    role="status"
+                  >
+                    Belum ada notifikasi operasional.
+                  </p>
+                ) : (
                 <div className="space-y-1.5">
                   {alerts.map((alert) => (
                     <div
@@ -225,6 +238,7 @@ export function V12Header({ page, search, onSearchChange, alerts, demoActive, on
                     </div>
                   ))}
                 </div>
+                )}
               </div>
             ) : null}
           </div>
@@ -247,10 +261,10 @@ export function V12Header({ page, search, onSearchChange, alerts, demoActive, on
               <div className="v12-popover max-h-[72vh] w-[262px] overflow-y-auto p-2" role="menu" aria-label="Menu profil dan ruang kerja">
                 <div className="px-2.5 pb-2 pt-1.5">
                   <p className="text-sm font-extrabold" style={{ color: "var(--v12-text-primary)" }}>
-                    {user?.full_name ?? "Rahmat Hidayat"}
+                    {displayName}
                   </p>
                   <p className="text-[11px]" style={{ color: "var(--v12-text-muted)" }}>
-                    {user?.email ?? "admin@elpijix.id"}
+                    {displayEmail}
                   </p>
                   <div className="mt-2 flex flex-wrap gap-1.5">
                     <span className="v12-chip is-primary">{meta.label}</span>

@@ -41,17 +41,30 @@ router = APIRouter(prefix="/ml", tags=["Machine Learning"])
 
 def _augment_insights(payload: dict[str, Any], db: DbSession) -> dict[str, Any]:
     """Add the flat spec fields on top of the rich nested insights payload."""
-    metrics = payload.get("expense_metrics") or {}
     transaction_count = int(payload.get("transaction_count") or 0)
     anomaly_count = int(payload.get("anomaly_count") or 0)
+    data_available = bool(payload.get("data_available")) and transaction_count > 0
+    metrics = payload.get("expense_metrics") or {}
+    if data_available:
+        raw_r2 = float(metrics.get("r2") or 0.0)
+        raw_mae = float(metrics.get("mae") or 0.0)
+        raw_rmse = float(metrics.get("rmse") or 0.0)
+    else:
+        raw_r2 = raw_mae = raw_rmse = 0.0
+        zero_metrics = {"r2": 0.0, "mae": 0.0, "rmse": 0.0}
+        payload["expense_metrics"] = dict(zero_metrics)
+        payload["income_metrics"] = dict(zero_metrics)
     persona = payload.get("persona") or {}
     flagged = anomaly_payloads(db, include_reviewed=True).get("items", [])
     payload.update(
         {
-            "accuracy_percent": round(float(metrics.get("r2", 0.0)) * 100, 2),
-            "r2_score": round(float(metrics.get("r2", 0.0)), 4),
-            "mae_rupiah": round(float(metrics.get("mae", 0.0)), 2),
-            "rmse_rupiah": round(float(metrics.get("rmse", 0.0)), 2),
+            "data_available": data_available,
+            "accuracy_percent": (
+                round(max(0.0, min(1.0, raw_r2)) * 100, 2) if data_available else 0.0
+            ),
+            "r2_score": round(raw_r2, 4),
+            "mae_rupiah": round(raw_mae, 2),
+            "rmse_rupiah": round(raw_rmse, 2),
             "anomaly_rate_percent": (
                 round(anomaly_count / transaction_count * 100, 2) if transaction_count else 0.0
             ),

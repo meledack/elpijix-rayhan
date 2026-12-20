@@ -28,12 +28,14 @@ function pillAlignClass(index: number, count: number): string {
 
 /**
  * Kartu Perbandingan Tahunan — 12 batang Jan–Des + ghost tahun lalu.
- * Odometer total `98.640.000`, pill `+31%`, 3 garis bantu dashed, batang stagger
- * scaleY(0→1) dengan ease bounce, pill & tip dot `Des · 14,9 jt` muncul di atas
- * batang aktif; hover/tap memindahkan highlight + pill ke bulan lain lalu reset ke Des.
+ * Odometer total tahunan, pill delta YoY, 3 garis bantu dashed, batang stagger
+ * scaleY(0→1) dengan ease bounce, pill & tip dot bulan aktif; hover/tap
+ * memindahkan highlight + pill ke bulan lain lalu reset ke bulan terakhir.
  */
 export function AnnualComparisonCard({ annual, revealVersion, searchState, className }: AnnualComparisonCardProps) {
   const months = annual.months;
+  const currentYear = new Date().getFullYear();
+  const comparisonLabel = `Rp · ${currentYear - 1} vs ${currentYear}`;
   const lastIndex = Math.max(0, months.length - 1);
   const chartRef = useRef<HTMLDivElement>(null);
 
@@ -153,11 +155,18 @@ export function AnnualComparisonCard({ annual, revealVersion, searchState, class
           ariaLabel={`Rp ${formatNumberId(annual.total)}`}
         />
         <span className="ml-2.5 whitespace-nowrap text-[13px] sm:text-[14px] font-medium text-[var(--v12-text-muted)]">
-          Rp · 2025 vs 2026
+          {comparisonLabel}
         </span>
       </div>
 
       <div className="relative flex min-h-[185px] w-full flex-1 flex-col justify-end pt-10">
+        {annual.total <= 0 ? (
+          <div className="pointer-events-none absolute inset-0 z-[5] flex items-center justify-center">
+            <span className="rounded-full border border-[var(--v12-border-subtle)] bg-[var(--v12-surface-card-strong)] px-3 py-1 text-[11px] font-semibold text-[var(--v12-text-muted)] shadow-[var(--v12-shadow-chip)] backdrop-blur-md">
+              Belum ada pendapatan tahunan tercatat
+            </span>
+          </div>
+        ) : null}
         <div ref={chartRef}>
           <div className="relative">
             {/* Tiga garis bantu horizontal dashed */}
@@ -170,12 +179,13 @@ export function AnnualComparisonCard({ annual, revealVersion, searchState, class
             <div
               className="relative grid h-[140px] grid-cols-12 items-end gap-1.5 sm:h-[155px] sm:gap-2.5"
               role="group"
-              aria-label="Grafik batang perbandingan penjualan 12 bulan tahun 2025 dan 2026"
+              aria-label={`Grafik batang perbandingan penjualan 12 bulan tahun ${currentYear - 1} dan ${currentYear}`}
             >
               {months.map((month, index) => {
                 const active = index === activeIndex;
                 const barHeight = Math.max(4, month.percent);
                 const ghostHeight = Math.max(3, month.previousPercent);
+                const hasValue = month.value > 0;
                 return (
                   <button
                     key={`${month.label}-${index}`}
@@ -208,7 +218,7 @@ export function AnnualComparisonCard({ annual, revealVersion, searchState, class
                       aria-hidden="true"
                     />
 
-                    {active ? (
+                    {active && hasValue ? (
                       <>
                         <span
                           className="pointer-events-none absolute left-1/2 z-[3] -translate-x-1/2"

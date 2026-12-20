@@ -32,6 +32,10 @@ export function VirtualWalletCard({
   onToggleReveal,
   className,
 }: VirtualWalletCardProps) {
+  const hasCardNumber = cardNumberFull.trim().length > 0;
+  const cardLabel = revealed && hasCardNumber ? cardNumberFull : cardNumberMasked.trim();
+  const displayHolder = holderName.trim() || "—";
+  const displayExpiry = expiry.trim() || "—";
   const stageRef = useRef<HTMLDivElement>(null);
   const cardRef = useRef<HTMLDivElement>(null);
   const rectRef = useRef<DOMRect | null>(null);
@@ -106,7 +110,11 @@ export function VirtualWalletCard({
         role="button"
         tabIndex={0}
         aria-pressed={revealed}
-        aria-label={`Kartu virtual ELPIJI-X PAY ${cardNumberMasked} atas nama ${holderName}. Klik untuk ${revealed ? "menyembunyikan" : "menampilkan"} nomor kartu.`}
+        aria-label={
+          hasCardNumber
+            ? `Kartu virtual ELPIJI-X PAY ${cardNumberMasked} atas nama ${displayHolder}. Klik untuk ${revealed ? "menyembunyikan" : "menampilkan"} nomor kartu.`
+            : "Kartu virtual ELPIJI-X PAY. Nomor kartu belum tersedia."
+        }
         data-v12-wallet-card="1"
         onClick={onToggleReveal}
         onKeyDown={handleKeyDown}
@@ -140,21 +148,27 @@ export function VirtualWalletCard({
             </span>
           </div>
 
-          <p className="v12-wallet-number whitespace-nowrap text-[20px] font-semibold tracking-[0.14em] text-[var(--v12-text-inverse)] sm:text-[23px]">
-            {revealed ? cardNumberFull : cardNumberMasked}
-          </p>
+          {cardLabel ? (
+            <p className="v12-wallet-number whitespace-nowrap text-[20px] font-semibold tracking-[0.14em] text-[var(--v12-text-inverse)] sm:text-[23px]">
+              {cardLabel}
+            </p>
+          ) : (
+            <p className="v12-wallet-number text-[14px] font-semibold tracking-[0.04em] text-[var(--v12-text-inverse)] opacity-85 sm:text-[16px]">
+              Nomor kartu belum tersedia
+            </p>
+          )}
 
           <div className="flex items-end justify-between gap-3">
             <div className="min-w-0">
               <p className="text-[9px] font-bold uppercase tracking-[0.18em] text-[var(--v12-on-anchor-muted)]">PEMEGANG</p>
               <p className="mt-0.5 truncate text-[11px] font-extrabold uppercase tracking-[0.08em] text-[var(--v12-text-inverse)] sm:text-[12px]">
-                {holderName}
+                {displayHolder}
               </p>
             </div>
             <div className="shrink-0 text-right">
               <p className="text-[9px] font-bold uppercase tracking-[0.18em] text-[var(--v12-on-anchor-muted)]">BERLAKU</p>
               <p className="v12-tabular mt-0.5 text-[11px] font-extrabold tracking-[0.08em] text-[var(--v12-text-inverse)] sm:text-[12px]">
-                {expiry}
+                {displayExpiry}
               </p>
             </div>
           </div>

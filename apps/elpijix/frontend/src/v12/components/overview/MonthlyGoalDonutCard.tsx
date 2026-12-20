@@ -146,7 +146,7 @@ export function MonthlyGoalDonutCard({ target, revealVersion, searchState, class
             />
           </svg>
 
-          <div className="v12-donut-center">
+          <div className="v12-donut-center flex flex-col items-center">
             <SmoothCounter value={clamped} duration={1.1} delay={V12_REVEAL_DELAY} replayKey={revealVersion}>
               {(animated) => (
                 <span className="text-[40px] sm:text-[44px] font-extrabold v12-tabular leading-none text-[var(--v12-text-primary)]">
@@ -154,6 +154,11 @@ export function MonthlyGoalDonutCard({ target, revealVersion, searchState, class
                 </span>
               )}
             </SmoothCounter>
+            {target.target <= 0 ? (
+              <span className="mt-1 text-[10px] font-semibold text-[var(--v12-text-muted)]">
+                Belum ada target
+              </span>
+            ) : null}
           </div>
 
           <div className="v12-donut-pill pointer-events-none absolute left-1/2 top-full z-10 mt-2 -translate-x-1/2 translate-y-1 whitespace-nowrap rounded-full border border-[var(--v12-border-subtle)] bg-[var(--v12-surface-card-strong)] px-3 py-1 text-[11px] font-semibold text-[var(--v12-text-secondary)] opacity-0 shadow-[var(--v12-shadow-chip)] backdrop-blur-md transition-all duration-200 v12-tabular group-hover:translate-y-0 group-hover:opacity-100">

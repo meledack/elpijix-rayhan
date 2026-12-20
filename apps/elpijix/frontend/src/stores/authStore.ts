@@ -1,8 +1,16 @@
 import { create } from "zustand";
 import type { NavStyleMode, Role, UserProfile } from "../types";
-import { api } from "../lib/api";
+import { api, apiError } from "../lib/api";
 import { clearSession, persistNavStyle, persistRole, persistSession, restoreNativeSession } from "../lib/native";
 import { USER_STORAGE_KEY, TOKEN_STORAGE_KEY } from "../lib/api";
+
+/** Akun demo hasil seed awal (hanya ada bila DB pernah di-seed). */
+const DEMO_EMAILS: Record<Role, string> = {
+  admin: "admin@elpijix.id",
+  petugas: "petugas@elpijix.id",
+  warga: "warga@elpijix.id",
+};
+const DEMO_PASSWORD = "demo1234";
 
 interface AuthState {
   token: string;
@@ -96,15 +104,25 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   async demoLogin(role) {
     set({ status: "loading", error: null });
     try {
-      const response = await api.post<TokenResponse>(`/api/auth/demo/${role}`);
+      // Endpoint /api/auth/demo/{role} nonaktif secara default (403). Jembatan
+      // demo login memakai kredensial akun terdaftar lewat /api/auth/login.
+      const response = await api.post<TokenResponse>("/api/auth/login", {
+        email: DEMO_EMAILS[role],
+        password: DEMO_PASSWORD,
+        role,
+      });
+      if (response.data.user.role !== role) {
+        throw new Error(`Akun ini terdaftar sebagai ${response.data.user.role}, bukan ${role}.`);
+      }
       persist(response.data.access_token, response.data.user);
       set({ token: response.data.access_token, user: response.data.user, status: "authenticated" });
       await persistSession(response.data.access_token, JSON.stringify(response.data.user));
       await persistRole(role);
       await persistNavStyle(response.data.user.preferred_nav_style);
     } catch (error) {
-      set({ status: "error", error: error instanceof Error ? error.message : "Demo tidak tersedia." });
-      throw error;
+      const message = apiError(error);
+      set({ status: "error", error: message });
+      throw new Error(message);
     }
   },
 

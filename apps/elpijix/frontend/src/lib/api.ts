@@ -120,6 +120,39 @@ export async function pingServer(serverUrl = getServerUrl()): Promise<{ ok: bool
   }
 }
 
+export async function downloadBookkeepingXlsx(
+  params: Record<string, string | number | boolean | undefined> = {},
+): Promise<string> {
+  let response;
+  try {
+    response = await api.get<Blob>("/api/bookkeeping/export.xlsx", { params, responseType: "blob" });
+  } catch (error) {
+    // Respons error dengan responseType blob tetap membawa detail JSON dari API.
+    if (axios.isAxiosError(error) && error.response?.data instanceof Blob) {
+      let detail: string | null = null;
+      try {
+        const parsed = JSON.parse(await error.response.data.text()) as { detail?: string; message?: string };
+        detail = typeof parsed.detail === "string" ? parsed.detail : parsed.message || null;
+      } catch { /* bukan JSON */ }
+      if (detail) throw new Error(detail);
+    }
+    throw new Error(apiError(error));
+  }
+  const disposition = String(response.headers?.["content-disposition"] ?? "");
+  const matched = disposition.match(/filename="?([^";]+)"?/i);
+  const fallbackName = `elpijix-pembukuan-${new Date().toISOString().slice(0, 10)}.xlsx`;
+  const filename = matched?.[1] || fallbackName;
+  const url = URL.createObjectURL(response.data);
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = filename;
+  document.body.appendChild(anchor);
+  anchor.click();
+  anchor.remove();
+  URL.revokeObjectURL(url);
+  return filename;
+}
+
 export async function downloadCsv(filename: string, params: Record<string, string | number | boolean | undefined> = {}): Promise<void> {
   const response = await api.get<Blob>("/api/transactions/export.csv", { params, responseType: "blob" });
   const url = URL.createObjectURL(response.data);

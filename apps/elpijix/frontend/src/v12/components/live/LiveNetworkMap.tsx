@@ -15,7 +15,7 @@ const HUB = NOVA_LIVE_CENTER;
 
 type LabelSide = "left" | "right" | "top";
 
-/** Penempatan label keluar dari hub supaya tujuh nama wilayah tidak pernah bertumpuk. */
+/** Penempatan label keluar dari hub supaya nama wilayah tidak pernah bertumpuk. */
 const LABEL_SIDE: Record<NovaLiveNodeId, LabelSide> = {
   kemuning: "left",
   sukarami: "top",
@@ -53,7 +53,7 @@ interface LiveNetworkMapProps {
 
 /**
  * LiveNetworkMap — radar hub-and-spoke NOVA V12.
- * Satu agen utama + tujuh satelit, spoke menggambar dari hub, paket data
+ * Satu agen utama + satelit wilayah, spoke menggambar dari hub, paket data
  * berjalan ke hub, dan chip frosted menampilkan distrik/count/stok/timestamp.
  */
 export function LiveNetworkMap({
@@ -203,42 +203,57 @@ export function LiveNetworkMap({
               className="text-[40px] sm:text-[48px] font-extrabold tracking-tight text-[var(--v12-text-primary)] leading-[1.14]"
               ariaLabel={`${formatNumberId(liveCount)} pesanan aktif`}
             />
-            <span className="mb-1.5 inline-flex items-center gap-1 rounded-full bg-[var(--v12-accent-primary-soft)] px-2.5 py-1 text-[11px] font-extrabold text-[var(--v12-accent-positive)]">
-              +12/mnt
-            </span>
           </div>
 
           <p className="mt-1 text-[11px] font-medium text-[var(--v12-text-muted)]">
-            Distribusi tabung aktif dari tujuh wilayah Palembang.
+            {nodes.length > 0
+              ? "Distribusi tabung aktif dari wilayah layanan."
+              : "Belum ada aktivitas live dari wilayah layanan."}
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2 lg:justify-end">
-          <div className="v12-live-toggle" role="group" aria-label="Kontrol simulasi live">
-            <button
-              type="button"
-              className={cn("v12-live-toggle-btn translate-x-0", !paused && "is-active")}
-              onClick={() => onTogglePause(false)}
-              aria-pressed={!paused}
-            >
-              Live
-            </button>
-            <button
-              type="button"
-              className={cn("v12-live-toggle-btn translate-x-0", paused && "is-active")}
-              onClick={() => onTogglePause(true)}
-              aria-pressed={paused}
-            >
-              Jeda
-            </button>
-          </div>
+          {nodes.length > 0 ? (
+            <div className="v12-live-toggle" role="group" aria-label="Kontrol simulasi live">
+              <button
+                type="button"
+                className={cn("v12-live-toggle-btn translate-x-0", !paused && "is-active")}
+                onClick={() => onTogglePause(false)}
+                aria-pressed={!paused}
+              >
+                Live
+              </button>
+              <button
+                type="button"
+                className={cn("v12-live-toggle-btn translate-x-0", paused && "is-active")}
+                onClick={() => onTogglePause(true)}
+                aria-pressed={paused}
+              >
+                Jeda
+              </button>
+            </div>
+          ) : null}
           <span className="inline-flex items-center rounded-full bg-[var(--v12-surface-track)] px-2.5 py-1 text-[10px] font-extrabold text-[var(--v12-text-secondary)]">
-            7 Wilayah
+            {nodes.length} Wilayah
           </span>
         </div>
       </div>
 
-      <div ref={stageRef} className="relative mt-3 flex-1 min-h-[300px]">
+      <div ref={stageRef} className="relative mt-3 flex flex-1 flex-col min-h-[300px]">
+        {nodes.length === 0 ? (
+          <div
+            className="flex flex-1 min-h-[300px] flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-[var(--v12-border-subtle)] bg-[var(--v12-surface-track)]/40 px-6 text-center"
+            role="status"
+            aria-live="polite"
+          >
+            <p className="text-[14px] font-extrabold text-[var(--v12-text-primary)]">
+              Belum ada aktivitas live
+            </p>
+            <p className="max-w-[320px] text-[11px] font-medium leading-relaxed text-[var(--v12-text-muted)]">
+              Radar wilayah akan tampil setelah ada transaksi atau pesanan yang tercatat.
+            </p>
+          </div>
+        ) : (
         <div className="v12-live-canvas" style={canvasStyle}>
           <div className="v12-live-ambient" aria-hidden="true" />
 
@@ -247,7 +262,7 @@ export function LiveNetworkMap({
             viewBox={`0 0 ${VIEW_W} ${VIEW_H}`}
             preserveAspectRatio="none"
             role="img"
-            aria-label="Satu agen utama dan tujuh wilayah satelit dengan paket data menuju hub"
+            aria-label={`Satu agen utama dan ${nodes.length} wilayah satelit dengan paket data menuju hub`}
           >
             <defs>
               <linearGradient id="v12LiveHubGrad" x1="0%" y1="0%" x2="100%" y2="100%">
@@ -401,6 +416,7 @@ export function LiveNetworkMap({
             </div>
           ) : null}
         </div>
+        )}
       </div>
     </article>
   );

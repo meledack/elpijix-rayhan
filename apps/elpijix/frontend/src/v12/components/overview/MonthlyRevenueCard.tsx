@@ -424,6 +424,14 @@ export function MonthlyRevenueCard({ revenue, revealVersion, searchState, classN
           </svg>
         ) : null}
 
+        {width > 0 && height > 0 && points.length < 2 ? (
+          <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+            <p className="rounded-full border border-dashed border-[var(--v12-border-subtle)] px-3 py-1.5 text-[11px] font-medium text-[var(--v12-text-muted)]">
+              {points.length === 0 ? "Belum ada data pendapatan bulanan" : "Tren bulanan muncul setelah minimal 2 bulan pemasukan"}
+            </p>
+          </div>
+        ) : null}
+
         {showTip && activePoint && tipPosition ? (
           <div
             ref={tipRef}

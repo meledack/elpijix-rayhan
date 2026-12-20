@@ -35,10 +35,12 @@ export function ProfitPredictionCard({
   prediction,
   loading = false,
   error = false,
+  errorMessage = null,
 }: {
   prediction?: ProfitPrediction;
   loading?: boolean;
   error?: boolean;
+  errorMessage?: string | null;
 }) {
   if (loading) {
     return (
@@ -49,9 +51,14 @@ export function ProfitPredictionCard({
   }
   if (error) {
     return (
-      <section className="card flex items-center gap-2 p-5 text-xs text-slate-500">
-        <CircleAlert className="h-4 w-4 text-orange-500" />
-        Prediksi laba/rugi belum dapat dimuat. Perbarui model atau coba lagi.
+      <section className="card flex items-start gap-2.5 p-5 text-xs text-slate-600" role="status">
+        <CircleAlert className="mt-0.5 h-4 w-4 shrink-0 text-orange-500" />
+        <div>
+          <p className="font-bold text-slate-700">Prediksi laba/rugi bulan ini</p>
+          <p className="mt-0.5 leading-relaxed text-slate-500">
+            {errorMessage?.trim() || "Prediksi laba/rugi belum dapat dimuat. Perbarui model atau coba lagi."}
+          </p>
+        </div>
       </section>
     );
   }
@@ -184,6 +191,11 @@ export function ProfitPredictionCard({
             Faktor pembentuk prediksi
           </p>
           <div className="mt-2 space-y-3">
+            {prediction.factors.length === 0 ? (
+              <p className="text-[10px] leading-relaxed text-slate-400">
+                Belum ada faktor pembentuk prediksi yang tercatat.
+              </p>
+            ) : null}
             {prediction.factors.map((factor) => (
               <div key={factor.label}>
                 <div className="flex items-center justify-between gap-2 text-xs">
@@ -213,6 +225,11 @@ export function ProfitPredictionCard({
             Riwayat laba bersih bulanan
           </p>
           <div className="mt-2 space-y-2">
+            {prediction.history.length === 0 ? (
+              <p className="text-[10px] leading-relaxed text-slate-400">
+                Belum ada riwayat laba bersih bulanan.
+              </p>
+            ) : null}
             {prediction.history.map((item) => (
               <div key={item.month}>
                 <div className="flex items-center justify-between gap-2 text-[10px]">

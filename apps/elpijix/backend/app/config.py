@@ -75,6 +75,51 @@ def _profit_prediction_api_key() -> str:
     return _env_first("PROFIT_PREDICTION_API_KEY", "GROQ_API_KEY", "GROQ_DASHBOARD_KEY")
 
 
+def _bookkeeping_api_key() -> str:
+    """Guard key for GET /api/bookkeeping/export.xlsx (Excel bookkeeping).
+
+    An explicit BOOKKEEPING_API_KEY wins; otherwise reuse the profit-prediction
+    key chain so one operator key can cover both Excel/profit exports.
+    """
+    return _env_first(
+        "BOOKKEEPING_API_KEY",
+        "PROFIT_PREDICTION_API_KEY",
+        "GROQ_API_KEY",
+        "GROQ_DASHBOARD_KEY",
+    )
+
+
+_PLACEHOLDER_JWT_SECRET_MARKERS = (
+    "replace-with",
+    "change-before-production",
+    "changeme",
+    "change-me",
+    "your-secret",
+    "example-secret",
+)
+
+
+def _jwt_secret() -> str:
+    """Required HS256 signing secret; fail fast instead of shipping a default."""
+    raw = os.getenv("ELPIJI_JWT_SECRET", "").strip()
+    if not raw:
+        raise RuntimeError(
+            "ELPIJI_JWT_SECRET wajib diisi (minimal 32 karakter acak) di environment "
+            "atau file .env backend. Jangan memakai nilai contoh dari .env.example."
+        )
+    if len(raw) < 32:
+        raise RuntimeError(
+            "ELPIJI_JWT_SECRET terlalu pendek; gunakan minimal 32 karakter acak."
+        )
+    lowered = raw.lower()
+    if any(marker in lowered for marker in _PLACEHOLDER_JWT_SECRET_MARKERS):
+        raise RuntimeError(
+            "ELPIJI_JWT_SECRET masih memakai nilai contoh/placeholder; "
+            "ganti dengan secret acak yang unik."
+        )
+    return raw
+
+
 @dataclass(frozen=True)
 class Settings:
     app_name: str = "ELPIJI-X"
@@ -86,12 +131,7 @@ class Settings:
             f"sqlite:///{(DATA_DIR / 'elpijix.db').as_posix()}",
         )
     )
-    jwt_secret: str = field(
-        default_factory=lambda: os.getenv(
-            "ELPIJI_JWT_SECRET",
-            "elpijix-local-demo-secret-change-before-production-2026",
-        )
-    )
+    jwt_secret: str = field(default_factory=_jwt_secret)
     jwt_algorithm: str = "HS256"
     jwt_expire_minutes: int = 60 * 24 * 7
     cors_origins: tuple[str, ...] = field(
@@ -122,8 +162,12 @@ class Settings:
     )
     llm_enabled: bool = field(default_factory=lambda: _env_bool("ELPIJI_LLM_ENABLED", True))
     profit_prediction_api_key: str = field(default_factory=_profit_prediction_api_key)
+    bookkeeping_api_key: str = field(default_factory=_bookkeeping_api_key)
     llm_timeout_seconds: float = 45.0
     demo_password: str = "demo1234"
+    demo_login_enabled: bool = field(
+        default_factory=lambda: _env_bool("ELPIJI_ENABLE_DEMO_LOGIN", False)
+    )
     schema_version: str = "elpijix_schema_v4"
     seed_days: int = 180
     timezone: str = "Asia/Jakarta"

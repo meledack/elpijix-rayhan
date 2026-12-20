@@ -144,3 +144,42 @@ def require_profit_access(
         detail="Butuh header X-API-Key atau sesi operator.",
         headers={"WWW-Authenticate": "X-API-Key, Bearer"},
     )
+
+
+def require_bookkeeping_access(
+    api_key: Annotated[str | None, Depends(api_key_header)],
+    credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer_scheme)],
+    db: Annotated[Session, Depends(get_db)],
+) -> User | None:
+    """Allow the bookkeeping API key or an admin JWT; return the admin actor (or None for key).
+
+    Warga/petugas sessions cannot download the Excel ledger. The key is compared
+    in constant time and never echoed back or logged.
+    """
+    expected = settings.bookkeeping_api_key
+    if api_key is not None:
+        if not expected:
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail="API key pembukuan Excel belum dikonfigurasi di server.",
+            )
+        if not hmac.compare_digest(api_key.encode("utf-8"), expected.encode("utf-8")):
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="API key tidak valid.",
+                headers={"WWW-Authenticate": "X-API-Key"},
+            )
+        return None
+    if credentials is not None and credentials.credentials:
+        user = get_current_user(credentials, db)
+        if user.role != "admin":
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Unduhan pembukuan Excel hanya untuk admin.",
+            )
+        return user
+    raise HTTPException(
+        status_code=status.HTTP_401_UNAUTHORIZED,
+        detail="Butuh header X-API-Key atau sesi admin.",
+        headers={"WWW-Authenticate": "X-API-Key, Bearer"},
+    )

@@ -237,6 +237,7 @@ export interface MLInsights {
   trained_at: string;
   transaction_count: number;
   anomaly_count: number;
+  data_available?: boolean;
   expense_metrics: MetricSet;
   income_metrics: MetricSet;
   drivers: DriverItem[];

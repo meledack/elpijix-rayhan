@@ -11,10 +11,6 @@ import { LiveNetworkMap } from "../components/live/LiveNetworkMap";
 import {
   buildNovaLive,
   createNovaLiveEvent,
-  NOVA_LIVE_ACTIVE_COUNT,
-  NOVA_LIVE_DELTAS,
-  NOVA_LIVE_NODES,
-  NOVA_LIVE_SEED_EVENTS,
   type NovaLiveEvent,
   type NovaLiveNode,
   type NovaLiveNodeId,
@@ -25,11 +21,12 @@ interface LivePulse {
   token: number;
 }
 
+const LIVE_DELTAS = [2, 1, 3, -1, 2, 1, 3, 2, -2, 1] as const;
+
 /**
  * LivePage — Pantauan Live NOVA V12.
- * Key `revealVersion` me-remount isi halaman agar replay selalu mulai dari
- * state seed bersih: odometer 1.284 dari 0, spoke & node menggambar ulang,
- * paket awal, dan cascade sepuluh baris.
+ * Key `revealVersion` me-remount isi halaman agar animasi replay bersih.
+ * Simulator hanya berjalan bila ada node wilayah dan event live nyata.
  */
 export function LivePage(props: V12PageProps) {
   return <LivePageInner key={props.revealVersion} {...props} />;
@@ -68,9 +65,9 @@ function LivePageInner({ search, revealVersion }: V12PageProps) {
   const namesRef = useRef<string[]>(live.names);
   namesRef.current = live.names;
 
-  const [nodes, setNodes] = useState<NovaLiveNode[]>(() => NOVA_LIVE_NODES.map((node) => ({ ...node })));
-  const [events, setEvents] = useState<NovaLiveEvent[]>(() => NOVA_LIVE_SEED_EVENTS.map((event) => ({ ...event })));
-  const [liveCount, setLiveCount] = useState(NOVA_LIVE_ACTIVE_COUNT);
+  const [nodes, setNodes] = useState<NovaLiveNode[]>(() => live.nodes.map((node) => ({ ...node })));
+  const [events, setEvents] = useState<NovaLiveEvent[]>(() => live.events.map((event) => ({ ...event })));
+  const [liveCount, setLiveCount] = useState(live.activeCount);
   const [manualPaused, setManualPaused] = useState(false);
   const [feedHovered, setFeedHovered] = useState(false);
   const [hidden, setHidden] = useState(() => typeof document !== "undefined" && document.hidden);
@@ -95,7 +92,19 @@ function LivePageInner({ search, revealVersion }: V12PageProps) {
     return () => document.removeEventListener("visibilitychange", onVisibilityChange);
   }, []);
 
-  const running = !manualPaused && !feedHovered && !hidden && !motionReduced;
+  useEffect(() => {
+    seqRef.current = 0;
+    setNodes(live.nodes.map((node) => ({ ...node })));
+    setEvents(live.events.map((event) => ({ ...event })));
+    setLiveCount(live.activeCount);
+    setPulse(null);
+    setHoverNodeId(null);
+    setLockedNodeId(null);
+  }, [live]);
+
+  const hasLiveActivity = nodes.length > 0 && events.length > 0;
+  const running =
+    hasLiveActivity && live.live && !manualPaused && !feedHovered && !hidden && !motionReduced;
   const paused = !running;
 
   useEffect(() => {
@@ -104,9 +113,9 @@ function LivePageInner({ search, revealVersion }: V12PageProps) {
       seqRef.current += 1;
       const seq = seqRef.current;
       const event = createNovaLiveEvent(seq, namesRef.current);
-      const delta = NOVA_LIVE_DELTAS[(seq - 1) % NOVA_LIVE_DELTAS.length] ?? 1;
+      const delta = LIVE_DELTAS[(seq - 1) % LIVE_DELTAS.length] ?? 1;
 
-      setLiveCount((current) => current + delta);
+      setLiveCount((current) => Math.max(0, current + delta));
       setNodes((current) =>
         current.map((node) =>
           node.id === event.nodeId

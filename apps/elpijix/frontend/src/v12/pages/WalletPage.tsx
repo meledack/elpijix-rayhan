@@ -116,9 +116,10 @@ function downloadLocalCsv(rows: NovaWalletTx[]): void {
 /**
  * WalletPage — NOVA-V12 `Portefeuille`.
  * Split 5:7: kartu virtual + saldo/aksi di kiri, ledger 9 baris di kanan.
- * Data live `GET /api/dashboard/overview` + `GET /api/transactions?page_size=9`,
- * fallback seed bertipe; aksi Kirim/Terima/Lainnya memperbarui saldo & ledger lokal
- * lalu disinkronkan ke FastAPI saat online.
+ * Data live `GET /api/dashboard/overview` + `GET /api/transactions?page_size=9`;
+ * tanpa data, kartu & ledger menampilkan keadaan kosong yang jujur. Aksi
+ * Kirim/Terima/Lainnya memperbarui saldo & ledger lokal lalu disinkronkan ke
+ * FastAPI saat online.
  */
 export function WalletPage({ search, revealVersion, onSearchChange }: V12PageProps) {
   const dashboard = useV12Dashboard();
@@ -166,15 +167,18 @@ export function WalletPage({ search, revealVersion, onSearchChange }: V12PagePro
   }, [data.transactions, localRows]);
 
   const quota = useMemo<NovaWalletQuota>(() => {
-    if (data.role !== "warga") return { ...data.quota, applicable: false };
+    if (data.role !== "warga") {
+      return { applicable: false, used: 0, total: 0, remaining: 0, percent: 0 };
+    }
     const total = limits.subsidyQuota > 0 ? limits.subsidyQuota : data.quota.total;
-    const used = Math.min(data.quota.used, total);
+    const safeTotal = Math.max(0, total);
+    const used = safeTotal > 0 ? Math.max(0, Math.min(data.quota.used, safeTotal)) : 0;
     return {
-      applicable: true,
+      applicable: safeTotal > 0,
       used,
-      total,
-      remaining: Math.max(0, total - used),
-      percent: total > 0 ? Math.round((used / total) * 1000) / 10 : 0,
+      total: safeTotal,
+      remaining: Math.max(0, safeTotal - used),
+      percent: safeTotal > 0 ? Math.round((used / safeTotal) * 1000) / 10 : 0,
     };
   }, [data.quota, data.role, limits.subsidyQuota]);
 
@@ -201,9 +205,14 @@ export function WalletPage({ search, revealVersion, onSearchChange }: V12PagePro
   }, [toast]);
 
   const handleToggleReveal = useCallback((): void => {
+    if (!data.cardNumberFull) {
+      setRevealed(false);
+      showToast("Nomor kartu belum tersedia");
+      return;
+    }
     setRevealed(!revealed);
     showToast(revealed ? "Nomor kartu disembunyikan" : "Nomor kartu ditampilkan");
-  }, [revealed, showToast]);
+  }, [data.cardNumberFull, revealed, showToast]);
 
   const handleAction = useCallback((kind: WalletActionKind): void => {
     setModal({ kind });
@@ -234,6 +243,11 @@ export function WalletPage({ search, revealVersion, onSearchChange }: V12PagePro
         return;
       }
       if (action === "copy-card") {
+        if (!data.cardNumberFull) {
+          setModal(null);
+          showToast("Nomor kartu belum tersedia");
+          return;
+        }
         const copied = await copyText(data.cardNumberFull);
         setModal(null);
         showToast(copied ? "Nomor kartu disalin" : "Gagal menyalin nomor kartu");
@@ -391,7 +405,7 @@ export function WalletPage({ search, revealVersion, onSearchChange }: V12PagePro
           cardNumberMasked={data.cardNumberMasked}
           cardNumberFull={data.cardNumberFull}
           expiry={data.expiry}
-          revealed={revealed}
+          revealed={revealed && Boolean(data.cardNumberFull)}
           revealVersion={revealVersion}
           onToggleReveal={handleToggleReveal}
         />
@@ -419,7 +433,7 @@ export function WalletPage({ search, revealVersion, onSearchChange }: V12PagePro
           state={modal}
           balance={balance}
           cardNumber={data.cardNumberFull}
-          cardRevealed={revealed}
+          cardRevealed={revealed && Boolean(data.cardNumberFull)}
           role={data.role}
           limits={limits}
           quota={quota}

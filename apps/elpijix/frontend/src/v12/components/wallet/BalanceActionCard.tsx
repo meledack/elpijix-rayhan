@@ -37,7 +37,7 @@ export function BalanceActionCard({
       <div className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="text-[13px] font-medium text-[var(--v12-text-muted)]">Saldo Tersedia</p>
-          {role === "warga" && quota.applicable ? (
+          {role === "warga" && quota.applicable && quota.total > 0 ? (
             <span className="v12-chip is-primary text-[10.5px]">
               <Flame className="h-3 w-3" aria-hidden="true" />
               Kuota 3kg: {quota.used}/{quota.total}
@@ -58,7 +58,9 @@ export function BalanceActionCard({
             />
           </div>
           <p className="mt-1.5 text-[11px] font-medium text-[var(--v12-text-muted)]">
-            Dana aman di dompet ELPIJI-X PAY · sinkron dengan mutasi terbaru.
+            {balance > 0
+              ? "Dana aman di dompet ELPIJI-X PAY · sinkron dengan mutasi terbaru."
+              : "Belum ada saldo tercatat. Saldo akan tampil setelah ada transaksi masuk."}
           </p>
         </div>
       </div>

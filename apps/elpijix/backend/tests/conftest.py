@@ -27,6 +27,8 @@ for _secret in (
     "LLM_API_KEY",
     "LLM_BASE_URL",
     "LLM_MODEL",
+    "BOOKKEEPING_API_KEY",
+    "ELPIJI_ENABLE_DEMO_LOGIN",
 ):
     os.environ.pop(_secret, None)
 os.environ["ELPIJI_LLM_ENABLED"] = "0"
@@ -41,8 +43,18 @@ def client() -> Generator[TestClient, None, None]:
         yield test_client
 
 
+DEMO_EMAILS = {
+    "admin": "admin@elpijix.id",
+    "petugas": "petugas@elpijix.id",
+    "warga": "warga@elpijix.id",
+}
+
+
 def _headers(client: TestClient, role: str) -> dict[str, str]:
-    response = client.post(f"/api/auth/demo/{role}")
+    response = client.post(
+        "/api/auth/login",
+        json={"email": DEMO_EMAILS[role], "password": "demo1234", "role": role},
+    )
     assert response.status_code == 200, response.text
     token = response.json()["access_token"]
     return {"Authorization": f"Bearer {token}"}
