@@ -105,7 +105,6 @@
     @endif
 
     @if ($insights)
-        {{-- Ringkasan sumber data --}}
         <div class="rounded-2xl border {{ $isDemo ? 'border-amber-200 bg-amber-50' : 'border-emerald-200 bg-emerald-50' }} p-4 sm:p-5 mb-6">
             <div class="flex items-start gap-3">
                 <span class="w-10 h-10 rounded-xl {{ $isDemo ? 'bg-amber-100 text-amber-700' : 'bg-emerald-100 text-emerald-700' }} flex items-center justify-center shrink-0">
@@ -153,7 +152,6 @@
             </div>
         </div>
 
-        {{-- KPI utama --}}
         <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 mb-6">
             <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
                 <div class="flex items-center justify-between">
@@ -192,7 +190,6 @@
             </div>
         </div>
 
-        {{-- Forecast --}}
         <div class="bg-white rounded-2xl border border-slate-200 shadow-sm mb-6 overflow-hidden">
             <div class="px-5 py-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <div>
@@ -265,7 +262,6 @@
             </div>
         </div>
 
-        {{-- Stock risk --}}
         <div class="bg-white rounded-2xl border border-slate-200 shadow-sm mb-6 overflow-hidden">
             <div class="px-5 py-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <div>
@@ -323,7 +319,6 @@
         </div>
 
         <div class="grid grid-cols-1 xl:grid-cols-2 gap-6 mb-6">
-            {{-- Segmentation --}}
             <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
                 <div class="px-5 py-4 border-b border-slate-100">
                     <div class="flex items-center justify-between gap-2">
@@ -378,7 +373,6 @@
                 </div>
             </div>
 
-            {{-- Churn --}}
             <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
                 <div class="px-5 py-4 border-b border-slate-100">
                     <div class="flex items-center justify-between gap-2">
@@ -436,7 +430,6 @@
             </div>
         </div>
 
-        {{-- Anomalies + model registry --}}
         <div class="grid grid-cols-1 xl:grid-cols-2 gap-6 mb-6">
             <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
                 <div class="px-5 py-4 border-b border-slate-100">

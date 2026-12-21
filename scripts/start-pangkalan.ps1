@@ -1,5 +1,4 @@
 #!/usr/bin/env pwsh
-# Menjalankan E-LPG Rayhan (Laravel + REST API) di port 8080.
 $ErrorActionPreference = "Stop"
 
 $Root = Resolve-Path (Join-Path $PSScriptRoot "..")

@@ -13,7 +13,6 @@
 
 @section('content')
 <div class="max-w-7xl mx-auto">
-    <!-- Header -->
     <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-3 mb-6">
         <div>
             <h2 class="text-xl font-bold text-gray-800">Pesan &amp; Notifikasi</h2>
@@ -42,7 +41,6 @@
         </div>
     @else
         <div class="grid grid-cols-1 lg:grid-cols-4 gap-6 h-[70vh]">
-            <!-- Daftar percakapan -->
             <div class="lg:col-span-1 bg-white rounded-xl shadow-sm border border-gray-100 flex flex-col h-full">
                 <div class="p-4 border-b border-gray-100">
                     <h3 class="text-sm font-bold text-gray-800 uppercase tracking-wider">
@@ -74,7 +72,6 @@
                 </div>
             </div>
 
-            <!-- Room chat -->
             <div class="lg:col-span-3 bg-white rounded-xl shadow-sm border border-gray-100 flex flex-col h-full {{ $selectedUser ? '' : 'hidden' }}" id="room-{{ $pilihan ?? 0 }}">
                 <div class="p-4 border-b border-gray-100 flex items-center justify-between">
                     <div>
@@ -127,7 +124,6 @@
     @endif
 </div>
 
-{{-- Modal Kirim Info via WhatsApp (admin) --}}
 @if ($isStaf)
 <div id="modalInfo" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4">
     <div class="fixed inset-0 bg-black/40" onclick="document.getElementById('modalInfo').classList.add('hidden')"></div>
@@ -191,10 +187,8 @@ function scrollKeBawah() {
     if (box) box.scrollTop = box.scrollHeight;
 }
 
-// Saat room dibuka: tandai sudah dibaca + scroll
 scrollKeBawah();
 
-// Kirim chat via fetch (tanpa reload halaman)
 document.getElementById('form-chat')?.addEventListener('submit', async (e) => {
     e.preventDefault();
     const form = e.target;
@@ -217,7 +211,6 @@ document.getElementById('form-chat')?.addEventListener('submit', async (e) => {
         input.value = '';
         input.focus();
 
-        // Tambahkan bubble milik sendiri
         const list = document.getElementById('msg-list');
         const row = document.createElement('div');
         row.className = 'flex justify-end mb-1';
@@ -233,7 +226,6 @@ document.getElementById('form-chat')?.addEventListener('submit', async (e) => {
     }
 });
 
-// Polling ringan: cek pesan baru tiap 5 detik saat room aktif
 const activeRoom = document.getElementById('room-{{ $pilihan ?? 0 }}');
 if (activeRoom) {
     polling = setInterval(async () => {
@@ -245,7 +237,6 @@ if (activeRoom) {
             if (!Array.isArray(data.messages)) return;
             const list = document.getElementById('msg-list');
             const existing = list.querySelectorAll('.bubble-own, .bubble-other').length;
-            // Hanya render pesan baru (bukan yang sudah ada di blade)
             const baru = data.messages.slice(existing);
             let adaBaru = false;
             baru.forEach((m) => {
@@ -263,12 +254,10 @@ if (activeRoom) {
             });
             if (adaBaru) scrollKeBawah();
         } catch (e) {
-            // diam: jangan ganggu user saat polling gagal
         }
     }, 5000);
 }
 
-// Tombol WhatsApp: buka link di tab baru setelah notifikasi terkirim
 document.getElementById('form-info')?.addEventListener('submit', async (e) => {
     e.preventDefault();
     const btn = document.getElementById('btn-info-send');
@@ -286,7 +275,6 @@ document.getElementById('form-info')?.addEventListener('submit', async (e) => {
         if (data.whatsapp_url) {
             window.open(data.whatsapp_url, '_blank');
         }
-        // Refresh daftar percakapan
         setTimeout(() => window.location.reload(), 800);
     } catch (err) {
         alert(err.message);
@@ -296,7 +284,6 @@ document.getElementById('form-info')?.addEventListener('submit', async (e) => {
     }
 });
 
-// Tutup polling saat pindah halaman
 window.addEventListener('beforeunload', () => { if (polling) clearInterval(polling); });
 </script>
 @endpush

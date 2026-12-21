@@ -161,7 +161,7 @@ export function DetailedCylinder({
 
   return (
     <group>
-      {/* Cincin kaki tabung */}
+      { }
       <mesh position={[0, 0.065, 0]} castShadow receiveShadow>
         <cylinderGeometry args={[r * 0.86, r * 0.9, 0.13, 64, 1, true]} />
         <meshPhysicalMaterial {...secondaryProps} side={THREE.DoubleSide} />
@@ -175,7 +175,7 @@ export function DetailedCylinder({
         <meshPhysicalMaterial color={variant.bodyDeep} metalness={0.6} roughness={0.34} />
       </mesh>
 
-      {/* Badan tabung */}
+      { }
       <mesh castShadow receiveShadow>
         <latheGeometry args={[profile, 96]} />
         {xRay ? (
@@ -205,7 +205,7 @@ export function DetailedCylinder({
         )}
       </mesh>
 
-      {/* Sambungan las & label */}
+      { }
       <mesh position={[0, h * 0.795, 0]} rotation={[Math.PI / 2, 0, 0]}>
         <torusGeometry args={[r + 0.002, 0.007, 8, 96]} />
         <meshPhysicalMaterial color={variant.bodyDeep} metalness={0.65} roughness={0.32} transparent={xRay} opacity={xRay ? 0.25 : 1} depthWrite={!xRay} />
@@ -223,7 +223,7 @@ export function DetailedCylinder({
         <meshPhysicalMaterial color={variant.bodyDeep} metalness={0.6} roughness={0.32} transparent={xRay} opacity={xRay ? 0.25 : 1} depthWrite={!xRay} />
       </mesh>
 
-      {/* Kerah pelindung tiga bilah */}
+      { }
       {[0, 1, 2].map((i) => (
         <mesh key={i} position={[0, collarY, 0]} castShadow receiveShadow>
           <cylinderGeometry args={[collarR, collarR, collarH, 20, 1, true, i * ((Math.PI * 2) / 3) + 0.23, collarArc]} />
@@ -243,7 +243,7 @@ export function DetailedCylinder({
         />
       </mesh>
 
-      {/* Katup & roda tangan */}
+      { }
       <mesh position={[0, h + 0.025, 0]} castShadow>
         <cylinderGeometry args={[r * 0.165, r * 0.185, 0.07, 6]} />
         <meshPhysicalMaterial color="#B08D3F" metalness={0.92} roughness={0.26} envMapIntensity={1.15} />
@@ -279,7 +279,7 @@ export function DetailedCylinder({
         </mesh>
       </group>
 
-      {/* Regulator + manometer */}
+      { }
       {withRegulator ? (
         <>
           <mesh position={[(collarR + regX) / 2 + 0.01, h + 0.12, 0]} rotation={[0, 0, Math.PI / 2]} castShadow>

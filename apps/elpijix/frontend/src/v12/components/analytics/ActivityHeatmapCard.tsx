@@ -1,6 +1,9 @@
+import { Activity } from "lucide-react";
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
+import { useNavigate } from "react-router-dom";
 import { cn } from "../../../lib/format";
 import { formatNumberId, type NovaAnalyticsData, type NovaHeatCell } from "../../v12Data";
+import { V12EmptyCompact } from "../EmptyCompact";
 import { searchStateClass, type AnalyticsSearchState } from "./types";
 
 const HEAT_LEVELS = [0, 1, 2, 3, 4] as const;
@@ -22,6 +25,7 @@ export interface ActivityHeatmapCardProps {
  * memperbarui footer tinggi tetap; idle menampilkan puncak 12 minggu bila ada.
  */
 export function ActivityHeatmapCard({ heatmap, revealVersion, searchState, className }: ActivityHeatmapCardProps) {
+  const navigate = useNavigate();
   const cells = heatmap.cells;
   const [hoverKey, setHoverKey] = useState<string | null>(null);
   const [pinnedKey, setPinnedKey] = useState<string | null>(null);
@@ -31,7 +35,6 @@ export function ActivityHeatmapCard({ heatmap, revealVersion, searchState, class
     setPinnedKey(null);
   }, [revealVersion]);
 
-  /* Matriks baris (Senin–Minggu) × kolom (minggu 1–12) untuk DOM grid 12 kolom. */
   const matrix = useMemo<Array<Array<NovaHeatCell | null>>>(() => {
     const rows: Array<Array<NovaHeatCell | null>> = [];
     for (let row = 0; row < HEAT_ROW_COUNT; row += 1) {
@@ -49,6 +52,45 @@ export function ActivityHeatmapCard({ heatmap, revealVersion, searchState, class
     if (!activeKey) return null;
     return cells.find((cell) => cell.isoDate === activeKey) ?? null;
   }, [activeKey, cells]);
+  const hasActivity = useMemo(
+    () => cells.some((cell) => cell.transactions > 0 || cell.value > 0),
+    [cells],
+  );
+
+  if (!hasActivity) {
+    return (
+      <article
+        className={cn(
+          "v12-glass-card v12-carte v12-card-3d p-5 sm:p-6 flex flex-col gap-3 relative overflow-hidden v12-card-compact",
+          searchStateClass(searchState),
+          className,
+        )}
+        aria-label="Kartu Aktivitas 12 Minggu"
+      >
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex min-w-0 items-center gap-2">
+            <span
+              className="h-2 w-2 shrink-0 rounded-full bg-[var(--v12-accent-primary)] shadow-[0_0_8px_var(--v12-accent-primary-glow)]"
+              aria-hidden="true"
+            />
+            <h2 className="whitespace-nowrap text-[13px] font-medium text-[var(--v12-text-muted)]">
+              Aktivitas · 12 Minggu
+            </h2>
+          </div>
+          <span className="v12-chip shrink-0">Belum ada data</span>
+        </div>
+        <V12EmptyCompact
+          icon={Activity}
+          title="Belum ada aktivitas tercatat"
+          description="Heatmap 7 hari × 12 minggu terisi otomatis setelah transaksi harian tercatat di sistem."
+          action={{
+            label: "Catat transaksi",
+            onClick: () => navigate("/app/transactions?action=new&type=income"),
+          }}
+        />
+      </article>
+    );
+  }
 
   const footerText = activeCell
     ? `${activeCell.dateLabel} · ${formatNumberId(activeCell.transactions)} transaksi · ${formatNumberId(activeCell.value)} tabung`
@@ -88,7 +130,7 @@ export function ActivityHeatmapCard({ heatmap, revealVersion, searchState, class
 
       <div className="flex flex-1 items-center py-1">
         <div className="flex w-full items-stretch gap-1.5 sm:gap-2">
-          {/* Inisial hari kiri: S S R K J S M */}
+          { }
           <div className="v12-an-heat-days grid shrink-0 grid-rows-7 gap-[5px] sm:gap-[6px]" aria-hidden="true">
             {DAY_INITIALS.map((initial, index) => (
               <span
@@ -162,7 +204,7 @@ export function ActivityHeatmapCard({ heatmap, revealVersion, searchState, class
         </div>
       </div>
 
-      {/* Footer tinggi tetap — tanpa layout shift saat hover/tap sel */}
+      { }
       <div
         className="h-[18px] truncate text-[10px] font-medium leading-[18px] text-[var(--v12-text-muted)] v12-tabular sm:text-[11px]"
         aria-live="polite"

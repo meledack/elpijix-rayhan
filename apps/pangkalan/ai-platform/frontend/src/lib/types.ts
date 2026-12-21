@@ -248,9 +248,6 @@ export interface SpendingPersona {
   };
 }
 
-// ---------------------------------------------------------------------------
-// Payments (Midtrans / Xendit)
-// ---------------------------------------------------------------------------
 export type GatewayType = "midtrans" | "xendit";
 export type PaymentStatus = "pending" | "paid" | "expired" | "failed";
 
@@ -300,9 +297,6 @@ export interface PaymentSummary {
   monthly: { month: string; label: string; amount: number }[];
 }
 
-// ---------------------------------------------------------------------------
-// Notes (Tiptap)
-// ---------------------------------------------------------------------------
 export interface Note {
   id: number;
   title: string;
@@ -322,9 +316,6 @@ export interface NoteInput {
   is_pinned: boolean;
 }
 
-// ---------------------------------------------------------------------------
-// Pangkalan network
-// ---------------------------------------------------------------------------
 export interface Depot {
   name: string;
   address: string;
@@ -368,9 +359,6 @@ export interface PangkalanOverview {
   generated_at: string;
 }
 
-// ---------------------------------------------------------------------------
-// Supabase cloud backup
-// ---------------------------------------------------------------------------
 export interface CloudSnapshot {
   id: string;
   created_at: string;

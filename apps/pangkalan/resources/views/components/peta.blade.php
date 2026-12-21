@@ -171,10 +171,8 @@
                         },
                     };
 
-                    // Leaflet perlu tahu ukuran container setelah layout selesai.
                     window.setTimeout(function () { map.invalidateSize(); }, 180);
 
-                    // Fallback bila tile peta tidak bisa dimuat (offline / jaringan lambat).
                     var gagalTile = 0;
                     var overlay = null;
 

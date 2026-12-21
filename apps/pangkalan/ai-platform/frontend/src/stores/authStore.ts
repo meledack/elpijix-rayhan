@@ -41,7 +41,6 @@ function persistUser(user: UserProfile | null): void {
     if (user) localStorage.setItem(USER_KEY, JSON.stringify(user));
     else localStorage.removeItem(USER_KEY);
   } catch {
-    /* storage unavailable */
   }
 }
 

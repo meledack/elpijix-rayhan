@@ -63,7 +63,6 @@ const PACKAGES = {
   }
 };
 
-/* Add-on: harga & tambahan hari kerja. Alias sengaja spesifik agar tidak salah deteksi. */
 const ADDONS = {
   chatbot: {
     label: 'Chatbot AI lanjutan', price: 750000, days: 2,
@@ -102,7 +101,6 @@ const COMPLEXITY = {
   mendesak: { key: 'mendesak', label: 'Mendesak/Express', costMult: 1.35, dayMult: 0.75, note: 'Prioritas pengerjaan (+35% biaya, durasi ×0,75).' }
 };
 
-/* Slot konsultasi 30 menit, Senin–Jumat. */
 const SLOT_STARTS = ['09:00', '09:30', '10:00', '10:30', '11:00', '11:30',
   '13:00', '13:30', '14:00', '14:30', '15:00', '15:30', '16:00', '16:30'];
 const CONSULT_DURATION_MIN = 30;
@@ -121,9 +119,6 @@ const STATUS_PROGRESS = {
 };
 const ACTIVE_STATUSES = ['menunggu_konfirmasi', 'antre', 'dikerjakan', 'revisi'];
 
-/* ======================================================================================
- * Util umum
- * ==================================================================================== */
 
 function pad2(n) { return String(n).padStart(2, '0'); }
 
@@ -163,9 +158,6 @@ function toInteger(value) {
   return parseInt(s, 10);
 }
 
-/* ======================================================================================
- * Tanggal & hari kerja (zona waktu Asia/Jakarta, UTC+7)
- * ==================================================================================== */
 
 function wibParts(now) {
   const ms = now instanceof Date ? now.getTime() : (now != null ? new Date(now).getTime() : Date.now());
@@ -224,7 +216,6 @@ function nextWorkingDayKey(key, holidays) {
   return k;
 }
 
-/* Maju sebanyak `count` hari kerja dari startKey (startKey tidak dihitung). */
 function advanceWorkDays(startKey, count, holidays) {
   let k = nextWorkingDayKey(startKey, holidays);
   let left = Math.max(0, Math.floor(count));
@@ -266,9 +257,6 @@ function computeSchedule(projectDays, queueDelayDays, now, holidays) {
   return { today, baseStart, start, finish, rangeFrom, rangeTo, queueDelayDays: queue, projectDays: work };
 }
 
-/* ======================================================================================
- * Penyimpanan JSON sederhana (atomic write)
- * ==================================================================================== */
 
 function emptyStore() {
   return { version: STORE_VERSION, orders: [], consultations: [] };
@@ -315,9 +303,6 @@ function nextCode(prefix, dateKey, existingCodes) {
   return head + String(max + 1).padStart(3, '0');
 }
 
-/* ======================================================================================
- * Kontak & masking
- * ==================================================================================== */
 
 function normalizeContact(raw) {
   const value = cleanText(raw, 90);
@@ -358,9 +343,6 @@ function maskName(name) {
   return s.indexOf(' ') === -1 ? first : first + ' ' + s.split(' ').slice(1).map((w) => w[0] + '***').join(' ');
 }
 
-/* ======================================================================================
- * Estimasi biaya & waktu
- * ==================================================================================== */
 
 function normalizePackage(value) {
   const raw = cleanText(value, 30).toLowerCase();
@@ -521,9 +503,6 @@ function buildEstimate(input, store, now) {
   };
 }
 
-/* ======================================================================================
- * Konsultasi
- * ==================================================================================== */
 
 function slotLabel(time) { return `${time} ${TIMEZONE_LABEL}`; }
 
@@ -586,7 +565,7 @@ function parseDateToken(token, now) {
     const want = WEEKDAY_ALIASES[s];
     const cur = dowOfKey(today);
     let diff = (want - cur + 7) % 7;
-    if (diff === 0) diff = 7; // nama hari tanpa "hari ini" = minggu depan
+    if (diff === 0) diff = 7;
     return addDaysKey(today, diff);
   }
   return '';
@@ -604,15 +583,12 @@ function parseTimeToken(token) {
   if (period === 'siang' || period === 'sore' || period === 'malam') {
     if (hour >= 1 && hour <= 7) hour += 12;
   } else if (!period && hour >= 1 && hour <= 7) {
-    hour += 12; // jam 2 tanpa keterangan pada jam kerja = 14.00
+    hour += 12;
   }
   if (hour < 0 || hour > 23) return '';
   return `${pad2(hour)}:${pad2(minute)}`;
 }
 
-/* ======================================================================================
- * Format balasan Markdown
- * ==================================================================================== */
 
 function formatAddonLine(addon) {
   return `${addon.label} (+${addon.days} hari)`;
@@ -759,9 +735,6 @@ function formatSummaryReply(summary) {
   return lines.join('\n');
 }
 
-/* ======================================================================================
- * Eksekusi aksi
- * ==================================================================================== */
 
 function nowMsOf(opts) {
   if (opts && opts.now != null) return new Date(opts.now).getTime();
@@ -959,7 +932,6 @@ function doStatus(payload, store, now) {
     });
   }
 
-  /* Tanpa kode: cari berdasarkan kontak (hanya milik kontak tersebut) */
   const orders = store.orders
     .filter((o) => o.contact && o.contact.key === contact.key)
     .sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt))).slice(0, 3);
@@ -1191,9 +1163,6 @@ function executeAction(action, payload, opts) {
   }
 }
 
-/* ======================================================================================
- * Parser perintah bahasa alami (Bahasa Indonesia)
- * ==================================================================================== */
 
 function extractPackageFromText(text) {
   const m = /\b(starter|bisnis|business|premium)\b/i.exec(String(text || ''));
@@ -1306,7 +1275,6 @@ function detectTextAction(text, now) {
   if (!s) return null;
   const refNow = now != null ? now : new Date();
 
-  /* 1. Batalkan pesanan */
   if (/\b(batalkan|batalin|batal|cancel)\b/.test(s) && (/\bnw-\d{8}-\d{3}\b/i.test(raw) || /\b(pesanan|order)\b/.test(s))) {
     const code = /\bNW-\d{8}-\d{3}\b/i.exec(raw);
     return {
@@ -1315,7 +1283,6 @@ function detectTextAction(text, now) {
     };
   }
 
-  /* 2. Cek status pesanan / konsultasi */
   const codeMatch = /\b(NW|KS)-\d{8}-\d{3}\b/i.exec(raw);
   const hasStatusVerb = /\b(cek|periksa|status|lacak|tracking|track)\b/.test(s);
   const statusContext = /\b(pesanan|order|konsultasi|booking|jadwal|nw-|ks-)\b/.test(s);
@@ -1326,7 +1293,6 @@ function detectTextAction(text, now) {
     };
   }
 
-  /* 3. Ringkasan admin (agregat) */
   const asksOwn = /\b(saya|aku|punyaku|pesananku|konsultasiku)\b/.test(s);
   const summaryByLabel = /\b(ringkasan|rekap|statistik|laporan)\b/.test(s) && /\b(admin|pesanan|order|antrean|konsultasi|booking)\b/.test(s);
   const summaryByCount = /\b(berapa|total)\s+(banyak\s+)?(pesanan|order|antrean|konsultasi)\b/.test(s) && !asksOwn;
@@ -1335,7 +1301,6 @@ function detectTextAction(text, now) {
     return { action: 'ringkasan_admin', payload: {} };
   }
 
-  /* 4. Buat pesanan */
   const hasCreateVerb = /\b(buat(?:kan)?|bikin(?:kan)?|pesan(?:kan)?|order|ambil)\b/.test(s);
   const hasOrderNoun = /\b(pesanan|order|proyek|paket|jasa)\b/.test(s);
   const asksEstimate = /\b(estimasi|perkiraan|prediksi|simulasi|hitung|berapa)\b/.test(s);
@@ -1357,7 +1322,6 @@ function detectTextAction(text, now) {
     };
   }
 
-  /* 5. Estimasi biaya & waktu */
   const wantsEstimate = /\b(estimasi|perkiraan|prediksi|simulasi|berapa lama|berapa hari|berapa biaya|berapa harga|total biaya|kisaran biaya|kira-kira berapa|hitung(?:kan)? (?:biaya|waktu|estimasi))\b/.test(s);
   if (wantsEstimate) {
     const pkg = extractPackageFromText(raw);
@@ -1373,7 +1337,6 @@ function detectTextAction(text, now) {
     };
   }
 
-  /* 6. Jadwalkan konsultasi */
   const dateFound = extractDateFromText(raw, refNow);
   const timeFound = extractTimeFromText(raw);
   const consultIntent = /\b(jadwalkan|jadwalin|atur jadwal|buat jadwal|booking konsultasi|booking slot|pesan jadwal|pesan slot|reservasi|mau konsultasi|ingin konsultasi|minta jadwal)\b/.test(s) ||
@@ -1412,9 +1375,6 @@ function tryHandleText(text, opts) {
   return result;
 }
 
-/* ======================================================================================
- * Ekspor
- * ==================================================================================== */
 
 module.exports = {
   DEFAULT_STORE_PATH,
@@ -1426,13 +1386,10 @@ module.exports = {
   SLOT_STARTS,
   CHANNELS,
   ACTIONS: ['estimasi', 'buat_pesanan', 'status_pesanan', 'batal_pesanan', 'jadwal_konsultasi', 'ringkasan_admin'],
-  // util tanggal
   pad2, todayKey, wibParts, isValidDateKey, addDaysKey, dowOfKey, isWorkingDay,
   nextWorkingDayKey, advanceWorkDays, formatDateKey, formatDateShort, computeSchedule,
   parseDateToken, parseTimeToken, addMinutesToTime,
-  // util teks & kontak
   cleanText, cleanMultiline, rupiah, normalizeContact, maskContact, maskName,
-  // inti
   emptyStore, loadStore, saveStore, queueInfo, buildEstimate, formatEstimateReply,
   findAvailableSlots, executeAction, detectTextAction, tryHandleText,
   extractNameFromText, extractContactFromText, extractDateFromText, extractTimeFromText

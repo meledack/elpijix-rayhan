@@ -16,8 +16,8 @@ return new class extends Migration
             $table->string('no_hp', 20)->nullable();
             $table->text('alamat');
             $table->date('tanggal_daftar')->useCurrent();
-            $table->decimal('saldo', 15, 0)->default(0); // saldo utang/pengajuan COD
-            $table->string('status', 20)->default('aktif'); // aktif | nonaktif
+            $table->decimal('saldo', 15, 0)->default(0);
+            $table->string('status', 20)->default('aktif');
             $table->timestamps();
         });
     }

@@ -10,23 +10,30 @@ const ROLE_ICONS: Record<Role, typeof Home> = {
   warga: Home,
 };
 
-/** Indikator peran read-only: sesi tidak bisa diganti tanpa keluar dan login ulang. */
-export function RoleBadge() {
+interface RoleBadgeProps {
+  className?: string;
+}
+
+/**
+ * Indikator peran read-only yang sama untuk header V12 dan subhalaman AppShell:
+ * label peran + nama ruang kerja, memakai aksen warna peran (`data-v12-role`).
+ */
+export function RoleBadge({ className }: RoleBadgeProps) {
   const user = useAuthStore((state) => state.user);
   const role = user?.role ?? "warga";
   const meta = ROLE_META[role];
   const Icon = ROLE_ICONS[role];
   return (
     <div
-      className={cn("flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[11px] font-bold shadow-glass", meta.chipClass)}
-      aria-label={`Masuk sebagai ${meta.label}`}
-      title={`Anda masuk sebagai ${meta.label}. Keluar terlebih dahulu untuk berganti akun.`}
+      className={cn("v12-role-badge", className)}
+      data-role={role}
+      aria-label={`Masuk sebagai ${meta.label} · ${meta.workspace}`}
+      title={`Anda masuk sebagai ${meta.label} (${meta.workspace}). Keluar terlebih dahulu untuk berganti akun.`}
     >
-      <Icon className="h-3.5 w-3.5" />
+      <Icon className="h-3 w-3 shrink-0" aria-hidden="true" />
       <span>{meta.label}</span>
-      <span className="hidden items-center gap-1 border-l border-current/20 pl-1.5 text-[9px] font-semibold opacity-70 sm:inline-flex">
-        <LockKeyhole className="h-2.5 w-2.5" />Sesi terkunci
-      </span>
+      <span className="v12-role-badge-workspace hidden min-[420px]:inline">· {meta.workspace}</span>
+      <LockKeyhole className="hidden h-2.5 w-2.5 shrink-0 opacity-60 sm:block" aria-hidden="true" />
     </div>
   );
 }

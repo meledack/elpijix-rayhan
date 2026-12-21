@@ -1,7 +1,10 @@
+import { MapPin, PieChart } from "lucide-react";
 import { useMemo, type CSSProperties } from "react";
+import { useNavigate } from "react-router-dom";
 import { SmoothCounter } from "../../../components/v12/V12Counters";
 import { cn } from "../../../lib/format";
 import { formatNumberId, type NovaBreakdownRow } from "../../v12Data";
+import { V12EmptyCompact } from "../EmptyCompact";
 import {
   rowMatchesSearch,
   searchStateClass,
@@ -42,15 +45,19 @@ export function BreakdownProgressCard({
   searchTokens,
   className,
 }: BreakdownProgressCardProps) {
+  const navigate = useNavigate();
   const rowHits = useMemo(
     () => rows.map((row) => rowMatchesSearch(row.label, searchTokens)),
     [rows, searchTokens],
   );
+  const isEmpty = rows.length === 0;
+  const EmptyIcon = title.toLowerCase().includes("wilayah") ? MapPin : PieChart;
 
   return (
     <article
       className={cn(
         "v12-glass-card v12-carte v12-card-3d p-5 sm:p-6 flex flex-col justify-between gap-4",
+        isEmpty && "v12-card-compact",
         searchStateClass(searchState),
         className,
       )}
@@ -62,13 +69,16 @@ export function BreakdownProgressCard({
       </div>
 
       <div key={revealVersion} className="flex flex-col gap-3.5">
-        {rows.length === 0 ? (
-          <p
-            className="rounded-[10px] border border-dashed border-[var(--v12-border-subtle)] px-3 py-4 text-center text-[11px] font-medium leading-relaxed text-[var(--v12-text-muted)]"
-            role="status"
-          >
-            Belum ada data untuk ditampilkan.
-          </p>
+        {isEmpty ? (
+          <V12EmptyCompact
+            icon={EmptyIcon}
+            title={`Belum ada data ${title.toLowerCase()}`}
+            description="Rincian proporsi akan tampil otomatis setelah transaksi tercatat pada periode ini."
+            action={{
+              label: "Catat transaksi",
+              onClick: () => navigate("/app/transactions?action=new&type=income"),
+            }}
+          />
         ) : null}
         {rows.map((row, index) => {
           const percent = Math.min(100, Math.max(0, Number.isFinite(row.percent) ? row.percent : 0));

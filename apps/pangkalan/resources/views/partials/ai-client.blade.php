@@ -75,7 +75,6 @@ window.GasAI = (() => {
     }
 
     function format(raw) {
-        // Escape HTML lebih dulu, lalu terapkan markdown sederhana yang aman.
         const escaped = String(raw)
             .replace(/&/g, '&amp;')
             .replace(/</g, '&lt;')

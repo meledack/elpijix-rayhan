@@ -36,7 +36,6 @@ class ProfileController extends Controller
 
         $user->update($data);
 
-        // Data pelanggan mengikuti profil agar alamat antar default selalu akurat.
         if ($user->isPelanggan()) {
             Pelanggan::where('user_id', $user->id)->update([
                 'nama' => $data['name'],

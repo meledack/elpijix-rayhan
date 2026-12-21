@@ -165,7 +165,6 @@ export function useV12Transition(initialPage: V12PageId = "overview"): UseV12Tra
     });
     timelineRef.current = timeline;
 
-    /* 1. Outgoing page */
     if (outgoing) {
       if (lightweight) {
         timeline.to(outgoing, { opacity: 0.28, scale: 0.94, duration: 0.5, ease: "power2.in" }, 0);
@@ -174,7 +173,6 @@ export function useV12Transition(initialPage: V12PageId = "overview"): UseV12Tra
       }
     }
 
-    /* 2. Incoming circular portal reveal from exact icon center */
     timeline.fromTo(
       incomingEl,
       { clipPath: `circle(0% at ${x}px ${y}px)` },
@@ -182,7 +180,6 @@ export function useV12Transition(initialPage: V12PageId = "overview"): UseV12Tra
       "<",
     );
 
-    /* 3. Click-origin halo ring */
     if (haloEl) {
       timeline.fromTo(
         haloEl,
@@ -192,12 +189,10 @@ export function useV12Transition(initialPage: V12PageId = "overview"): UseV12Tra
       );
     }
 
-    /* 4. Page title slide-in */
     if (title) {
       timeline.fromTo(title, { y: 16, opacity: 0 }, { y: 0, opacity: 1, duration: 0.5, ease: "power3.out" }, 0.35);
     }
 
-    /* 5. 3D stagger entrance for cards */
     if (cards.length) {
       timeline.fromTo(
         cards,
@@ -213,7 +208,6 @@ export function useV12Transition(initialPage: V12PageId = "overview"): UseV12Tra
     };
   }, [incoming]);
 
-  /* Keyboard shortcuts 1–4 + ArrowUp/Down (desktop) / ArrowLeft/Right (mobile) → ouvrir() */
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent): void => {
       if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey || event.repeat) return;

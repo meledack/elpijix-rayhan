@@ -44,7 +44,6 @@ def _cached_payload(force: bool = False) -> dict[str, Any]:
             return result
 
     with _train_lock:
-        # Cek ulang setelah memperoleh lock: request lain mungkin sudah melatih.
         with _cache_lock:
             payload = _cache["payload"]
             created_at = float(_cache["created_at"] or 0)

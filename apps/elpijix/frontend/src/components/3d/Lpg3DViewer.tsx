@@ -107,7 +107,6 @@ export function Lpg3DViewer({
   const effectiveXRay = xRayMode || internalXRay;
   const effectiveStock = stockPercent ?? VARIANT_STOCK[variant] ?? 88;
   const cylinderTopY = 2.2;
-  // Restock/tap "kick": every non-zero spinBoost nudges the cylinder a little further.
   useEffect(() => {
     if (!spinBoost) return;
     setRotationY((value) => value + spinBoost);

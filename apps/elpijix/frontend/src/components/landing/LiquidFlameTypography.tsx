@@ -61,7 +61,6 @@ export function LiquidFlameTypography({ text }: { text: string }) {
     const render = (): void => {
       time += .025;
       context.setTransform(1, 0, 0, 1, 0, 0); context.clearRect(0, 0, canvas.width, canvas.height); context.imageSmoothingEnabled = false; context.scale(Math.min(2, window.devicePixelRatio || 1), Math.min(2, window.devicePixelRatio || 1));
-      // Animated emerald + blue plasma source.
       context.globalCompositeOperation = "source-over"; context.fillStyle = "#FFFFFF"; context.fillRect(0, 0, width, height);
       const plasmaCanvas = document.createElement("canvas"); plasmaCanvas.width = Math.max(1, width); plasmaCanvas.height = Math.max(1, height); const plasma = plasmaCanvas.getContext("2d");
       if (plasma) {
@@ -69,7 +68,6 @@ export function LiquidFlameTypography({ text }: { text: string }) {
         plasma.globalCompositeOperation = "screen"; plasma.fillStyle = "#38BDF8"; for (let index = 0; index < 14; index += 1) { const x = (Math.sin(time + index * 1.7) * .5 + .5) * width; const y = (Math.cos(time * .8 + index) * .5 + .5) * height; plasma.beginPath(); plasma.arc(x, y, 18 + Math.sin(time + index) * 10, 0, Math.PI * 2); plasma.fill(); }
         context.drawImage(plasmaCanvas, 0, 0, width, height);
       }
-      // Draw fading splats into the reveal mask. Letters are applied afterward.
       const activeSplats = splatsRef.current.filter((splat) => splat.life > 0); splatsRef.current = activeSplats;
       revealContext.clearRect(0, 0, width, height); revealContext.fillStyle = "#FFFFFF";
       for (const splat of activeSplats) { splat.x += splat.vx; splat.y += splat.vy; splat.vx *= .92; splat.vy *= .92; splat.life *= .992; revealContext.globalAlpha = Math.min(1, splat.life * .75); revealContext.beginPath(); revealContext.arc(splat.x, splat.y, splat.radius * (.7 + .3 * splat.life), 0, Math.PI * 2); revealContext.fill(); }

@@ -20,7 +20,6 @@ function packageName(dir) {
 if (!existsSync(wasmDir)) {
   console.warn("[ensure-rollup-wasm] @rollup/wasm-node not installed; leaving rollup untouched.");
 } else if (packageName(rollupDir) === "@rollup/wasm-node") {
-  // Already using the WASM build.
 } else {
   console.log("[ensure-rollup-wasm] Replacing native rollup with @rollup/wasm-node.");
   if (existsSync(rollupDir)) {

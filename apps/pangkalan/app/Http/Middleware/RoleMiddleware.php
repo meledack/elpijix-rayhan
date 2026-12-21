@@ -34,7 +34,6 @@ class RoleMiddleware
 
             $tujuan = $user->halamanAwal();
 
-            // Cegah redirect berulang bila halaman awal pun tidak berhak.
             if ($request->fullUrl() === $tujuan) {
                 abort(403, $pesan);
             }

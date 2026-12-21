@@ -1,5 +1,6 @@
 import { AlertTriangle, Layers, LocateFixed, MapPin, RefreshCw } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { useNavigate } from "react-router-dom";
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
 import type { AddLayerObject, Map as MapLibreMap } from "maplibre-gl";
 import type { FeatureCollection, LineString, Point } from "geojson";
@@ -12,6 +13,7 @@ import {
   type NovaLiveNode,
   type NovaLiveNodeId,
 } from "../../v12Data";
+import { V12EmptyCompact } from "../EmptyCompact";
 
 const MAP_STYLE_URL = "https://tiles.openfreemap.org/styles/liberty";
 const SPOKE_SOURCE = "v12-live-geo-spokes";
@@ -433,9 +435,11 @@ export function LiveGeoMap({
 }: LiveGeoMapProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MapLibreMap | null>(null);
+  const navigate = useNavigate();
   const [status, setStatus] = useState<MapStatus>("loading");
   const [errorText, setErrorText] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
+  const hasNodes = nodes.length > 0;
 
   const handlersRef = useRef({ onHoverNode, onLockNode });
   handlersRef.current = { onHoverNode, onLockNode };
@@ -452,7 +456,7 @@ export function LiveGeoMap({
 
   useEffect(() => {
     const container = containerRef.current;
-    if (!container) return;
+    if (!container || !hasNodes) return;
 
     let cancelled = false;
     let ready = false;
@@ -474,7 +478,6 @@ export function LiveGeoMap({
         try {
           map.remove();
         } catch {
-          /* MapLibre sudah melepas kanvas saat gagal inisialisasi. */
         }
         map = null;
       }
@@ -576,14 +579,12 @@ export function LiveGeoMap({
         try {
           map.remove();
         } catch {
-          /* Pembersihan aman saat komponen berpindah halaman. */
         }
       }
       if (mapRef.current === map) mapRef.current = null;
     };
-  }, [attempt]);
+  }, [attempt, hasNodes]);
 
-  /* Data pesanan berubah tiap event simulator: perbarui label angka di peta. */
   useEffect(() => {
     if (status !== "ready") return;
     const map = mapRef.current;
@@ -594,7 +595,6 @@ export function LiveGeoMap({
     }
   }, [nodes, status]);
 
-  /* Sinkronkan hover, kunci, dan hasil pencarian ke feature-state MapLibre. */
   useEffect(() => {
     if (status !== "ready") return;
     const map = mapRef.current;
@@ -628,6 +628,54 @@ export function LiveGeoMap({
     if (event.pointerType === "touch") return;
     onHoverNode(null);
   };
+
+  if (!hasNodes) {
+    return (
+      <article
+        className="v12-glass-card v12-carte v12-live-geo v12-card-compact lg:col-span-12 min-w-0 p-4 sm:p-5 lg:p-6"
+        aria-label="Peta sebaran wilayah ELPIJI-X"
+        data-v12-live-map-status="empty"
+      >
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="flex min-w-0 items-start gap-3">
+            <span className="v12-live-geo-icon" aria-hidden="true">
+              <MapPin className="h-[18px] w-[18px]" strokeWidth={2.2} />
+            </span>
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="text-[15px] font-extrabold leading-tight tracking-tight text-[var(--v12-text-primary)]">
+                  Peta Sebaran Wilayah
+                </h2>
+                <span className="v12-live-geo-badge">
+                  <Layers className="h-3 w-3" strokeWidth={2.4} aria-hidden="true" />
+                  OpenFreeMap
+                </span>
+              </div>
+              <p className="mt-1 text-[11px] font-medium leading-relaxed text-[var(--v12-text-muted)]">
+                Belum ada data wilayah aktif untuk ditampilkan di peta.
+              </p>
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="v12-live-geo-live is-paused">
+              <span className="v12-live-geo-live-dot" aria-hidden="true" />
+              Belum ada aktivitas
+            </span>
+            <span className="v12-live-geo-badge">0 Wilayah</span>
+          </div>
+        </div>
+
+        <div className="mt-4">
+          <V12EmptyCompact
+            icon={MapPin}
+            title="Belum ada wilayah aktif"
+            description="Peta vektor wilayah layanan Palembang dan daftar titiknya tampil setelah transaksi atau pesanan warga tercatat."
+            action={{ label: "Lacak pengantaran", onClick: () => navigate("/app/tracking") }}
+          />
+        </div>
+      </article>
+    );
+  }
 
   return (
     <article
@@ -745,15 +793,6 @@ export function LiveGeoMap({
           </div>
 
           <div className="v12-live-geo-list">
-            {nodes.length === 0 ? (
-              <p
-                className="px-2 py-4 text-[11px] font-medium leading-relaxed text-[var(--v12-text-muted)]"
-                role="status"
-                aria-live="polite"
-              >
-                Belum ada aktivitas live di wilayah layanan.
-              </p>
-            ) : null}
             {nodes.map((node) => {
               const isDim = normalizedQuery.length > 0 && !node.name.toLowerCase().includes(normalizedQuery);
               const isHot = hoverNodeId === node.id || lockedNodeId === node.id;

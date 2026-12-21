@@ -32,8 +32,6 @@ class AiManager
             throw new AiException('Fitur AI belum dikonfigurasi.');
         }
 
-        // Pagar keamanan berlaku untuk SEMUA role/key: instruksi fitur
-        // digabung dengan kebijakan global, lalu konteks pengguna dibatasi.
         $messages = $this->security->sanitizeMessages($messages);
 
         if ($messages === []) {
@@ -64,10 +62,6 @@ class AiManager
             $adaKandidat = true;
 
             foreach ($candidates as $keyId) {
-                // Reset batas waktu eksekusi PHP sebelum tiap panggilan agar selalu
-                // melebihi HTTP timeout. Tanpa ini, bila provider lambat, PHP membunuh
-                // proses di detik ke-30 sebelum Guzzle sempat melempar timeout
-                // (FatalError "Maximum execution time of 30 seconds exceeded").
                 set_time_limit((int) config('ai.timeout', 25) + 15);
 
                 $keyConfig = config("ai.keys.{$keyId}");
@@ -85,8 +79,6 @@ class AiManager
                             ? $this->callGemini($roleConfig, $keyConfig, $messages, $options, $model)
                             : $this->callGroq($roleConfig, $keyConfig, $messages, $options, $model);
 
-                        // Sensor rahasia proyek dan tolak output yang memuat
-                        // artefak kode/konfigurasi sebelum sampai ke pengguna.
                         $text = $this->security->safeOutput(trim($text));
 
                         if ($text === '') {
@@ -109,8 +101,6 @@ class AiManager
                             throw $e;
                         }
 
-                        // Model utama gagal: coba model cadangan dengan key yang sama
-                        // dulu sebelum menganggap key ini rusak/didcooldown.
                         if ($adaModelCadangan) {
                             Log::warning('Model AI utama gagal, mencoba model cadangan.', [
                                 'role' => $role,
@@ -181,7 +171,6 @@ class AiManager
             throw new AiException($this->coolingMessage($role, $groups[0]['keys']));
         }
 
-        // Semua provider/model/key pada role ini sudah dicoba dan gagal.
         if ($lastError?->rotatable) {
             throw new AiException('Layanan AI sedang tidak tersedia atau kuota key habis. Coba lagi beberapa menit lagi.');
         }
@@ -400,8 +389,6 @@ class AiManager
 
             $role = ($message['role'] ?? 'user') === 'assistant' ? 'model' : 'user';
 
-            // Gemini tidak masalah dengan peran berurutan, tetapi menggabungkan
-            // pesan berurutan membuat payload lebih bersih.
             if ($contents !== [] && end($contents)['role'] === $role) {
                 $contents[count($contents) - 1]['parts'][] = ['text' => $text];
             } else {

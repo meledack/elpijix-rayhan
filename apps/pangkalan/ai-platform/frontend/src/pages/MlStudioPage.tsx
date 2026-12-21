@@ -465,8 +465,6 @@ export function MlStudioPage() {
   const anomalies = anomaliesQuery.data?.items ?? data?.anomalies ?? [];
   const activeAnomalies = anomalies.filter((item) => !item.is_reviewed);
 
-  // Persona hooks must run before the loading/error returns below, otherwise
-  // the first data render calls more hooks than the loader render.
   const scatterData = useMemo(
     () => (data?.persona.points ?? []).map((point) => ({ ...point })),
     [data],

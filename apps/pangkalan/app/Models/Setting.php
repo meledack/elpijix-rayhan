@@ -115,7 +115,6 @@ class Setting extends Model
 
         static::$cache[self::KEY_HARGA_GAS_3KG] = $setting;
 
-        // Sinkronkan harga jual produk 3 kg agar konsisten di semua halaman.
         Produk::dijual()->update(['harga_jual' => $harga]);
 
         return $setting;

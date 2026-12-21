@@ -3,7 +3,7 @@ import { Float, Points, PointMaterial } from "@react-three/drei";
 import { Suspense, useMemo, useRef, useState, useEffect } from "react";
 import * as THREE from "three";
 
-const orbVertex = /* glsl */ `
+const orbVertex =  `
   uniform float uTime;
   uniform float uPointer;
   varying vec3 vNormal;
@@ -57,7 +57,7 @@ const orbVertex = /* glsl */ `
   }
 `;
 
-const orbFragment = /* glsl */ `
+const orbFragment =  `
   uniform float uTime;
   uniform vec3 uColorA;
   uniform vec3 uColorB;
@@ -83,7 +83,7 @@ const orbFragment = /* glsl */ `
   }
 `;
 
-const particleVertex = /* glsl */ `
+const particleVertex =  `
   attribute float aSize;
   attribute float aPhase;
   uniform float uTime;
@@ -101,7 +101,7 @@ const particleVertex = /* glsl */ `
   }
 `;
 
-const particleFragment = /* glsl */ `
+const particleFragment =  `
   uniform vec3 uColor;
   varying float vAlpha;
   varying float vPhase;

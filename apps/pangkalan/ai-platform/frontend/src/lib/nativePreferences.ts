@@ -26,7 +26,6 @@ export async function mirrorNativePreference(
       await Preferences.set({ key, value });
     }
   } catch {
-    /* native preference bridge unavailable */
   }
 }
 
@@ -59,7 +58,6 @@ export async function hydrateNativePreferences(): Promise<{
         try {
           localStorage.setItem(key, nativeValue);
         } catch {
-          /* noop */
         }
         return nativeValue;
       }

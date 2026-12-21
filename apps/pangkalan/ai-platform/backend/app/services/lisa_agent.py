@@ -102,9 +102,6 @@ Aturan aksi:
 """
 
 
-# ---------------------------------------------------------------------------
-# Context building
-# ---------------------------------------------------------------------------
 def _month_totals(db: Session, user_id: int) -> tuple[float, float]:
     start, end = month_bounds(utcnow())
     income = float(
@@ -270,9 +267,6 @@ def _context_text(context: dict[str, Any]) -> str:
     return "\n".join(lines)
 
 
-# ---------------------------------------------------------------------------
-# Offline planning (intent -> tool calls)
-# ---------------------------------------------------------------------------
 def _money(message: str) -> float:
     amounts = extract_amounts(message)
     return float(amounts[0]["amount"]) if amounts else 0.0
@@ -374,7 +368,6 @@ def _plan_offline(db: Session, user: User, message: str) -> tuple[list[tuple[str
         limit = _money(message)
         percent = extract_percent(message)
         if limit <= 0 and percent:
-            # "batasi hiburan 15%" means 15% of the monthly income target.
             limit = user.monthly_income_target * percent / 100.0
         return [("set_category_budget", {"category": category, "monthly_limit": limit})], intent
 
@@ -430,9 +423,6 @@ def _plan_offline(db: Session, user: User, message: str) -> tuple[list[tuple[str
     return [], "general_chat"
 
 
-# ---------------------------------------------------------------------------
-# Offline LISA personality
-# ---------------------------------------------------------------------------
 def _offline_chat(db: Session, user: User, message: str) -> str:
     context = financial_context(db, user)
     lowered = message.lower().strip()
@@ -513,9 +503,6 @@ def _offline_reply(intent: str, results: list[dict[str, Any]]) -> str:
     return "\n\n".join(result.get("summary", "") for result in results if result.get("summary"))
 
 
-# ---------------------------------------------------------------------------
-# Optional LLM orchestration (OpenAI-compatible: OpenAI, Groq, Gemini gateway, ...)
-# ---------------------------------------------------------------------------
 def _llm_client():
     from openai import OpenAI
 
@@ -620,9 +607,6 @@ def _run_llm(
     return _offline_chat(db, user, message), executed
 
 
-# ---------------------------------------------------------------------------
-# Main entry points
-# ---------------------------------------------------------------------------
 def _resolve_emotion(
     db: Session,
     user: User,

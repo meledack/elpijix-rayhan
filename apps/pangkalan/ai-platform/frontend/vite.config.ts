@@ -19,8 +19,6 @@ export default defineConfig({
     },
   },
   optimizeDeps: {
-    // Only scan the real app entry; the Capacitor-synced copy under android/
-    // contains a built index.html that must not feed Vite's dep scanner.
     entries: ["index.html"],
   },
   preview: {

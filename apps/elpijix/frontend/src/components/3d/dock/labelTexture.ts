@@ -54,7 +54,6 @@ export function labelTexture(variant: DockVariantConfig): THREE.CanvasTexture {
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, W, H);
 
-    // Bentuk dekoratif
     ctx.save();
     ctx.strokeStyle = "rgba(255,255,255,0.09)";
     ctx.lineWidth = 30;
@@ -81,13 +80,11 @@ export function labelTexture(variant: DockVariantConfig): THREE.CanvasTexture {
     ctx.fill();
     ctx.restore();
 
-    // Pita aksen atas & bawah
     ctx.fillStyle = variant.labelAccent;
     ctx.fillRect(0, 0, W, 12);
     ctx.fillStyle = "rgba(0,0,0,0.2)";
     ctx.fillRect(0, H - 20, W, 20);
 
-    // Emblem kiri
     ctx.save();
     ctx.beginPath();
     ctx.arc(322, 256, 148, 0, Math.PI * 2);
@@ -109,7 +106,6 @@ export function labelTexture(variant: DockVariantConfig): THREE.CanvasTexture {
     ctx.fillText("LPG · SAFE", 322, 380);
     ctx.restore();
 
-    // Lockup merek di tengah
     ctx.save();
     ctx.textAlign = "center";
     ctx.textBaseline = "alphabetic";
@@ -126,7 +122,6 @@ export function labelTexture(variant: DockVariantConfig): THREE.CanvasTexture {
     }
     ctx.restore();
 
-    // Pil berat
     ctx.save();
     const pillW = 320;
     const pillH = 112;
@@ -145,7 +140,6 @@ export function labelTexture(variant: DockVariantConfig): THREE.CanvasTexture {
     ctx.fillText(variant.weightLabel, 1068, 252 + pillH / 2 + 3);
     ctx.restore();
 
-    // Tagline
     ctx.save();
     ctx.font = `700 22px ${FONT}`;
     ctx.fillStyle = "rgba(255,255,255,0.9)";
@@ -154,7 +148,6 @@ export function labelTexture(variant: DockVariantConfig): THREE.CanvasTexture {
     ctx.fillText("LIQUEFIED PETROLEUM GAS  ·  ISI ULANG DI PANGKALAN RESMI", 1068, 412);
     ctx.restore();
 
-    // Segel kanan
     ctx.save();
     ctx.strokeStyle = "rgba(255,255,255,0.6)";
     ctx.lineWidth = 5;
@@ -182,7 +175,6 @@ export function labelTexture(variant: DockVariantConfig): THREE.CanvasTexture {
     ctx.fillText("SAFE · 2026", 1802, 334);
     ctx.restore();
 
-    // Teks kecil sudut kiri atas
     ctx.save();
     ctx.font = `700 20px ${FONT}`;
     ctx.fillStyle = "rgba(255,255,255,0.78)";
@@ -191,7 +183,6 @@ export function labelTexture(variant: DockVariantConfig): THREE.CanvasTexture {
     ctx.fillText("NETTO " + variant.weightLabel.toUpperCase() + "  ·  ELPIJI-X", 78, 58);
     ctx.restore();
 
-    // Kilau vertikal halus
     const sheen = ctx.createLinearGradient(0, 0, 0, H);
     sheen.addColorStop(0, "rgba(255,255,255,0.12)");
     sheen.addColorStop(0.28, "rgba(255,255,255,0)");

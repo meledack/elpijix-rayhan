@@ -70,7 +70,6 @@
     }
     #stage { width: 100%; height: 100%; border-radius: 0; box-shadow: none; background: transparent; display: block; }
     #stage .neko-layer { transition: opacity .12s linear; }
-    /* Sembunyikan layer yang tidak dicentang tanpa menghapusnya dari kanvas */
     .layer-hidden { opacity: 0 !important; }
     .stage-toolbar {
       display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between;
@@ -152,7 +151,6 @@
     </header>
 
     <div class="layout">
-      <!-- Panggung komposisi -->
       <section class="card">
         <div class="checker" id="checker">
           <div class="neko-avatar-stage" id="stage" role="img" aria-label="Komposisi layer karakter Neko">
@@ -180,12 +178,10 @@
         <div class="meta" id="statusLine">6 dari 6 layer aktif · sumber: assets/raw/character.png (2048×2048).</div>
       </section>
 
-      <!-- Panel layer -->
       <aside class="card panel">
         <h2>Kontrol Layer</h2>
         <p class="sub">Centang / matikan layer untuk memeriksa hasil pemisahan. Layer ditumpuk sesuai urutan <code>z-index</code>.</p>
         <ul class="layer-list" id="layerList">
-          <!-- item diisi oleh skrip di bawah, urut tampilan z6 -> z1 -->
         </ul>
         <div class="legend">
           <span class="chip z">z6 glasses_and_lashes</span>
@@ -231,7 +227,6 @@
 
       function layerImg(key) { return stage.querySelector('[data-layer="' + key + '"]'); }
 
-      /* Terapkan aturan tampil/sembunyi termasuk mode kedip preview */
       function apply() {
         var blinkPreview = !!state.eyelids_closed;
         LAYERS.forEach(function (l) {
@@ -244,7 +239,6 @@
           img.classList.toggle('layer-hidden', !visible || (!state[l.key] && l.key !== 'eyelids_closed'));
           img.style.opacity = visible ? '1' : '0';
         });
-        /* Tombol kelopak mengikuti state; saat aktif, kacamata & mata ditutup */
         var onCount = 0;
         LAYERS.forEach(function (l) {
           var effective = state[l.key];
@@ -256,7 +250,6 @@
           : '') + onCount + ' dari 6 layer aktif · sumber: assets/raw/character.png (2048×2048).';
       }
 
-      /* Bangun daftar kontrol layer */
       LAYERS.forEach(function (l) {
         var li = document.createElement('li');
         var label = document.createElement('label');
@@ -276,7 +269,6 @@
         chk.addEventListener('change', function () {
           state[l.key] = chk.checked;
           label.classList.toggle('is-on', chk.checked);
-          /* Jika pengguna menyalakan kacamata saat mode kedip, matikan kelopak dulu */
           if (l.key === 'glasses_and_lashes' && chk.checked && state.eyelids_closed) {
             state.eyelids_closed = false;
             document.getElementById('chk-eyelids_closed').checked = false;
@@ -302,14 +294,12 @@
         syncCheckboxes(); apply();
       });
       document.getElementById('btnOnlyEyes').addEventListener('click', function () {
-        /* Tampilkan base + eyeballs + glasses (tanpa telinga & kelopak) */
         LAYERS.forEach(function (l) {
           state[l.key] = ['base_body', 'eyeballs', 'glasses_and_lashes'].indexOf(l.key) !== -1;
         });
         syncCheckboxes(); apply();
       });
       document.getElementById('btnBlink').addEventListener('click', function () {
-        /* Simulasi kedip: tampilkan kelopak ±140ms lalu kembali */
         var prevEyes = state.eyelids_closed;
         state.eyelids_closed = true;
         syncCheckboxes(); apply();
@@ -320,7 +310,6 @@
         }, 160);
       });
 
-      /* Pemilih latar */
       Array.prototype.forEach.call(document.querySelectorAll('.bg-picker button'), function (btn) {
         btn.addEventListener('click', function () {
           Array.prototype.forEach.call(document.querySelectorAll('.bg-picker button'), function (b) { b.classList.remove('active'); });

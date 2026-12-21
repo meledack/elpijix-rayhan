@@ -135,7 +135,7 @@ export function AnalyticsPage({ search, revealVersion }: V12PageProps) {
 
   return (
     <section className="v12-stage-3d flex w-full flex-col gap-5 pb-8" aria-label="Halaman Analitik NOVA V12">
-      {/* ROW 1 — Perbandingan Tahunan (7) + Aktivitas 12 Minggu (5) */}
+      { }
       <div className="v12-stage-3d grid grid-cols-1 items-stretch gap-5 lg:grid-cols-12">
         <AnnualComparisonCard
           annual={data.annual}
@@ -151,7 +151,7 @@ export function AnalyticsPage({ search, revealVersion }: V12PageProps) {
         />
       </div>
 
-      {/* ROW 2 — Saluran Transaksi + Wilayah Distribusi */}
+      { }
       <div className="v12-stage-3d grid grid-cols-1 items-stretch gap-5 md:grid-cols-2">
         <BreakdownProgressCard
           title="Saluran Transaksi"

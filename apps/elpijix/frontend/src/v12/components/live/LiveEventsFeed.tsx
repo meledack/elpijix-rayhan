@@ -1,4 +1,6 @@
+import { Activity } from "lucide-react";
 import type { CSSProperties, PointerEvent as ReactPointerEvent } from "react";
+import { useNavigate } from "react-router-dom";
 import { cn } from "../../../lib/format";
 import {
   NOVA_LIVE_VARIANT_LABEL,
@@ -6,6 +8,7 @@ import {
   type NovaLiveEventVariant,
   type NovaLiveNodeId,
 } from "../../v12Data";
+import { V12EmptyCompact } from "../EmptyCompact";
 
 const VARIANT_DOT: Record<NovaLiveEventVariant, string> = {
   order: "var(--v12-accent-primary)",
@@ -44,7 +47,9 @@ export function LiveEventsFeed({
   onLockNode,
   onFeedHoverChange,
 }: LiveEventsFeedProps) {
+  const navigate = useNavigate();
   const normalizedQuery = query.trim().toLowerCase();
+  const isEmpty = events.length === 0;
 
   const handleListEnter = (event: ReactPointerEvent<HTMLDivElement>): void => {
     if (event.pointerType === "touch") return;
@@ -58,7 +63,10 @@ export function LiveEventsFeed({
 
   return (
     <article
-      className="v12-glass-card v12-carte v12-card-3d flex-1 min-h-[430px] sm:min-h-[520px] p-4 sm:p-5 flex flex-col justify-between relative overflow-hidden"
+      className={cn(
+        "v12-glass-card v12-carte v12-card-3d p-4 sm:p-5 flex flex-col justify-between relative overflow-hidden",
+        isEmpty ? "v12-card-compact" : "flex-1 min-h-[430px] sm:min-h-[520px]",
+      )}
       aria-label="Aktivitas langsung ELPIJI-X"
     >
       <div className="flex items-center justify-between gap-3">
@@ -85,19 +93,16 @@ export function LiveEventsFeed({
         onPointerEnter={handleListEnter}
         onPointerLeave={handleListLeave}
       >
-        {events.length === 0 ? (
-          <div
-            className="flex flex-1 flex-col items-center justify-center gap-2 px-4 py-8 text-center"
-            role="status"
-            aria-live="polite"
-          >
-            <p className="text-[13px] font-bold text-[var(--v12-text-primary)]">
-              Belum ada aktivitas live
-            </p>
-            <p className="max-w-[240px] text-[11px] font-medium leading-relaxed text-[var(--v12-text-muted)]">
-              Transaksi dan pesanan baru akan tampil di sini setelah tercatat.
-            </p>
-          </div>
+        {isEmpty ? (
+          <V12EmptyCompact
+            icon={Activity}
+            title="Belum ada aktivitas live"
+            description="Transaksi dan pesanan baru akan tampil di sini setelah tercatat di sistem."
+            action={{
+              label: "Catat transaksi",
+              onClick: () => navigate("/app/transactions?action=new&type=income"),
+            }}
+          />
         ) : null}
         {events.map((event, index) => {
           const isSearchHit =

@@ -229,9 +229,6 @@ def profit_prediction_payload(db: Session, refresh: bool = False) -> dict[str, A
     if float(income.sum() + expense.sum()) <= 0.0:
         raise ValueError("Belum ada transaksi tercatat untuk memprediksi laba/rugi bulan ini.")
 
-    # Trim leading all-zero days before the first recorded transaction so an
-    # empty pre-history window neither dilutes model training nor invents
-    # cosmetic zero-income months in the history.
     active = (np.abs(income) > 0.0) | (np.abs(expense) > 0.0)
     if bool(active.any()):
         first_active = int(np.argmax(active))

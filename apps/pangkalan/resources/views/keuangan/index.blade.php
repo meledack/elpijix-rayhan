@@ -26,7 +26,6 @@
         </div>
     </div>
 
-    {{-- Kop cetak (hanya tampil saat print) --}}
     <div class="hidden print:block mb-4">
         <h1 class="text-xl font-bold">{{ config('app.name') }} — Laporan Keuangan</h1>
         <p class="text-sm text-gray-600">Periode {{ \Carbon\Carbon::parse($dari)->format('d M Y') }} s/d {{ \Carbon\Carbon::parse($sampai)->format('d M Y') }}
@@ -40,7 +39,6 @@
         <div class="alert-error p-3 rounded-lg text-sm mb-6 no-print">{{ session('gagal') }}</div>
     @endif
 
-    {{-- Filter --}}
     <div class="bg-white rounded-xl shadow-sm border border-gray-100 mb-6 p-4 no-print">
         <form method="GET" action="{{ route('keuangan.index') }}" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-end">
             <div class="lg:col-span-1">
@@ -73,7 +71,6 @@
         </form>
     </div>
 
-    {{-- 3 kartu ringkasan --}}
     <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
         <div class="bg-white p-5 rounded-xl shadow-sm border border-gray-100 border-l-4 border-l-emerald-500">
             <div class="flex items-center justify-between">
@@ -102,7 +99,6 @@
     </div>
 
     <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
-        {{-- AI Financial Insight --}}
         <div class="p-4 sm:p-5 bg-gradient-to-r from-slate-900 via-slate-800 to-emerald-900 text-white border-b no-print">
             <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <div>
@@ -121,7 +117,6 @@
             <div id="hasil-analisis-laporan" class="hidden mt-4 rounded-xl bg-white/10 border border-white/15 p-4 text-sm leading-relaxed whitespace-pre-wrap"></div>
         </div>
 
-        {{-- Tabel mutasi --}}
         <div class="overflow-x-auto">
             <table class="w-full text-left">
                 <thead class="bg-gray-50">
@@ -187,7 +182,6 @@
     </div>
 </div>
 
-{{-- Modal input transaksi manual --}}
 <div id="modalTransaksi" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 no-print">
     <div class="fixed inset-0 bg-black/40" onclick="document.getElementById('modalTransaksi').classList.add('hidden')"></div>
     <div class="relative bg-white rounded-xl shadow-xl w-full max-w-md p-6 z-10">
@@ -257,7 +251,6 @@
 
 @push('styles')
 <style>
-    /* Tampilan cetak / export PDF (Ctrl+P → Save as PDF) */
     @media print {
         nav, aside, #sidebar-backdrop, .no-print, form button, a.btn { display: none !important; }
         main { margin: 0 !important; padding: 0 !important; }
@@ -295,7 +288,6 @@ document.getElementById('btn-analisis-laporan')?.addEventListener('click', async
     }
 });
 
-// Modal input manual: bila ada error validasi, buka otomatis
 @if ($errors->any())
     document.getElementById('modalTransaksi').classList.remove('hidden');
 @endif

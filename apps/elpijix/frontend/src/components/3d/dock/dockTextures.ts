@@ -76,7 +76,6 @@ function spacedText(
   return total;
 }
 
-/* ----------------------------- hazard tape ----------------------------- */
 
 export function hazardTexture(repeatX = 1): THREE.CanvasTexture {
   return cachedTexture(
@@ -93,7 +92,6 @@ export function hazardTexture(repeatX = 1): THREE.CanvasTexture {
   );
 }
 
-/* ------------------------------- lantai -------------------------------- */
 
 export function floorTexture(): THREE.CanvasTexture {
   return cachedTexture("floor", 1024, 1024, (ctx, w, h) => {
@@ -106,7 +104,6 @@ export function floorTexture(): THREE.CanvasTexture {
     ctx.fillStyle = base;
     ctx.fillRect(0, 0, w, h);
 
-    // Grid lantai
     ctx.strokeStyle = "rgba(125,211,252,0.055)";
     ctx.lineWidth = 2;
     for (let pos = 0; pos <= w; pos += 64) {
@@ -120,7 +117,6 @@ export function floorTexture(): THREE.CanvasTexture {
       ctx.stroke();
     }
 
-    // Noda halus
     let seed = 1337;
     const rnd = (): number => {
       seed = (seed * 9301 + 49297) % 233280;
@@ -149,7 +145,6 @@ export function floorTexture(): THREE.CanvasTexture {
     ring(344, "rgba(148,163,184,0.14)", 2);
     ring(262, "rgba(148,163,184,0.12)", 2);
 
-    // Garis ukur radial
     ctx.save();
     ctx.strokeStyle = "rgba(148,197,214,0.13)";
     ctx.lineWidth = 2;
@@ -163,7 +158,6 @@ export function floorTexture(): THREE.CanvasTexture {
     }
     ctx.restore();
 
-    // Kill text halus di depan
     ctx.save();
     ctx.font = `700 20px ${FONT}`;
     ctx.fillStyle = "rgba(148,197,214,0.28)";
@@ -173,7 +167,6 @@ export function floorTexture(): THREE.CanvasTexture {
   });
 }
 
-/* ------------------------------ dek timbang ----------------------------- */
 
 export function deckTexture(): THREE.CanvasTexture {
   return cachedTexture("deck", 1024, 1024, (ctx, w, h) => {
@@ -186,7 +179,6 @@ export function deckTexture(): THREE.CanvasTexture {
     ctx.fillStyle = base;
     ctx.fillRect(0, 0, w, h);
 
-    // Tekstur karet anti-selip
     let seed = 23;
     const rnd = (): number => {
       seed = (seed * 9301 + 49297) % 233280;
@@ -217,7 +209,6 @@ export function deckTexture(): THREE.CanvasTexture {
     ring(232, "rgba(148,163,184,0.16)", 2);
     ring(172, "rgba(148,163,184,0.18)", 2);
 
-    // Tick ukur radial
     ctx.save();
     for (let i = 0; i < 72; i += 1) {
       const angle = (i / 72) * Math.PI * 2;
@@ -231,7 +222,6 @@ export function deckTexture(): THREE.CanvasTexture {
     }
     ctx.restore();
 
-    // Garis silang tengah
     ctx.save();
     ctx.strokeStyle = "rgba(148,163,184,0.2)";
     ctx.lineWidth = 2;
@@ -244,7 +234,6 @@ export function deckTexture(): THREE.CanvasTexture {
     ctx.stroke();
     ctx.restore();
 
-    // Legenda varian di depan
     const legend: Array<[string, string]> = [
       ["#22C55E", "3 KG"],
       ["#EC4899", "5,5 KG"],
@@ -274,7 +263,6 @@ export function deckTexture(): THREE.CanvasTexture {
     ctx.fillStyle = "rgba(148,163,184,0.6)";
     ctx.fillText("LETAKKAN TABUNG DI TENGAH · MAKS 60 KG · RESOLUSI 10 G", cx, 868);
 
-    // Teks belakang
     ctx.save();
     ctx.translate(cx, 196);
     ctx.rotate(Math.PI);
@@ -285,7 +273,6 @@ export function deckTexture(): THREE.CanvasTexture {
   });
 }
 
-/* ------------------------------- dinding ------------------------------- */
 
 export function wallTexture(): THREE.CanvasTexture {
   return cachedTexture("wall", 2048, 820, (ctx, w, h) => {
@@ -296,7 +283,6 @@ export function wallTexture(): THREE.CanvasTexture {
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, w, h);
 
-    // Cahaya panggung
     const glow = ctx.createRadialGradient(620, 300, 30, 620, 300, 900);
     glow.addColorStop(0, "rgba(52,211,153,0.26)");
     glow.addColorStop(0.45, "rgba(14,165,233,0.09)");
@@ -304,7 +290,6 @@ export function wallTexture(): THREE.CanvasTexture {
     ctx.fillStyle = glow;
     ctx.fillRect(0, 0, w, h);
 
-    // Berkas cahaya diagonal
     ctx.save();
     ctx.fillStyle = "rgba(94,234,212,0.05)";
     ctx.beginPath();
@@ -324,7 +309,6 @@ export function wallTexture(): THREE.CanvasTexture {
     ctx.fill();
     ctx.restore();
 
-    // Pola titik & garis tipis
     ctx.fillStyle = "rgba(148,197,214,0.08)";
     for (let y = 40; y < h - 60; y += 44) {
       for (let x = 30; x < w; x += 44) ctx.fillRect(x, y, 2, 2);
@@ -338,7 +322,6 @@ export function wallTexture(): THREE.CanvasTexture {
       ctx.stroke();
     }
 
-    // Pil lokasi kiri atas
     ctx.save();
     roundRectPath(ctx, 96, 58, 604, 58, 29);
     ctx.fillStyle = "rgba(15,23,42,0.55)";
@@ -357,7 +340,6 @@ export function wallTexture(): THREE.CanvasTexture {
     ctx.fillText("PANGKALAN RAYHAN · PALEMBANG", 154, 89);
     ctx.restore();
 
-    // Judul kiri
     ctx.save();
     ctx.textAlign = "left";
     ctx.textBaseline = "alphabetic";
@@ -372,7 +354,6 @@ export function wallTexture(): THREE.CanvasTexture {
     ctx.fillText("FUEL  ·  MEASURE  ·  DELIVER", 102, 326);
     ctx.restore();
 
-    // Wordmark besar kanan atas
     ctx.save();
     ctx.textAlign = "left";
     ctx.textBaseline = "alphabetic";
@@ -394,7 +375,6 @@ export function wallTexture(): THREE.CanvasTexture {
     spacedText(ctx, "FUEL · MEASURE · DELIVER", 1036, 312, 5);
     ctx.restore();
 
-    // Spesifikasi kanan
     const specs: Array<[string, string]> = [
       ["60 kg", "KAPASITAS"],
       ["10 g", "RESOLUSI"],
@@ -426,7 +406,6 @@ export function wallTexture(): THREE.CanvasTexture {
     });
     ctx.restore();
 
-    // Garis penggaris dekoratif kiri bawah
     ctx.save();
     ctx.strokeStyle = "rgba(148,197,214,0.22)";
     for (let i = 0; i < 46; i += 1) {
@@ -443,14 +422,12 @@ export function wallTexture(): THREE.CanvasTexture {
     ctx.fillText("SKALA TERKALIBRASI · KELAS III · 60 kg × 10 g", 102, 606);
     ctx.restore();
 
-    // Pita hazard bawah
     drawHazardBand(ctx, 0, 766, w, 54, 30);
     ctx.fillStyle = "rgba(0,0,0,0.25)";
     ctx.fillRect(0, 760, w, 8);
   });
 }
 
-/* ------------------------------- manometer ------------------------------ */
 
 export function gaugeTexture(): THREE.CanvasTexture {
   return cachedTexture("gauge", 256, 256, (ctx, w, h) => {
@@ -465,7 +442,6 @@ export function gaugeTexture(): THREE.CanvasTexture {
     ctx.strokeStyle = "#0F172A";
     ctx.stroke();
 
-    // Pita warna tekanan
     const arc = (start: number, end: number, color: string): void => {
       ctx.beginPath();
       ctx.arc(cx, cy, 96, start, end);
@@ -477,7 +453,6 @@ export function gaugeTexture(): THREE.CanvasTexture {
     arc(Math.PI * 1.32, Math.PI * 1.72, "#F59E0B");
     arc(Math.PI * 1.72, Math.PI * 2.22, "#EF4444");
 
-    // Skala
     ctx.fillStyle = "#0F172A";
     for (let i = 0; i <= 10; i += 1) {
       const angle = Math.PI * 0.78 + (i / 10) * Math.PI * 1.44;
@@ -501,7 +476,6 @@ export function gaugeTexture(): THREE.CanvasTexture {
     ctx.fillStyle = "#475569";
     ctx.fillText("kg/cm²", cx, cy + 84);
 
-    // Jarum
     const needle = Math.PI * 0.78 + 0.42 * Math.PI * 1.44;
     ctx.save();
     ctx.translate(cx, cy);
@@ -522,7 +496,6 @@ export function gaugeTexture(): THREE.CanvasTexture {
   });
 }
 
-/* ----------------------------- badge stok 3D ---------------------------- */
 
 export function stockBadgeTexture(variant: DockVariantConfig): THREE.CanvasTexture {
   return cachedTexture(`badge-${variant.key}-${variant.stockPercent}`, 512, 160, (ctx, w, h) => {
@@ -541,7 +514,6 @@ export function stockBadgeTexture(variant: DockVariantConfig): THREE.CanvasTextu
   });
 }
 
-/* --------------------------- papan merek platform ---------------------- */
 
 export function brandStripTexture(): THREE.CanvasTexture {
   return cachedTexture("brand-strip", 1024, 96, (ctx, w, h) => {

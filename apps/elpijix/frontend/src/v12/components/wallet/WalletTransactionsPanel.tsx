@@ -5,7 +5,6 @@ import {
   Landmark,
   MapPin,
   ReceiptText,
-  RotateCcw,
   SearchX,
   Store,
   Truck,
@@ -13,6 +12,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { useMemo } from "react";
+import { useNavigate } from "react-router-dom";
 import { cn } from "../../../lib/format";
 import {
   formatNumberId,
@@ -20,6 +20,7 @@ import {
   type NovaWalletIcon,
   type NovaWalletTx,
 } from "../../v12Data";
+import { V12EmptyCompact } from "../EmptyCompact";
 
 const ICON_MAP: Record<NovaWalletIcon, LucideIcon> = {
   store: Store,
@@ -72,6 +73,7 @@ export function WalletTransactionsPanel({
   onResetSearch,
   className,
 }: WalletTransactionsPanelProps) {
+  const navigate = useNavigate();
   const tokens = useMemo(
     () =>
       search
@@ -99,33 +101,32 @@ export function WalletTransactionsPanel({
   return (
     <article
       className={cn(
-        "v12-glass-card v12-carte v12-card-3d relative flex h-full min-w-0 flex-col justify-between overflow-hidden p-4 sm:p-6",
+        "v12-glass-card v12-carte v12-card-3d relative flex min-w-0 flex-col justify-between overflow-hidden p-4 sm:p-6",
+        !showEmpty && "h-full",
+        showEmpty && "v12-card-compact",
         className,
       )}
       aria-label="Riwayat transaksi dompet"
     >
       {showEmpty ? (
-        <div className="v12-empty my-auto">
-          <SearchX className="h-6 w-6 text-[var(--v12-accent-primary)]" aria-hidden="true" />
-          <p className="text-[13px] font-bold text-[var(--v12-text-primary)]">
-            {hasQuery ? "Tidak ada transaksi cocok" : "Belum ada transaksi"}
-          </p>
-          <p className="max-w-[34ch] text-[11px] font-medium leading-relaxed text-[var(--v12-text-muted)]">
-            {hasQuery
-              ? `Tidak ada baris ledger yang cocok dengan “${search.trim()}”. Coba kata kunci lain atau reset pencarian.`
-              : "Mutasi akan muncul di sini setelah transaksi pertama tercatat di dompet ELPIJI-X."}
-          </p>
-          {hasQuery ? (
-            <button
-              type="button"
-              className="v12-chip is-primary mt-1 h-8 translate-x-0 px-3 text-[11px]"
-              onClick={() => onResetSearch?.()}
-            >
-              <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-              Reset pencarian
-            </button>
-          ) : null}
-        </div>
+        hasQuery ? (
+          <V12EmptyCompact
+            icon={SearchX}
+            title="Tidak ada transaksi cocok"
+            description={`Tidak ada baris ledger yang cocok dengan “${search.trim()}”. Coba kata kunci lain atau reset pencarian.`}
+            action={onResetSearch ? { label: "Reset pencarian", onClick: onResetSearch } : undefined}
+          />
+        ) : (
+          <V12EmptyCompact
+            icon={ReceiptText}
+            title="Belum ada transaksi"
+            description="Mutasi akan muncul di sini setelah transaksi pertama tercatat di dompet ELPIJI-X."
+            action={{
+              label: "Catat transaksi",
+              onClick: () => navigate("/app/transactions?action=new&type=income"),
+            }}
+          />
+        )
       ) : (
         <div className="flex flex-1 flex-col justify-between divide-y divide-[var(--v12-border-subtle)]">
           {transactions.map((tx, index) => {

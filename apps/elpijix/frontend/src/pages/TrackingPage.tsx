@@ -190,7 +190,6 @@ export function TrackingPage() {
     }
   }, [currentOrderStatus, pickMode]);
 
-  /* Saat mode berbagi GPS aktif: kirim posisi perangkat maksimal sekali per ±4 detik. */
   useEffect(() => {
     if (!liveSharing) return;
     if (currentOrderId === null || currentOrderStatus !== "Diantar" || !operator) {

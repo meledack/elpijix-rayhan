@@ -83,9 +83,6 @@ def _match_goal(goals: list[SavingsGoal], query: str) -> SavingsGoal | None:
     return None
 
 
-# ---------------------------------------------------------------------------
-# INPUT / MUTATION TOOLS
-# ---------------------------------------------------------------------------
 def create_transactions_batch(
     db: Session, user: User, items: list[dict[str, Any]] | None = None, **_: Any
 ) -> dict[str, Any]:
@@ -434,9 +431,6 @@ def set_category_budget(
     }
 
 
-# ---------------------------------------------------------------------------
-# OUTPUT / ANALYTICAL TOOLS
-# ---------------------------------------------------------------------------
 def get_financial_overview(
     db: Session, user: User, period_days: int = 30, **_: Any
 ) -> dict[str, Any]:

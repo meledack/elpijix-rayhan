@@ -1,17 +1,11 @@
-/* ==========================================================================
-   ELPIJI-X · NOVA V12 — Aurora Daylight LPG Semantic Token Engine
-   Single source of truth for every color, surface, chart stroke, glow & orb.
-   ========================================================================== */
 
 :root {
-  /* === LAYER 0: AURORA DAYLIGHT LPG AMBIENT CANVAS === */
   --v12-bg-canvas: linear-gradient(135deg, #ECFDF5 0%, #F0F9FF 48%, #E6FFFA 100%);
   --v12-bg-base: #F0FDF4;
-  --v12-orb-primary: rgba(22, 163, 74, 0.22);     /* LPG 3 kg Melon Green Orb */
-  --v12-orb-secondary: rgba(2, 132, 199, 0.20);   /* Elpiji 12 kg Flame Blue Orb */
-  --v12-orb-tertiary: rgba(219, 39, 119, 0.11);   /* Bright Gas 5.5 kg Soft Orb */
+  --v12-orb-primary: rgba(22, 163, 74, 0.22);
+  --v12-orb-secondary: rgba(2, 132, 199, 0.20);
+  --v12-orb-tertiary: rgba(219, 39, 119, 0.11);
 
-  /* === LAYER 1: FROSTED GLASS SURFACES & BORDERS === */
   --v12-surface-card: rgba(255, 255, 255, 0.80);
   --v12-surface-card-strong: rgba(255, 255, 255, 0.92);
   --v12-surface-card-hover: rgba(255, 255, 255, 0.96);
@@ -28,37 +22,33 @@
   --v12-card-chip-line: rgba(120, 53, 15, 0.45);
   --v12-card-orb: radial-gradient(circle, rgba(255, 255, 255, 0.24) 0%, rgba(255, 255, 255, 0.04) 68%, transparent 100%);
 
-  /* === LAYER 2: TYPOGRAPHY & INK === */
   --v12-text-primary: #0F172A;
   --v12-text-secondary: #334155;
   --v12-text-muted: #64748B;
   --v12-text-inverse: #FFFFFF;
 
-  /* === LAYER 3: LPG DOMAIN DATA ACCENTS === */
-  --v12-accent-primary: #16A34A;        /* Melon Green 3 kg */
+  --v12-accent-primary: #16A34A;
   --v12-accent-primary-soft: rgba(22, 163, 74, 0.14);
   --v12-accent-primary-glow: rgba(22, 163, 74, 0.42);
 
-  --v12-accent-secondary: #0284C7;      /* Flame Blue 12 kg */
+  --v12-accent-secondary: #0284C7;
   --v12-accent-secondary-soft: rgba(2, 132, 199, 0.14);
   --v12-accent-secondary-glow: rgba(2, 132, 199, 0.40);
 
-  --v12-accent-tertiary: #DB2777;       /* Bright Gas Magenta 5.5 kg */
+  --v12-accent-tertiary: #DB2777;
   --v12-accent-tertiary-soft: rgba(219, 39, 119, 0.13);
   --v12-accent-tertiary-glow: rgba(219, 39, 119, 0.34);
 
-  --v12-accent-warning: #EA580C;        /* Safety Flame Orange */
+  --v12-accent-warning: #EA580C;
   --v12-accent-warning-soft: rgba(234, 88, 12, 0.14);
 
   --v12-accent-positive: #15803D;
   --v12-accent-negative: #475569;
 
-  /* === LAYER 4: HIGH-CONTRAST ANCHORS === */
   --v12-anchor-grad: linear-gradient(135deg, #064E3B 0%, #0F172A 54%, #0C4A6E 100%);
   --v12-cta-grad: linear-gradient(135deg, #16A34A 0%, #0284C7 100%);
   --v12-portal-backdrop: #F0FDF4;
 
-  /* === DERIVED AURORA TOKENS (SVG stops, popovers, shadows, halo) === */
   --v12-cta-start: #16A34A;
   --v12-cta-end: #0284C7;
   --v12-anchor-start: #064E3B;
@@ -74,13 +64,11 @@
   --v12-bar-ghost: rgba(15, 23, 42, 0.07);
   --v12-on-anchor-muted: rgba(255, 255, 255, 0.72);
 
-  /* === LIVE RADAR (PHASE 5) — hub-and-spoke, packet & ambient halo === */
   --v12-radar-ring: rgba(2, 132, 199, 0.16);
   --v12-radar-spoke: rgba(22, 163, 74, 0.24);
   --v12-radar-ambient: radial-gradient(circle, rgba(22, 163, 74, 0.18) 0%, rgba(2, 132, 199, 0.10) 42%, transparent 72%);
   --v12-packet-glow: 0 0 10px var(--v12-accent-primary-glow), 0 0 18px var(--v12-accent-secondary-glow);
 
-  /* === LIVE GEOMAP (OPENFREEMAP) — veil, bingkai & state === */
   --v12-map-veil: linear-gradient(180deg, rgba(255, 255, 255, 0.24) 0%, rgba(255, 255, 255, 0) 24%, rgba(255, 255, 255, 0) 70%, rgba(236, 253, 245, 0.42) 100%);
   --v12-map-frame-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.6), 0 18px 36px -24px rgba(15, 23, 42, 0.32);
   --v12-map-state-bg: rgba(255, 255, 255, 0.86);
@@ -100,9 +88,6 @@
   --v12-track-on-anchor: rgba(255, 255, 255, 0.16);
 }
 
-/* ==========================================================================
-   REQUIRED UTILITY CLASSES
-   ========================================================================== */
 
 .v12-glass-card {
   background: var(--v12-surface-card);
@@ -135,7 +120,6 @@
     background-color 0.35s ease, opacity 0.25s ease;
 }
 
-/* Selama portal entrance GSAP memegang transform + opacity kartu; matikan transisi CSS agar tidak fight. */
 .v12-page-incoming .v12-carte {
   transition: none !important;
 }
@@ -146,7 +130,6 @@
   box-shadow: var(--v12-card-shadow-hover);
 }
 
-/* Pencarian topbar: kartu cocok mendapat ring `--v12-border-strong`, yang lain meredup tanpa ubah geometri. */
 .v12-carte.v12-search-hit {
   border-color: var(--v12-border-strong);
   box-shadow: 0 0 0 2px var(--v12-border-strong), var(--v12-card-shadow-hover);
@@ -156,7 +139,6 @@
   opacity: 0.55;
 }
 
-/* Donut Target Bulanan — glow menguat saat kartu di-hover. */
 .v12-donut-halo {
   opacity: 0.5;
   transition: opacity 0.3s ease;
@@ -174,20 +156,15 @@
   filter: drop-shadow(0 0 12px var(--v12-accent-primary-glow)) drop-shadow(0 0 18px var(--v12-accent-tertiary-glow));
 }
 
-/* Bar KPI Total Pesanan — brighten halus saat hover. */
 .v12-kpi-bar {
   transition: filter 0.18s ease;
 }
 
-/* Teks SVG di dalam grafik tidak boleh menangkap seleksi/gestur. */
 .v12-carte svg {
   -webkit-user-select: none;
   user-select: none;
 }
 
-/* ==========================================================================
-   ROOT, AMBIENT CANVAS & ORBS (GPU-only transform keyframes)
-   ========================================================================== */
 
 .v12-root {
   position: fixed;
@@ -273,9 +250,6 @@
   100% { transform: translate3d(6vmax, -2vmax, 0) scale(1.02); }
 }
 
-/* ==========================================================================
-   PAGE LAYERS, PORTAL TRANSITION & HALO
-   ========================================================================== */
 
 .v12-page-layer {
   position: fixed;
@@ -356,9 +330,6 @@
   will-change: transform, opacity;
 }
 
-/* ==========================================================================
-   TOP HEADER
-   ========================================================================== */
 
 .v12-header {
   position: sticky;
@@ -587,9 +558,336 @@
   color: var(--v12-text-primary);
 }
 
-/* ==========================================================================
-   FLOATING RAIL (desktop) & MOBILE DOCK
-   ========================================================================== */
+
+[data-v12-role="admin"] {
+  --v12-role-ink: #4338CA;
+  --v12-role-soft: rgba(79, 70, 229, 0.13);
+  --v12-role-border: rgba(79, 70, 229, 0.34);
+  --v12-role-glow: rgba(79, 70, 229, 0.42);
+}
+
+[data-v12-role="petugas"] {
+  --v12-role-ink: #0F766E;
+  --v12-role-soft: rgba(13, 148, 136, 0.14);
+  --v12-role-border: rgba(13, 148, 136, 0.36);
+  --v12-role-glow: rgba(13, 148, 136, 0.42);
+}
+
+[data-v12-role="warga"] {
+  --v12-role-ink: #15803D;
+  --v12-role-soft: rgba(22, 163, 74, 0.13);
+  --v12-role-border: rgba(22, 163, 74, 0.34);
+  --v12-role-glow: rgba(22, 163, 74, 0.42);
+}
+
+.v12-root[data-v12-role="admin"] {
+  --v12-accent-primary: #4338CA;
+  --v12-accent-primary-soft: rgba(79, 70, 229, 0.12);
+  --v12-accent-primary-glow: rgba(79, 70, 229, 0.40);
+  --v12-border-strong: rgba(79, 70, 229, 0.34);
+  --v12-cta-grad: linear-gradient(135deg, #4338CA 0%, #4F46E5 55%, #0EA5E9 100%);
+  --v12-cta-start: #4338CA;
+  --v12-cta-end: #0EA5E9;
+  --v12-halo-ring: rgba(79, 70, 229, 0.55);
+  --v12-halo-core: rgba(14, 165, 233, 0.22);
+  --v12-orb-primary: rgba(79, 70, 229, 0.20);
+  --v12-orb-secondary: rgba(14, 165, 233, 0.18);
+  --v12-scrollbar-thumb-hover: rgba(79, 70, 229, 0.4);
+}
+
+.v12-root[data-v12-role="petugas"] {
+  --v12-accent-primary: #0D9488;
+  --v12-accent-primary-soft: rgba(13, 148, 136, 0.13);
+  --v12-accent-primary-glow: rgba(13, 148, 136, 0.40);
+  --v12-border-strong: rgba(13, 148, 136, 0.36);
+  --v12-cta-grad: linear-gradient(135deg, #0D9488 0%, #0F766E 48%, #0284C7 100%);
+  --v12-cta-start: #0D9488;
+  --v12-cta-end: #0284C7;
+  --v12-halo-ring: rgba(13, 148, 136, 0.55);
+  --v12-halo-core: rgba(2, 132, 199, 0.22);
+  --v12-orb-primary: rgba(13, 148, 136, 0.20);
+  --v12-orb-secondary: rgba(2, 132, 199, 0.18);
+  --v12-scrollbar-thumb-hover: rgba(13, 148, 136, 0.4);
+}
+
+.v12-role-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  padding: 4px 10px;
+  border-radius: 9999px;
+  border: 1px solid var(--v12-role-border, var(--v12-border-strong));
+  background: var(--v12-role-soft, var(--v12-accent-primary-soft));
+  color: var(--v12-role-ink, var(--v12-accent-primary));
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  line-height: 1.2;
+  white-space: nowrap;
+  box-shadow: 0 0 0 1px transparent, 0 6px 14px -8px var(--v12-role-glow, var(--v12-accent-primary-glow));
+}
+
+.v12-role-badge-workspace {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-weight: 700;
+  opacity: 0.78;
+}
+
+.v12-header-identity {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+}
+
+.v12-header-search-row {
+  width: 100%;
+}
+
+@media (min-width: 768px) {
+  .v12-header-search-row {
+    width: 260px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .v12-header-search-row {
+    width: 300px;
+  }
+}
+
+.v12-popover-note {
+  padding: 2px 12px 6px;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.45;
+  color: var(--v12-text-muted);
+}
+
+.v12-demo-indicator {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border-radius: 9999px;
+  padding: 2px 8px;
+  background: var(--v12-accent-primary-soft);
+  color: var(--v12-accent-primary);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.v12-section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin-top: 4px;
+}
+
+.v12-section-eyebrow {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--v12-text-muted);
+}
+
+.v12-section-title {
+  margin-top: 2px;
+  font-size: 17px;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+  color: var(--v12-text-primary);
+}
+
+.v12-section-hint {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--v12-text-muted);
+}
+
+.v12-cta-inline {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 14px;
+  border-radius: 9999px;
+  border: 1px solid var(--v12-role-border, var(--v12-border-strong));
+  background: var(--v12-surface-card-strong);
+  color: var(--v12-role-ink, var(--v12-accent-primary));
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1;
+  white-space: nowrap;
+  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease, background-color 0.2s ease;
+}
+
+.v12-cta-inline:hover {
+  transform: translateY(-1px);
+  background: var(--v12-role-soft, var(--v12-accent-primary-soft));
+  box-shadow: 0 10px 20px -12px var(--v12-role-glow, var(--v12-accent-primary-glow));
+}
+
+.v12-cta-inline:active {
+  transform: scale(0.97);
+}
+
+.v12-cta-inline.is-solid {
+  border-color: transparent;
+  background: var(--v12-cta-grad);
+  color: var(--v12-text-inverse);
+  box-shadow: var(--v12-shadow-glow-primary);
+}
+
+.v12-cta-inline.is-solid:hover {
+  background: var(--v12-cta-grad);
+  filter: brightness(1.06);
+}
+
+.v12-empty-compact {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 16px 14px;
+  border-radius: 16px;
+  border: 1px dashed var(--v12-border-strong);
+  background: var(--v12-accent-primary-soft);
+  text-align: center;
+}
+
+.v12-empty-icon {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 12px;
+  border: 1px solid var(--v12-role-border, var(--v12-border-strong));
+  background: var(--v12-surface-card-strong);
+  color: var(--v12-role-ink, var(--v12-accent-primary));
+}
+
+.v12-empty-copy {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.v12-empty-compact.is-row {
+  flex-direction: row;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  gap: 10px 12px;
+  padding: 12px 14px;
+  text-align: left;
+}
+
+.v12-empty-compact.is-row .v12-empty-copy {
+  flex: 1 1 200px;
+  align-items: flex-start;
+}
+
+.v12-empty-compact.is-row .v12-cta-inline {
+  flex-shrink: 0;
+}
+
+.v12-hero-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 14px;
+  border-radius: 9999px;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1;
+  white-space: nowrap;
+  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.2s ease;
+}
+
+.v12-hero-cta:hover {
+  transform: translateY(-1px);
+  background: rgba(255, 255, 255, 0.22);
+}
+
+.v12-hero-cta:active {
+  transform: scale(0.97);
+}
+
+.v12-hero-cta.is-solid {
+  border-color: transparent;
+  background: #fff;
+  color: #0f172a;
+}
+
+.v12-hero-cta.is-solid:hover {
+  background: #f8fafc;
+}
+
+.v12-card-compact {
+  min-height: 0 !important;
+}
+
+[data-v12-role] .v12-popover-item:hover {
+  background: var(--v12-role-soft, var(--v12-accent-primary-soft));
+}
+
+.v12-popover-item.is-active {
+  background: var(--v12-role-soft, var(--v12-accent-primary-soft));
+  color: var(--v12-text-primary);
+}
+
+@media (max-width: 639px) {
+  .v12-popover-app {
+    position: fixed;
+    top: calc(env(safe-area-inset-top) + 94px);
+    right: 12px;
+    left: 12px;
+    width: auto;
+    max-height: 70vh;
+    overflow-y: auto;
+  }
+}
+
+.v12-tool-btn {
+  border-radius: 12px;
+  border: 1px solid var(--v12-border-subtle);
+  background: var(--v12-surface-card-strong);
+  color: var(--v12-text-secondary);
+  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease, color 0.2s ease,
+    background-color 0.2s ease;
+}
+
+.v12-tool-btn:hover {
+  transform: translateY(-1px);
+  border-color: var(--v12-role-border, var(--v12-border-strong));
+  background: var(--v12-role-soft, var(--v12-accent-primary-soft));
+  color: var(--v12-role-ink, var(--v12-accent-primary));
+}
+
+.v12-tool-btn:active {
+  transform: scale(0.95);
+}
+
+.v12-tool-btn.is-danger:hover {
+  border-color: rgba(220, 38, 38, 0.35);
+  background: rgba(220, 38, 38, 0.08);
+  color: #dc2626;
+}
+
 
 .v12-rail {
   background: var(--v12-surface-rail);
@@ -728,9 +1026,6 @@
   box-shadow: var(--v12-shadow-glow-primary), inset 0 1px 0 var(--v12-sheen);
 }
 
-/* ==========================================================================
-   <SlotOdometer /> — anti-overlap digit windows
-   ========================================================================== */
 
 .v12-odo {
   display: inline-flex;
@@ -787,9 +1082,6 @@
   flex-shrink: 0;
 }
 
-/* ==========================================================================
-   SHARED CARD ATOMS
-   ========================================================================== */
 
 .v12-card-head {
   display: flex;
@@ -855,6 +1147,12 @@
   color: var(--v12-accent-tertiary);
 }
 
+.v12-chip.is-empty {
+  border-color: transparent;
+  background: var(--v12-accent-warning-soft);
+  color: var(--v12-accent-warning);
+}
+
 .v12-delta {
   display: inline-flex;
   align-items: center;
@@ -915,9 +1213,6 @@
   color: var(--v12-text-secondary);
 }
 
-/* ==========================================================================
-   CHARTS & TOOLTIPS
-   ========================================================================== */
 
 .v12-chart-wrap {
   position: relative;
@@ -965,7 +1260,6 @@
   100% { transform: scale(2.1); opacity: 0; }
 }
 
-/* Donut gauge */
 .v12-donut-wrap {
   position: relative;
   display: grid;
@@ -992,9 +1286,6 @@
   color: var(--v12-text-muted);
 }
 
-/* ==========================================================================
-   ANALYTICS — BARS, HEATMAP, PROGRESS
-   ========================================================================== */
 
 .v12-bar-col {
   position: relative;
@@ -1248,9 +1539,6 @@
 .v12-progress-fill.is-tertiary { background: linear-gradient(90deg, var(--v12-accent-tertiary) 0%, var(--v12-accent-secondary) 100%); }
 .v12-progress-fill.is-primary { background: linear-gradient(90deg, var(--v12-accent-primary) 0%, var(--v12-accent-secondary) 100%); }
 
-/* ==========================================================================
-   WALLET — 3D PAY CARD, ACTIONS, HISTORY, TOAST
-   ========================================================================== */
 
 .v12-pay-stage {
   perspective: 1100px;
@@ -1456,9 +1744,6 @@
   .v12-toast { bottom: 28px; }
 }
 
-/* ==========================================================================
-   LIVE — RADAR NETWORK MAP & FEED
-   ========================================================================== */
 
 .v12-live-badge {
   display: inline-flex;
@@ -1710,9 +1995,6 @@
   color: var(--v12-accent-positive);
 }
 
-/* ==========================================================================
-   V12 EXTENSIONS — heat levels, tone tiles, tooltip alignment, action sheet
-   ========================================================================== */
 
 .v12-heat-grid.has-days { grid-template-columns: 22px repeat(12, minmax(0, 1fr)); }
 
@@ -1749,7 +2031,6 @@
 
 .v12-progress-fill.is-amber { background: linear-gradient(90deg, var(--v12-accent-warning) 0%, var(--v12-accent-tertiary) 100%); }
 
-/* Wallet action sheet + options */
 .v12-sheet-backdrop {
   position: fixed;
   inset: 0;
@@ -1838,7 +2119,6 @@
   background: var(--v12-accent-primary);
 }
 
-/* Radar map — SVG layer + HTML hub/nodes overlay keep labels crisp at every width */
 .v12-radar-svg {
   position: absolute;
   inset: 0;
@@ -2014,19 +2294,14 @@
   .v12-radar-node.is-hot .v12-radar-node-halo { animation: none !important; }
 }
 
-/* Di layar < 768px dock V12 berada di bawah-tengah; naikkan peluncur Neko agar tidak menutupi tombol Live. */
 @media (max-width: 767px) {
   body:has(.v12-dock) #neko-widget {
     bottom: calc(env(safe-area-inset-bottom, 0px) + 92px) !important;
   }
 }
 
-/* ==========================================================================
-   NOVA V12 — ANALYTICS (PHASE 3)
-   ========================================================================== */
 
 :root {
-  /* Fallback berbasis token soft untuk WebView lama (ditimpa color-mix di bawah). */
   --v12-an-bar-top: var(--v12-accent-secondary);
   --v12-an-heat-l1: var(--v12-accent-secondary-soft);
   --v12-an-heat-l2: var(--v12-accent-secondary);
@@ -2052,7 +2327,6 @@
   }
 }
 
-/* --- Perbandingan Tahunan: bar bounce, ghost, tip dot & pill --- */
 .v12-an-bar-col:focus-visible {
   outline: 2px solid var(--v12-accent-secondary);
   outline-offset: 2px;
@@ -2084,7 +2358,6 @@
   will-change: transform, opacity;
 }
 
-/* --- Aktivitas · 12 Minggu: heatmap 7 × 12 ripple diagonal --- */
 .v12-an-heat-grid,
 .v12-an-heat-days {
   grid-template-rows: repeat(7, minmax(0, 1fr));
@@ -2136,7 +2409,6 @@
   box-shadow: 0 0 0 2px var(--v12-border-strong), 0 0 12px var(--v12-accent-primary-glow);
 }
 
-/* Hover hanya di perangkat ber-hover: tap sentuh tidak boleh menyisakan skala lengket setelah unpin. */
 @media (hover: hover) {
   .v12-an-heat-cell:hover {
     transform: scale(1.18);
@@ -2178,7 +2450,6 @@
   }
 }
 
-/* --- Breakdown Transaksi & Wilayah: progress fill + hover baris --- */
 .v12-an-progress-fill {
   transform-origin: left center;
   animation: v12AnFillGrow 0.9s cubic-bezier(0.22, 1, 0.36, 1) both;
@@ -2249,9 +2520,6 @@
   color: inherit;
 }
 
-/* ==========================================================================
-   NOVA V12 — WALLET (PHASE 4)
-   ========================================================================== */
 
 .v12-wallet-stage {
   perspective: 900px;
@@ -2268,8 +2536,6 @@
   transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.35s ease, border-color 0.35s ease;
 }
 
-/* Kartu anchor tidak boleh ikut hover/active glass global `.v12-carte:hover` maupun
-   tactile `[role="button"]:hover` di index.css (lift -2px / border hijau). Tilt hanya via GSAP inline. */
 .v12-wallet-card:hover,
 .v12-wallet-card:focus-visible,
 .v12-wallet-card:active {
@@ -2346,7 +2612,6 @@
   text-shadow: 0 1px 0 var(--v12-anchor-mid);
 }
 
-/* Balance action buttons */
 .v12-wallet-action {
   display: inline-flex;
   align-items: center;
@@ -2382,7 +2647,6 @@
   box-shadow: var(--v12-shadow-glow-secondary);
 }
 
-/* Ledger rows */
 .v12-wallet-row {
   animation: v12RowIn 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
   transition: background-color 0.2s ease, opacity 0.2s ease;
@@ -2415,7 +2679,6 @@
   opacity: 0.35 !important;
 }
 
-/* Modal forms, quick actions, receipt */
 .v12-wallet-modal {
   width: min(100%, 500px);
 }
@@ -2710,9 +2973,6 @@
   box-shadow: var(--v12-shadow-pay);
 }
 
-/* ==========================================================================
-   REDUCED MOTION
-   ========================================================================== */
 
 @media (prefers-reduced-motion: reduce) {
   .v12-orb-1,
@@ -2773,10 +3033,6 @@
   }
 }
 
-/* ==========================================================================
-   NOVA V12 — LIVE RADAR, PACKET, NODE & FEED (PHASE 5)
-   Semua warna memakai token --v12-*; tidak ada hex di komponen live.
-   ========================================================================== */
 
 .v12-live-canvas {
   position: relative;
@@ -3245,11 +3501,6 @@
   }
 }
 
-/* ==========================================================================
-   PHASE 6 — LIVE GEOMAP (OPENFREEMAP / MAPLIBRE)
-   Peta vektor 7 wilayah di bawah radar Live, daftar titik aksesibel, dan
-   kontrol MapLibre yang diselaraskan dengan token semantik V12.
-   ========================================================================== */
 
 .v12-live-geo-icon {
   display: inline-flex;

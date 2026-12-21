@@ -191,7 +191,7 @@ export function ShowcasePage() {
 
   return (
     <div className="mx-auto max-w-[1540px] space-y-5 px-4 py-8 sm:px-6">
-      {/* Hero + pemilih varian */}
+      { }
       <motion.section
         className="card relative overflow-hidden p-5 sm:p-7"
         initial={{ opacity: 0, y: 12 }}
@@ -295,7 +295,7 @@ export function ShowcasePage() {
         </div>
       </motion.section>
 
-      {/* Panggung 3D utama */}
+      { }
       <motion.section
         className="overflow-hidden rounded-3xl border border-slate-800/80 bg-[#04121A] shadow-[0_24px_70px_rgba(4,18,26,0.35)]"
         initial={{ opacity: 0, y: 16 }}
@@ -433,7 +433,7 @@ export function ShowcasePage() {
         </div>
       </motion.section>
 
-      {/* Kartu detail */}
+      { }
       <div className="grid gap-4 lg:grid-cols-3">
         <motion.article
           className="card flex flex-col p-5"

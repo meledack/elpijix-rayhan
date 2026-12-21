@@ -2,13 +2,6 @@
 
 return [
 
-    /*
-    |--------------------------------------------------------------------------
-    | Cross-Origin Resource Sharing (CORS)
-    |--------------------------------------------------------------------------
-    | Portal dan aplikasi eksternal (ELPIJI-X, mobile) boleh memanggil API v1.
-    | Batasi origin di produksi sesuai domain yang dipakai.
-    */
 
     'paths' => ['api/*', 'sanctum/csrf-cookie'],
 

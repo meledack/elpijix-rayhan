@@ -1,4 +1,5 @@
-import { ArrowDownLeft, Flame, MoreHorizontal, Send } from "lucide-react";
+import { ArrowDownLeft, Flame, MoreHorizontal, Plus, Send } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 import type { Role } from "../../../types";
 import { cn } from "../../../lib/format";
 import { SlotOdometer } from "../../../components/v12/V12Counters";
@@ -26,6 +27,7 @@ export function BalanceActionCard({
   onAction,
   className,
 }: BalanceActionCardProps) {
+  const navigate = useNavigate();
   return (
     <article
       className={cn(
@@ -62,6 +64,16 @@ export function BalanceActionCard({
               ? "Dana aman di dompet ELPIJI-X PAY · sinkron dengan mutasi terbaru."
               : "Belum ada saldo tercatat. Saldo akan tampil setelah ada transaksi masuk."}
           </p>
+          {balance <= 0 ? (
+            <button
+              type="button"
+              className="v12-cta-inline mt-3"
+              onClick={() => navigate("/app/transactions?action=new&type=income")}
+            >
+              <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+              Catat pemasukan pertama
+            </button>
+          ) : null}
         </div>
       </div>
 

@@ -47,7 +47,6 @@ function readNavStyle(): NavStyleMode {
       return stored;
     }
   } catch {
-    /* noop */
   }
   return "liquid_glass";
 }
@@ -75,7 +74,6 @@ export const useUiStore = create<UiState>((set, get) => ({
     try {
       localStorage.setItem(NAV_KEY, navStyle);
     } catch {
-      /* noop */
     }
     void mirrorNativePreference(NATIVE_KEYS.navStyle, navStyle);
     set({ navStyle });
@@ -89,7 +87,6 @@ export const useUiStore = create<UiState>((set, get) => ({
     try {
       localStorage.setItem(AUDIO_KEY, audioEnabled ? "on" : "off");
     } catch {
-      /* noop */
     }
     set({ audioEnabled });
   },

@@ -1,9 +1,12 @@
 import gsap from "gsap";
+import { Target } from "lucide-react";
 import { useId, useLayoutEffect, useMemo, useRef } from "react";
+import { useNavigate } from "react-router-dom";
 import { SmoothCounter } from "../../../components/v12/V12Counters";
 import { prefersReducedMotion } from "../../../hooks/useV12Transition";
 import { cn } from "../../../lib/format";
 import { formatRupiahJuta, type NovaOverviewData } from "../../v12Data";
+import { V12EmptyCompact } from "../EmptyCompact";
 import { clampNumber, sanitizeSvgId, V12_EASE_FALL, V12_REVEAL_DELAY } from "./chartUtils";
 import { searchStateClass, type OverviewSearchState } from "./types";
 
@@ -25,6 +28,7 @@ export interface MonthlyGoalDonutCardProps {
  * sinkron `SmoothCounter`, dan pill kaca `Rp 97,3 Jt / Rp 125 Jt` di bawah ring.
  */
 export function MonthlyGoalDonutCard({ target, revealVersion, searchState, className }: MonthlyGoalDonutCardProps) {
+  const navigate = useNavigate();
   const uid = sanitizeSvgId(useId());
   const gradientId = `v12-donut-grad-${uid}`;
   const glowId = `v12-donut-glow-${uid}`;
@@ -40,7 +44,6 @@ export function MonthlyGoalDonutCard({ target, revealVersion, searchState, class
     [target.achieved, target.target],
   );
 
-  /* Replay sinkron `revealVersion`: dashoffset circumference → circumference * (1 - pct/100). */
   useLayoutEffect(() => {
     const nodes: SVGCircleElement[] = [];
     if (haloRef.current) nodes.push(haloRef.current);
@@ -67,6 +70,36 @@ export function MonthlyGoalDonutCard({ target, revealVersion, searchState, class
       tween.kill();
     };
   }, [revealVersion, targetOffset]);
+
+  if (target.target <= 0) {
+    return (
+      <article
+        className={cn(
+          "v12-glass-card v12-carte v12-card-3d p-5 sm:p-6 flex flex-col gap-3 relative overflow-hidden v12-card-compact",
+          searchStateClass(searchState),
+          className,
+        )}
+        aria-label="Kartu Target Bulanan"
+      >
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex min-w-0 items-center gap-2">
+            <span
+              className="h-2 w-2 shrink-0 rounded-full bg-[var(--v12-accent-secondary)] shadow-[0_0_8px_var(--v12-accent-secondary-glow)]"
+              aria-hidden="true"
+            />
+            <h2 className="text-[13px] font-medium text-[var(--v12-text-muted)]">Target Bulanan</h2>
+          </div>
+          <span className="v12-chip shrink-0">Belum diatur</span>
+        </div>
+        <V12EmptyCompact
+          icon={Target}
+          title="Belum ada target bulanan"
+          description="Tetapkan target pemasukan bulanan agar capaian dan sisa target bisa dipantau di kartu ini."
+          action={{ label: "Atur target", onClick: () => navigate("/app/planning") }}
+        />
+      </article>
+    );
+  }
 
   return (
     <article

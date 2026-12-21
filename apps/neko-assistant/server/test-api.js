@@ -22,7 +22,7 @@ let passed = 0;
 const failures = [];
 
 function cleanupFiles() {
-  [STORE_PATH, STORE_PATH + '.tmp'].forEach((f) => { try { fs.unlinkSync(f); } catch (e) { /* abaikan */ } });
+  [STORE_PATH, STORE_PATH + '.tmp'].forEach((f) => { try { fs.unlinkSync(f); } catch (e) {  } });
 }
 
 async function test(name, fn) {
@@ -82,12 +82,12 @@ function startServer(port) {
             if (!settled) { settled = true; resolve({ child, logs: () => logs }); }
             return;
           }
-        } catch (e) { /* server belum siap */ }
+        } catch (e) {  }
         await new Promise((r) => setTimeout(r, 180));
       }
       if (!settled) {
         settled = true;
-        try { child.kill(); } catch (e) { /* abaikan */ }
+        try { child.kill(); } catch (e) {  }
         reject(new Error(`Server tidak merespons dalam batas waktu.\n${logs}`));
       }
     })();
@@ -198,7 +198,6 @@ function parseSse(text) {
   });
   await test('jadwal_konsultasi: valid, idempoten, dan tolak slot terisi', async () => {
     const payload = { name: 'Sari Dewi', contact: 'sari@example.com', date: '2026-12-21', time: '14:30', topic: 'toko online', channel: 'Google Meet' };
-    // Bila tes dijalankan setelah 2026-12-21, slot dianggap lewat; penolakan tetap harus terstruktur.
     const r = await action('jadwal_konsultasi', payload);
     assert.strictEqual(r.status, 200);
     if (r.json.ok) {
@@ -213,12 +212,11 @@ function parseSse(text) {
       assert.ok(/sudah terisi/i.test(busy.json.error));
       assert.ok(/Slot terdekat yang masih tersedia/i.test(busy.json.error));
     } else {
-      // Bila jam sistem sudah melewati slot uji, pastikan penolakan tetap terstruktur.
       assert.ok(/lewat|lalu|tidak valid|libur|akhir pekan/i.test(r.json.error || r.json.reply || ''));
     }
   });
   await test('jadwal_konsultasi menolak akhir pekan & jam di luar slot', async () => {
-    const weekendDate = '2026-12-19'; // Sabtu
+    const weekendDate = '2026-12-19';
     const r1 = await action('jadwal_konsultasi', { name: 'Budi', contact: '081234567890', date: weekendDate, time: '10:00' });
     assert.strictEqual(r1.status, 200);
     assert.strictEqual(r1.json.ok, false);
@@ -349,7 +347,7 @@ function parseSse(text) {
     assert.strictEqual(fs.existsSync(STORE_PATH), false);
   });
 
-  try { server.child.kill(); } catch (e) { /* abaikan */ }
+  try { server.child.kill(); } catch (e) {  }
   cleanupFiles();
 
   console.log(`\nHasil: ${passed} lolos, ${failures.length} gagal.`);

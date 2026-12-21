@@ -38,9 +38,6 @@ from ..services.serialization import serialize_goal
 router = APIRouter(tags=["Planning"])
 
 
-# ---------------------------------------------------------------------------
-# Scope helpers
-# ---------------------------------------------------------------------------
 
 
 def _owner_scope(statement: Select, user: User, user_column):
@@ -62,9 +59,6 @@ def _check_manager_or_owner(user: User, owner_id: int) -> None:
         raise HTTPException(status_code=403, detail="Data ini bukan milik akun Anda.")
 
 
-# ---------------------------------------------------------------------------
-# Goals
-# ---------------------------------------------------------------------------
 
 goals_router = APIRouter(prefix="/goals", tags=["Operational Targets"])
 
@@ -172,9 +166,6 @@ def delete_goal(goal_id: int, db: DbSession, user: CurrentUser) -> None:
     db.commit()
 
 
-# ---------------------------------------------------------------------------
-# Budgets
-# ---------------------------------------------------------------------------
 
 budgets_router = APIRouter(prefix="/budgets", tags=["Category Budgets"])
 
@@ -253,9 +244,6 @@ def delete_budget(budget_id: int, db: DbSession, user: CurrentUser) -> None:
     db.commit()
 
 
-# ---------------------------------------------------------------------------
-# Recurring rules
-# ---------------------------------------------------------------------------
 
 recurring_router = APIRouter(prefix="/recurring", tags=["Recurring Schedules"])
 

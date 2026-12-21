@@ -15,7 +15,7 @@ def _advance(moment: datetime, frequency: str) -> datetime:
         return moment + timedelta(days=1)
     if frequency == "weekly":
         return moment + timedelta(days=7)
-    month_index = moment.month  # 1..12
+    month_index = moment.month
     year = moment.year + (month_index // 12)
     month = month_index % 12 + 1
     day = min(moment.day, 28)
@@ -69,8 +69,6 @@ def process_due_rules(db: Session, user_id: int) -> dict[str, object]:
 
     if created_ids:
         db.commit()
-        # Real-time anomaly scoring for the freshly generated rows. If there is
-        # not enough history yet, the rule still executes without ML metadata.
         try:
             for transaction_id in created_ids:
                 transaction = db.get(Transaction, transaction_id)

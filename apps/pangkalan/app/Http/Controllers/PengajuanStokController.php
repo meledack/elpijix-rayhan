@@ -71,7 +71,7 @@ class PengajuanStokController extends Controller
                 $jumlah = (int) ($data['jumlah'][$indeks] ?? 1);
 
                 if ($jumlah < 1) {
-                    continue; // baris kosong diabaikan
+                    continue;
                 }
 
                 $harga = (int) ($data['harga_beli_satuan'][$indeks] ?? 0);

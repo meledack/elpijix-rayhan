@@ -4,18 +4,13 @@ from __future__ import annotations
 
 import math
 
-# Koordinat pangkalan hasil geocoding OpenStreetMap/Nominatim (Palembang).
 PANGKALAN_GEO: dict[str, tuple[float, float]] = {
-    # Jl. Rambutan Dalam, 30 Ilir / Ilir Barat II.
     "Pangkalan Berkah Gas": (-2.9953352, 104.7408234),
-    # Jl. K.H. Wahid Hasyim, Seberang Ulu I.
     "Sinar Gas Seberang Ulu": (-3.0029838, 104.7644513),
-    # Kawasan Jl. Gubernur H.A. Bastari, Jakabaring.
     "Melon Jaya Jakabaring": (-3.0231474, 104.7845939),
 }
 
 EARTH_RADIUS_KM = 6371.0088
-# Kecepatan rata-rata motor kurir dalam kota untuk estimasi garis lurus.
 ESTIMATED_SPEED_KMH = 18.0
 
 

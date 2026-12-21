@@ -1,20 +1,10 @@
 import type { DashboardOverview, OrderPage, Role, Transaction, TransactionPage, UserProfile } from "../types";
 
-/* ==========================================================================
-   ELPIJI-X V12 — Data view-models
-   Semua builder hanya membaca data live FastAPI (`/api/dashboard/overview`,
-   `/api/transactions`, `/api/orders`). Tidak ada angka atau deret seed /
-   fallback: bila data belum tersedia, builder mengembalikan bentuk netral yang
-   jujur (0 dan array kosong) sehingga UI menampilkan keadaan kosong.
-   ========================================================================== */
 
 export type V12PageId = "overview" | "analytics" | "wallet" | "live";
 
 export const V12_MONTH_SHORT = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"] as const;
 
-/* -------------------------------------------------------------------------- */
-/* Helpers                                                                     */
-/* -------------------------------------------------------------------------- */
 
 function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
@@ -133,9 +123,6 @@ export function formatRupiahJuta(value: number): string {
   return `Rp ${formatted} Jt`;
 }
 
-/* -------------------------------------------------------------------------- */
-/* Shared series helpers                                                       */
-/* -------------------------------------------------------------------------- */
 
 export function normalizeSeries(values: number[], min = 34, max = 100, decimals = 0): number[] {
   if (!values.length) return [];
@@ -254,9 +241,6 @@ function buildLiveRevenueSeries(data: DashboardOverview): MonthPoint[] | null {
   return source.length ? source : null;
 }
 
-/* -------------------------------------------------------------------------- */
-/* OVERVIEW (legacy V12 view-model)                                            */
-/* -------------------------------------------------------------------------- */
 
 export interface V12OverviewData {
   monthlyIncome: number;
@@ -318,9 +302,6 @@ export function buildV12Overview(data: DashboardOverview | undefined | null): V1
   };
 }
 
-/* -------------------------------------------------------------------------- */
-/* ANALYTICS (legacy V12 view-model)                                           */
-/* -------------------------------------------------------------------------- */
 
 export interface V12HeatCell {
   index: number;
@@ -347,7 +328,7 @@ const HEAT_ROWS = 7;
 /** 84 sel (7 hari × 12 minggu) yang seluruhnya dihitung dari jumlah transaksi nyata per tanggal. */
 function buildHeatmap(transactions: Transaction[]): V12HeatCell[] {
   const today = startOfDay(new Date());
-  const todayWeekday = (today.getDay() + 6) % 7; // Senin = 0 ... Minggu = 6
+  const todayWeekday = (today.getDay() + 6) % 7;
   const mondayThisWeek = addDays(today, -todayWeekday);
   const txCountByDate = new Map<string, number>();
   for (const tx of transactions) {
@@ -443,9 +424,6 @@ export function buildV12Analytics(data: DashboardOverview | undefined | null): V
   };
 }
 
-/* -------------------------------------------------------------------------- */
-/* WALLET (legacy V12 view-model)                                              */
-/* -------------------------------------------------------------------------- */
 
 export type V12TxCategory = "penjualan" | "topup" | "penebusan" | "armada" | "mitra" | "upah" | "lainnya";
 
@@ -512,9 +490,6 @@ export function buildV12Wallet(data: DashboardOverview | undefined | null): V12W
   };
 }
 
-/* -------------------------------------------------------------------------- */
-/* LIVE (legacy V12 view-model)                                                */
-/* -------------------------------------------------------------------------- */
 
 export interface V12LiveNode {
   id: string;
@@ -628,12 +603,6 @@ export function buildV12Live(data: DashboardOverview | undefined | null): V12Liv
   };
 }
 
-/* ==========================================================================
-   NOVA V12 — OVERVIEW (PHASE 2)
-   Baseline nol untuk 6 kartu (2 hero + 4 KPI). Payload live opsional dibaca
-   dari `data.nova_overview`; turunan wajar (pendapatan dari cashflow, target
-   dari target user + pemasukan berjalan) dihitung dari data nyata. Tanpa seed.
-   ========================================================================== */
 
 export interface NovaRevenuePoint {
   label: string;
@@ -872,13 +841,6 @@ export function buildNovaOverview(data: DashboardOverview | undefined | null): N
   return { ...next, live: usedLive };
 }
 
-/* ==========================================================================
-   NOVA V12 — ANALYTICS (PHASE 3)
-   Baseline nol untuk 4 kartu (Perbandingan Tahunan, Aktivitas 12 Minggu,
-   Saluran Transaksi, Wilayah Distribusi). Payload opsional `nova_analytics`
-   dibaca bila ada; tanpa payload, tahunan diisi dari cashflow live, heatmap
-   dari transaksi nyata, dan saluran dari kanal transaksi nyata.
-   ========================================================================== */
 
 export type NovaBreakdownGradient =
   | "primary-secondary"
@@ -1011,7 +973,7 @@ function emptyAnnualMonths(): NovaAnalyticsMonth[] {
 /** 84 sel (7 hari × 12 minggu terakhir) netral: semua level 0, tanpa aktivitas. */
 function emptyNovaHeatmap(): NovaAnalyticsHeatmap {
   const today = startOfDay(new Date());
-  const todayWeekday = (today.getDay() + 6) % 7; // Senin = 0 … Minggu = 6
+  const todayWeekday = (today.getDay() + 6) % 7;
   const mondayThisWeek = addDays(today, -todayWeekday);
   const labelFormatter = new Intl.DateTimeFormat("id-ID", {
     weekday: "short",
@@ -1332,9 +1294,6 @@ export function buildNovaAnalytics(data: DashboardOverview | undefined | null): 
   return { ...next, live: usedLive };
 }
 
-/* -------------------------------------------------------------------------- */
-/* NOVA WALLET (PHASE 4)                                                       */
-/* -------------------------------------------------------------------------- */
 
 export type NovaWalletIcon =
   | "store"
@@ -1481,11 +1440,6 @@ export function buildNovaWallet(
   };
 }
 
-/* ==========================================================================
-   NOVA V12 — LIVE (PHASE 5)
-   Tanpa seed: node radar kosong sampai ada data wilayah nyata; event dan nama
-   hanya berasal dari transaksi/pesanan live. Warna via token semantik.
-   ========================================================================== */
 
 export type NovaLiveNodeId =
   | "kemuning"

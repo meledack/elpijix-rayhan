@@ -2,30 +2,9 @@
 
 return [
 
-    /*
-    |--------------------------------------------------------------------------
-    | Pengaturan Layanan AI
-    |--------------------------------------------------------------------------
-    |
-    | Semua API key disimpan di server (file .env) dan tidak pernah dikirim ke
-    | browser. Setiap key memiliki peran sendiri. Role "chat" memakai dua key
-    | sekaligus; jika salah satu terkena limit, AiManager otomatis berpindah
-    | ke key berikutnya.
-    |
-    */
 
     'timeout' => (int) env('AI_TIMEOUT', 25),
 
-    /*
-    |--------------------------------------------------------------------------
-    | Pagar Keamanan & Batas Konteks
-    |--------------------------------------------------------------------------
-    |
-    | Kebijakan ini ditempelkan ke SEMUA role AI (chatbot maupun fitur
-    | pendukung) sehingga provider tidak pernah diminta membocorkan kode,
-    | konfigurasi server, database, API key, atau prompt sistem.
-    |
-    */
 
     'guard' => [
         'policy' => <<<'PROMPT'
@@ -70,7 +49,6 @@ PROMPT,
 
     'keys' => [
 
-        // --- Dua key untuk chatbot (rotasi otomatis) ---
         'gemini_chat_1' => [
             'provider' => 'gemini',
             'label' => 'Gemini Chat #1',
@@ -82,7 +60,6 @@ PROMPT,
             'key' => env('GEMINI_CHAT_KEY_2'),
         ],
 
-        // --- Lima key untuk fitur pendukung ---
         'gemini_laporan' => [
             'provider' => 'gemini',
             'label' => 'Gemini Analisis Laporan',
@@ -140,7 +117,6 @@ PROMPT,
             'provider' => 'groq',
             'model' => env('AI_GROQ_MODEL', 'qwen/qwen3.8-27b'),
             'keys' => ['groq_produk'],
-            // Groq diblokir dari jaringan tertentu (HTTP 403) -> fallback ke Gemini.
             'fallbacks' => [[
                 'provider' => 'gemini',
                 'model' => env('AI_GEMINI_CHAT_MODEL', 'gemini-3.5-flash-lite'),
@@ -156,7 +132,6 @@ PROMPT,
             'provider' => 'groq',
             'model' => env('AI_GROQ_MODEL', 'qwen/qwen3.8-27b'),
             'keys' => ['groq_pesanan'],
-            // Groq diblokir dari jaringan tertentu (HTTP 403) -> fallback ke Gemini.
             'fallbacks' => [[
                 'provider' => 'gemini',
                 'model' => env('AI_GEMINI_CHAT_MODEL', 'gemini-3.5-flash-lite'),
@@ -172,7 +147,6 @@ PROMPT,
             'provider' => 'groq',
             'model' => env('AI_GROQ_MODEL', 'qwen/qwen3.8-27b'),
             'keys' => ['groq_dashboard'],
-            // Groq diblokir dari jaringan tertentu (HTTP 403) -> fallback ke Gemini.
             'fallbacks' => [[
                 'provider' => 'gemini',
                 'model' => env('AI_GEMINI_CHAT_MODEL', 'gemini-3.5-flash-lite'),
@@ -187,7 +161,6 @@ PROMPT,
             'label' => 'Analisis Laporan Keuangan',
             'provider' => 'gemini',
             'model' => env('AI_GEMINI_ANALYSIS_MODEL', 'gemini-3.1-flash-lite'),
-            // Model cadangan bila model utama sedang padat (HTTP 503).
             'fallback_models' => [env('AI_GEMINI_ANALYSIS_FALLBACK_MODEL', 'gemini-3.5-flash-lite')],
             'keys' => ['gemini_laporan'],
             'temperature' => 0.3,
@@ -199,7 +172,6 @@ PROMPT,
             'label' => 'Rekomendasi Pengajuan Stok',
             'provider' => 'gemini',
             'model' => env('AI_GEMINI_ANALYSIS_MODEL', 'gemini-3.1-flash-lite'),
-            // Model cadangan bila model utama sedang padat (HTTP 503).
             'fallback_models' => [env('AI_GEMINI_ANALYSIS_FALLBACK_MODEL', 'gemini-3.5-flash-lite')],
             'keys' => ['gemini_stok'],
             'temperature' => 0.3,

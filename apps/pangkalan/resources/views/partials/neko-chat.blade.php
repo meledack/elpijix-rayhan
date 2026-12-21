@@ -1,14 +1,7 @@
-{{--
-    Neko Assistant — chatbot E-LPG Rayhan (maskot kucing beranimasi + streaming AI).
-    Modul lengkap ada di apps/neko-assistant. Widget diambil dari server Neko (default http://localhost:3000)
-    dan memanggil API /api/chat di server yang sama. Pengetahuan, harga, dan stok mengikuti E-LPG Rayhan.
-    Atur alamat server lewat NEKO_CHAT_URL di apps/pangkalan/.env.
---}}
 @php
     $nekoBase = rtrim((string) config('services.neko.api_url', 'http://localhost:3000'), '/');
 @endphp
 <style>
-    /* Di layar kecil, bottom-nav pelanggan menempati bagian bawah: naikkan widget agar tidak tertutup. */
     @media (max-width: 767px) {
         body.role-pelanggan .neko-widget {
             bottom: 5.6rem;

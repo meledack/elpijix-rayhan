@@ -215,9 +215,6 @@ export function WalletActionModal(props: WalletActionModalProps) {
   );
 }
 
-/* -------------------------------------------------------------------------- */
-/* Transfer                                                                    */
-/* -------------------------------------------------------------------------- */
 
 interface TransferFormProps {
   balance: number;
@@ -342,9 +339,6 @@ function TransferForm({ balance, limits, onTransfer, onClose }: TransferFormProp
   );
 }
 
-/* -------------------------------------------------------------------------- */
-/* Terima                                                                      */
-/* -------------------------------------------------------------------------- */
 
 interface ReceiveFormProps {
   balance: number;
@@ -512,9 +506,6 @@ function QrPreview() {
   );
 }
 
-/* -------------------------------------------------------------------------- */
-/* Lainnya                                                                     */
-/* -------------------------------------------------------------------------- */
 
 interface OtherMenuProps {
   cardNumber: string;
@@ -594,9 +585,6 @@ function OtherMenu({ cardNumber, cardRevealed, onQuickAction }: OtherMenuProps) 
   );
 }
 
-/* -------------------------------------------------------------------------- */
-/* Batas kartu & kuota                                                         */
-/* -------------------------------------------------------------------------- */
 
 interface LimitsFormProps {
   limits: WalletLimits;
@@ -698,9 +686,6 @@ function LimitsForm({ limits, quota, role, onSaveLimits, onClose }: LimitsFormPr
   );
 }
 
-/* -------------------------------------------------------------------------- */
-/* Struk transaksi                                                             */
-/* -------------------------------------------------------------------------- */
 
 function ReceiptView({ tx, onClose }: { tx: NovaWalletTx; onClose: () => void }) {
   const isIncome = tx.type === "income";

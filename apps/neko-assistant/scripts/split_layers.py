@@ -29,37 +29,24 @@ import cv2
 import numpy as np
 from PIL import Image, ImageDraw
 
-# --------------------------------------------------------------------------------------
-# Kanvas desain. Semua koordinat di bawah memakai ruang 2048 x 2048.
-# Jika gambar sumber berbeda ukuran, sumber diskalakan dulu ke 2048 x 2048.
-# --------------------------------------------------------------------------------------
 CANVAS = 2048
 ROOT = Path(__file__).resolve().parent.parent
 
-# ======================================================================================
-# GEOMETRI KALIBRASI (koordinat 2048 x 2048, diukur dari assets/raw/character.png)
-# ======================================================================================
 
-# ---- Telinga kiri (layar) -------------------------------------------------------------
-# Poligon luar dibuat sedikit lebih longgar ke arah luar agar tidak ada sisa piksel telinga.
 EAR_LEFT_POLY = [
     (436, 40), (470, 42), (515, 76), (575, 108), (640, 143), (700, 180), (742, 212),
-    # masuk sedikit ke area surai (tertutup base_body)
     (716, 248), (688, 268), (650, 306), (612, 356), (580, 412), (548, 468), (516, 524),
     (486, 580), (458, 632), (442, 668), (414, 666), (382, 630), (352, 600), (322, 568),
     (326, 540), (326, 500), (322, 465), (332, 430), (342, 392), (348, 340), (364, 316),
     (374, 250), (390, 180), (408, 112), (424, 66),
 ]
-# Pita haluan (bow) yang berada DI DEPAN telinga kiri -> tetap di base_body, tidak ikut berputar
 BOW_POLY = [
     (612, 140), (632, 122), (670, 116), (720, 120), (756, 132), (790, 138), (794, 178),
     (780, 210), (756, 232), (734, 240), (704, 230), (664, 216), (630, 200), (614, 178),
 ]
-# Lengkung "kubah rambut" alami pengganti telinga kiri (bezier kubik, titik awal di siluet surai)
 DOME_LEFT_BEZIER = [(404, 218), (450, 178), (505, 146), (568, 136)]
-LEFT_EAR_PIVOT = (548, 452)  # titik putar kira-kira di pangkal telinga kiri
+LEFT_EAR_PIVOT = (548, 452)
 
-# ---- Telinga kanan (layar) ------------------------------------------------------------
 EAR_RIGHT_POLY = [
     (1682, 20), (1708, 22), (1724, 70), (1740, 120), (1754, 165), (1768, 215), (1780, 255),
     (1798, 280), (1816, 294), (1830, 314), (1850, 330), (1866, 344), (1874, 370),
@@ -69,28 +56,23 @@ EAR_RIGHT_POLY = [
     (1610, 418), (1618, 360), (1628, 300), (1638, 235), (1650, 175), (1662, 115),
     (1670, 64),
 ]
-# Lengkung kubah rambut kanan: dari garis surai atas (dekat takik) turun ke siluet samping
 DOME_RIGHT_BEZIER = [(1416, 141), (1540, 192), (1730, 350), (1808, 580)]
 RIGHT_EAR_PIVOT = (1700, 530)
 
-# ---- Bola mata (iris) -----------------------------------------------------------------
 IRIS_LEFT = dict(cx=762, cy=1120, rx=101, ry=97)
 IRIS_RIGHT = dict(cx=1300, cy=1089, rx=124, ry=86)
 
-# ---- Kacamata (hasil fit elips garis tengah bingkai) -----------------------------------
 LENS_LEFT = dict(cx=731.7, cy=1175.4, rx=172.7, ry=99.8, angle=-2.8)
 LENS_RIGHT = dict(cx=1282.1, cy=1142.4, rx=207.7, ry=92.9, angle=-2.8)
 BRIDGE_PTS = [(900, 1173), (924, 1166), (948, 1159), (972, 1154), (996, 1153),
               (1020, 1154), (1044, 1156), (1068, 1162), (1090, 1168)]
-GLASSES_TUBE_HALF_WIDTH = 16.0     # setengah lebar area pencarian garis bingkai (px)
-GLASSES_BRIDGE_TUBE = 36           # ketebalan area pencarian jembatan kacamata (px)
+GLASSES_TUBE_HALF_WIDTH = 16.0
+GLASSES_BRIDGE_TUBE = 36
 
-# ---- Alis (polyline tertutup rapat mengikuti goresan alis) -----------------------------
 BROW_LEFT_PTS = [(612, 923), (640, 910), (680, 892), (720, 879), (760, 863), (800, 843), (842, 821)]
 BROW_RIGHT_PTS = [(1106, 974), (1140, 956), (1180, 940), (1220, 928), (1252, 922)]
 BROW_BAND = 16
 
-# ---- Zona bulu mata atas (poligon longgar; hanya piksel gelap non-iris yang diambil) ---
 LASH_ZONE_LEFT = [
     (562, 1012), (606, 976), (668, 956), (740, 948), (810, 950), (870, 964), (916, 990),
     (944, 1032), (944, 1086), (918, 1140), (888, 1180), (862, 1198), (700, 1198),
@@ -103,7 +85,6 @@ LASH_ZONE_RIGHT = [
     (1098, 1134),
 ]
 
-# ---- Kelopak mata tertutup (z5): area mata + lengkung bulu mata saat berkedip ---------
 SOCKET_LEFT = [
     (570, 1030), (600, 996), (660, 972), (740, 958), (820, 962), (880, 984), (920, 1014),
     (936, 1060), (924, 1110), (902, 1156), (866, 1192), (816, 1216), (762, 1226),
@@ -115,19 +96,15 @@ SOCKET_RIGHT = [
     (1470, 1166), (1420, 1200), (1350, 1228), (1280, 1236), (1214, 1226), (1164, 1200),
     (1120, 1160), (1090, 1130),
 ]
-# Lengkung kelopak mata tertutup (kiri -> kanan), berbentuk cekungan lembut
 CLOSED_ARC_LEFT = [(598, 1108), (635, 1143), (690, 1164), (752, 1171), (812, 1164),
                    (862, 1146), (896, 1120), (924, 1097)]
 CLOSED_ARC_RIGHT = [(1122, 1104), (1160, 1132), (1215, 1152), (1280, 1160), (1350, 1154),
                     (1412, 1134), (1466, 1108), (1502, 1086)]
 CLOSED_ARC_WIDTHS = [3.0, 8.0, 11.5, 13.5, 13.5, 11.5, 8.0, 3.0]
-OUTLINE_COLOR = (74, 12, 38)       # warna garis siluet/alis (senada line-art asli)
-CLOSED_LASH_COLOR = (52, 10, 26)   # warna garis bulu mata saat tertutup
+OUTLINE_COLOR = (74, 12, 38)
+CLOSED_LASH_COLOR = (52, 10, 26)
 
 
-# ======================================================================================
-# UTILITAS MASKER & GAMBAR
-# ======================================================================================
 def poly_mask(points) -> np.ndarray:
     img = Image.new("L", (CANVAS, CANVAS), 0)
     ImageDraw.Draw(img).polygon([(int(round(x)), int(round(y))) for x, y in points], fill=255)
@@ -235,7 +212,6 @@ def pyramid_fill(img: np.ndarray, valid: np.ndarray, min_size: int = 4) -> np.nd
     if min(H, W) <= min_size:
         col = img[valid].mean(axis=0) if valid.any() else np.array([1.0, 0.76, 0.855], np.float32)
         return np.broadcast_to(col, (H, W, 3)).astype(np.float32).copy()
-    # genapkan dimensi ke kelipatan 2
     H2, W2 = H + (H % 2), W + (W % 2)
     if (H2, W2) != (H, W):
         img_p = np.pad(img, ((0, H2 - H), (0, W2 - W), (0, 0)), mode="edge")
@@ -277,13 +253,11 @@ def draw_stroke_alpha(points, thickness) -> np.ndarray:
 def draw_tapered_arc(points, widths) -> np.ndarray:
     """Lengkung meruncing (tebal di tengah, tipis di ujung) -> alpha float (H, W)."""
     dense = catmull_rom(points, samples_per_seg=16)
-    # interpolasi lebar sepanjang kurva berdasarkan panjang busur
     dense_np = np.array(dense)
     seg = np.sqrt(((dense_np[1:] - dense_np[:-1]) ** 2).sum(axis=1))
     cum = np.concatenate([[0], np.cumsum(seg)])
     total = cum[-1] if cum[-1] > 0 else 1.0
     w_src = np.array(widths, dtype=np.float64)
-    # posisi titik kontrol di sepanjang kurva (perkiraan merata per segmen)
     ctrl_pos = np.linspace(0, total, len(points))
     radii = np.interp(cum, ctrl_pos, w_src) / 2.0
     x0 = max(0, int(dense_np[:, 0].min()) - 24)
@@ -302,9 +276,6 @@ def draw_tapered_arc(points, widths) -> np.ndarray:
     return full
 
 
-# ======================================================================================
-# PEMUATAN SUMBER
-# ======================================================================================
 def load_source(path: Path) -> np.ndarray:
     """Muat gambar sumber -> RGBA float 2048x2048 (0..1), latar putih/rembg bila perlu."""
     if not path.exists():
@@ -313,7 +284,6 @@ def load_source(path: Path) -> np.ndarray:
     arr = np.asarray(im)
     alpha = arr[..., 3].astype(np.float32) / 255.0
     if float((alpha < 0.98).mean()) < 0.02:
-        # Gambar tampaknya berlatar solid (mis. JPG) -> coba hapus latar dengan rembg
         removed = None
         try:
             from rembg import remove  # type: ignore
@@ -328,7 +298,6 @@ def load_source(path: Path) -> np.ndarray:
             white = (a[..., 0] > 242) & (a[..., 1] > 242) & (a[..., 2] > 242)
             flood = np.zeros(white.shape, np.uint8)
             flood[white] = 255
-            # hanya putih yang terhubung ke tepi gambar yang dianggap latar
             ff = flood.copy()
             mask_ff = np.zeros((white.shape[0] + 2, white.shape[1] + 2), np.uint8)
             for sx in range(0, white.shape[1], 16):
@@ -351,7 +320,6 @@ def load_source(path: Path) -> np.ndarray:
 
 
 def save_rgba(path: Path, rgb: np.ndarray, alpha: np.ndarray) -> None:
-    # Piksel transparan dibuat hitam pekat agar PNG terkompresi kecil
     a = np.clip(alpha, 0, 1)
     a[a < 0.004] = 0.0
     rgb_clean = np.where(a[..., None] > 0, np.clip(rgb, 0, 1), 0.0)
@@ -369,9 +337,6 @@ def wpaint(rgb: np.ndarray, alpha: np.ndarray, mask: np.ndarray, color, op: floa
     alpha[:] = np.maximum(alpha, a)
 
 
-# ======================================================================================
-# PIPELINE PEMISAHAN LAYER
-# ======================================================================================
 def build_layers(src: np.ndarray, debug_dir: Path | None = None) -> dict:
     rgb_src = src[..., :3].astype(np.float32)
     a_src = src[..., 3].astype(np.float32)
@@ -379,7 +344,6 @@ def build_layers(src: np.ndarray, debug_dir: Path | None = None) -> dict:
     lum = 0.299 * r + 0.587 * g + 0.114 * b
     opaque = a_src > 0.5
 
-    # ---------- 1. Masker bola mata / kacamata / alis / bulu mata ----------
     iris_left = ellipse_mask(**IRIS_LEFT)
     iris_right = ellipse_mask(**IRIS_RIGHT)
     iris = iris_left | iris_right
@@ -389,9 +353,7 @@ def build_layers(src: np.ndarray, debug_dir: Path | None = None) -> dict:
     glass_band = (ellipse_tube_mask(**LENS_LEFT, half_width=GLASSES_TUBE_HALF_WIDTH) |
                   ellipse_tube_mask(**LENS_RIGHT, half_width=GLASSES_TUBE_HALF_WIDTH) |
                   line_mask(BRIDGE_PTS, GLASSES_BRIDGE_TUBE))
-    # garis kacamata = piksel gelap di dalam pita; iris ungu (b-g besar) tidak ikut
     glass_line_raw = glass_band & (lum < 0.59) & ((b - g) < 0.16) & (a_src > 0.35)
-    # hanya komponen besar (cincin lensa kiri/kanan + jembatan); buang serpihan rambut/iris
     n_g, lab_g, st_g, _ = cv2.connectedComponentsWithStats(glass_line_raw.astype(np.uint8), 8)
     keep_g = [i for i in range(1, n_g) if st_g[i, cv2.CC_STAT_AREA] >= 500]
     glass_line = np.isin(lab_g, keep_g)
@@ -404,33 +366,24 @@ def build_layers(src: np.ndarray, debug_dir: Path | None = None) -> dict:
     lash_zone = poly_mask(LASH_ZONE_LEFT) | poly_mask(LASH_ZONE_RIGHT)
     lash_core = (((lum < 0.285) | ((lum < 0.46) & ((r - g) < 0.195))) &
                  (~purpleish) & (a_src > 0.5))
-    # hanya komponen bulu mata utama (bukan pupil/tepi iris gelap di dalam zona)
     n_l, lab_l, st_l, _ = cv2.connectedComponentsWithStats((lash_core & lash_zone).astype(np.uint8), 8)
     keep_l = [i for i in range(1, n_l) if st_l[i, cv2.CC_STAT_AREA] >= 1200]
     lash_line = np.isin(lab_l, keep_l)
     lash_mask = dilate(lash_line, 2) & dilate(lash_zone, 2) & ~purpleish
 
-    z6_mask = lash_mask | glass_mask | brow_mask          # semua yang masuk layer depan
-    z6_static = glass_mask | brow_mask                    # kacamata + alis (tidak ikut kedip)
+    z6_mask = lash_mask | glass_mask | brow_mask
+    z6_static = glass_mask | brow_mask
 
-    # ---------- 2. eyeballs.png ----------
-    # Ambil piksel iris asli; area yang tertutup bulu mata/kacamata direkonstruksi
-    # dengan ekstrapolasi halus dari piksel iris di sekitarnya.
     valid_iris = iris & ~z6_mask
     iris_fill = pyramid_fill(rgb_src, valid_iris)
     eyeballs_rgb = np.where(valid_iris[..., None], rgb_src, iris_fill)
     eyeballs_a = np.clip(blur01(iris, 0.7), 0, 1)
 
-    # ---------- 3. base_body.png ----------
     base_rgb = rgb_src.copy()
     base_a = a_src.copy()
 
-    # 3a. Hapus isi rongga mata (iris, bulu mata, kacamata, alis) lalu isi dengan
-    #     warna kulit halus (skin_fill) agar tidak ada sisa/garis yang tertinggal.
     eye_remove = iris | z6_mask
 
-    # Klasifikasi rambut pink/maroon (dipakai untuk memisahkan poni dari kelopak mata
-    # dan dari area kosong yang diisi kulit).
     pink_hair = opaque & (r > 0.62) & ((r - g) > 0.105) & ((b - g) > 0.032) & (lum > 0.45)
     maroon_hair = opaque & (r < 0.88) & (lum < 0.66) & ((r - g) > 0.085) & ((b - g) > 0.085)
     hair_class = pink_hair | maroon_hair
@@ -440,8 +393,6 @@ def build_layers(src: np.ndarray, debug_dir: Path | None = None) -> dict:
     skin_region = np.zeros((CANVAS, CANVAS), bool)
     skin_region[820:1400, 470:1720] = True
 
-    # Piksel "tinta mata" (tepi iris ungu, bayangan kelopak, sisa garis mata) di dalam
-    # rongga mata yang bukan rambut/putih/skin -> dihapus dari base_body dan diisi kulit.
     socket = poly_mask(SOCKET_LEFT) | poly_mask(SOCKET_RIGHT)
     eye_ink = socket & opaque & ~hair_class & ~white_like & ~skin_like
     eye_remove = iris | z6_mask | eye_ink
@@ -450,28 +401,18 @@ def build_layers(src: np.ndarray, debug_dir: Path | None = None) -> dict:
     skin_fill = pyramid_fill(rgb_src, valid_skin)
     base_rgb = np.where(eye_remove[..., None], skin_fill, base_rgb)
 
-    # 3b. Telinga kiri & kanan: buat "lubang" di base_body selebar siluet telinga penuh.
-    #     Karena telinga (z1/z2) berada DI BELAKANG base_body (z3), pada posisi diam
-    #     telinga terlihat utuh persis seperti gambar asli melalui lubang ini. Tepi
-    #     lubang dibuat sedikit lembut (≈1px) agar luluhan alpha mulus saat berputar.
     bow_mask_full = poly_mask(BOW_POLY)
-    holeL = poly_mask(EAR_LEFT_POLY) & ~bow_mask_full   # bow tetap di base (di depan telinga)
+    holeL = poly_mask(EAR_LEFT_POLY) & ~bow_mask_full
     holeR = poly_mask(EAR_RIGHT_POLY)
     hole_soft_L = np.clip(blur01(holeL, 0.8), 0, 1)
     hole_soft_R = np.clip(blur01(holeR, 0.8), 0, 1)
     base_a = base_a * (1.0 - hole_soft_L) * (1.0 - hole_soft_R)
-    # inti lubang dipastikan benar-benar transparan
     base_a[erode(holeL, 2)] = 0.0
     base_a[erode(holeR, 2)] = 0.0
 
-    # Rapikan tepi alpha (hindari halo) & pastikan area luar tetap transparan
     base_a = np.where(base_a < 0.02, 0.0, base_a)
 
-    # ---------- 4. Layer telinga (di belakang base_body) ----------
-    # Layer telinga memuat piksel asli di dalam siluet telinga + "margin" di sekelilingnya
-    # (berisi piksel asli rambut/latar). Margin tersembunyi di belakang base saat diam dan
-    # menutup celah saat telinga berputar (twitch) walau telinga berada di belakang base.
-    EAR_ROTATE_MARGIN = 52  # px kanvas 2048 — cukup untuk rotasi ±6–8° di sekitar pivot
+    EAR_ROTATE_MARGIN = 52
 
     def expand_mask(mask: np.ndarray, radius: float) -> np.ndarray:
         dist = cv2.distanceTransform((~mask).astype(np.uint8), cv2.DIST_L2, 5)
@@ -481,9 +422,6 @@ def build_layers(src: np.ndarray, debug_dir: Path | None = None) -> dict:
     earR_rot = expand_mask(holeR, EAR_ROTATE_MARGIN)
 
     earL_layer_rgb = rgb_src.copy()
-    # Area pita haluan (bow) yang masuk area putar telinga: ganti salinan piksel bow
-    # dengan isian lembut dari sekitar telinga agar bow tidak tampak ganda saat berkedut
-    # (bow asli tetap berada di base_body dan tidak ikut berputar).
     bow_in_rot = earL_rot & dilate(bow_mask_full, 2)
     valid_ear_fill = earL_rot & ~dilate(bow_mask_full, 4) & opaque
     if bow_in_rot.any() and valid_ear_fill.any():
@@ -494,17 +432,10 @@ def build_layers(src: np.ndarray, debug_dir: Path | None = None) -> dict:
     earR_layer_rgb = rgb_src.copy()
     earR_layer_a = a_src * np.clip(blur01(earR_rot, 0.8), 0, 1)
 
-    # ---------- 5. glasses_and_lashes.png (z6) ----------
     z6_rgb = rgb_src.copy()
     z6_alpha = a_src * np.clip(blur01(z6_mask, 0.6), 0, 1)
 
-    # ---------- 6. eyelids_closed.png (z5) ----------
-    # 6a. Area kelopak = rongga mata, TETAPI piksel rambut/poni (pink/maroon) dikecualikan
-    #     agar poni tetap terlihat di atas kelopak seperti aslinya. Karena base_body di
-    #     area mata sudah diisi skin_fill yang sama, tepi lembut menyatu mulus.
     eye_core = iris | lash_mask
-    # Piksel rambut yang dipotong hanya yang berada di luar inti mata (iris + bulu mata),
-    # sehingga kelopak selalu menutup penuh bola mata, tetapi poni di sudut tetap terlihat.
     hair_cut = hair_class & ~dilate(eye_core, 16)
     z5_mask = socket & opaque & ~dilate(hair_cut, 1)
     z5_soft = np.clip(blur01(z5_mask, 1.8), 0, 1)
@@ -512,24 +443,20 @@ def build_layers(src: np.ndarray, debug_dir: Path | None = None) -> dict:
     z5_a = np.clip(z5_soft * (1.0 - hair_soft * 1.1), 0, 1)
     z5_rgb = skin_fill.copy()
 
-    # 6b. Lengkung bulu mata tertutup
     arcL = draw_tapered_arc(CLOSED_ARC_LEFT, CLOSED_ARC_WIDTHS)
     arcR = draw_tapered_arc(CLOSED_ARC_RIGHT, CLOSED_ARC_WIDTHS)
     arcs = np.clip(arcL + arcR, 0, 1)
     wpaint(z5_rgb, z5_a, arcs, CLOSED_LASH_COLOR, 1.0)
 
-    # 6c. Bingkai kacamata & jembatan digambar ulang dengan garis elips hasil fit
-    #     (bersih, tanpa serpihan rambut yang menempel pada cincin asli)
     dt_g = cv2.distanceTransform(glass_line.astype(np.uint8), cv2.DIST_L2, 3)
     frame_thick = float(np.clip(np.percentile(dt_g[glass_line], 75) * 2.2, 5.0, 10.5))
-    frame_rgb = tuple(float(v) for v in np.median(rgb_src[glass_line], axis=0))  # 0..1
+    frame_rgb = tuple(float(v) for v in np.median(rgb_src[glass_line], axis=0))
     ringL = draw_stroke_alpha(ellipse_stroke_points(**LENS_LEFT), frame_thick)
     ringR = draw_stroke_alpha(ellipse_stroke_points(**LENS_RIGHT), frame_thick)
     bridge = draw_stroke_alpha(catmull_rom(BRIDGE_PTS, 10), frame_thick * 0.95)
     frames = np.clip(ringL + ringR + bridge, 0, 1)
     wpaint(z5_rgb, z5_a, frames, tuple(c * 255.0 for c in frame_rgb), 1.0)
 
-    # 6d. Salinan piksel alis asli agar alis tidak hilang saat kedip
     brow_alpha = a_src * np.clip(blur01(brow_mask, 0.6), 0, 1)
     z5_rgb = z5_rgb * (1 - brow_alpha[..., None]) + rgb_src * brow_alpha[..., None]
     z5_a = np.maximum(z5_a, brow_alpha)
@@ -547,9 +474,9 @@ def build_layers(src: np.ndarray, debug_dir: Path | None = None) -> dict:
         "canvas": CANVAS,
         "ear_left_pivot": LEFT_EAR_PIVOT,
         "ear_right_pivot": RIGHT_EAR_PIVOT,
-        "ear_left_origin_css": "26.8% 22.1%",   # 548/2048, 452/2048
-        "ear_right_origin_css": "83.0% 25.9%",  # 1700/2048, 530/2048
-        "eye_center_css": "50.4% 54.0%",        # pusat kedua mata
+        "ear_left_origin_css": "26.8% 22.1%",
+        "ear_right_origin_css": "83.0% 25.9%",
+        "eye_center_css": "50.4% 54.0%",
     }
 
     if debug_dir is not None:
@@ -576,11 +503,9 @@ def to_png(img: np.ndarray) -> Image.Image:
 def write_debug(debug_dir: Path, layers: dict, src: np.ndarray) -> None:
     src_rgb = src[..., :3]
     order = ["ear_left", "ear_right", "base_body", "eyeballs", "glasses_and_lashes"]
-    # Saat kedip: eyeballs (z4) & glasses_and_lashes (z6) disembunyikan, eyelids_closed (z5) tampil
     blink_order = ["ear_left", "ear_right", "base_body", "eyelids_closed"]
     rest = composite(layers, order)
     blink = composite(layers, blink_order)
-    # perbesar area wajah / mata untuk evaluasi
     def crop_face(arr, box=(430, 880, 1640, 1330)):
         x0, y0, x1, y1 = box
         return arr[y0:y1, x0:x1]
@@ -598,9 +523,6 @@ def write_debug(debug_dir: Path, layers: dict, src: np.ndarray) -> None:
         to_png(layer_only).resize((900, 900), Image.LANCZOS).save(debug_dir / f"layer_{name}.jpg", quality=88)
 
 
-# ======================================================================================
-# MAIN
-# ======================================================================================
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description="Pisahkan karakter Neko menjadi layer animasi.")
     parser.add_argument("--source", default=str(ROOT / "assets" / "raw" / "character.png"),

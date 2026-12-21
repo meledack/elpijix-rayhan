@@ -88,8 +88,6 @@
 </div>
 
 @php
-    // Saran disesuaikan peran: pelanggan diajak tanya harga/pemesanan/status,
-    // petugas/admin tetap dapat saran operasional pangkalan gas.
     $saranPelanggan = [
         'Gimana cara pesan tabung gas?',
         'Bagaimana cara memantau pesanan?',
@@ -227,7 +225,6 @@
     }
 
     function formatMessage(raw) {
-        // Escape dulu, baru terapkan markdown sederhana yang aman.
         const escaped = String(raw)
             .replace(/&/g, '&amp;')
             .replace(/</g, '&lt;')

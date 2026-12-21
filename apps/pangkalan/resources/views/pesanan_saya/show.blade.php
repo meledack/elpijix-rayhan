@@ -12,7 +12,6 @@
         @apply text-sm text-slate-500 mt-1;
     }
 
-    /* Section cards */
     .section-card {
         @apply bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-sm;
     }
@@ -26,7 +25,6 @@
         @apply text-xs text-slate-400 font-medium;
     }
 
-    /* Status stepper */
     .stepper-line {
         @apply absolute inset-y-0 left-[14px] w-0.5 h-full;
     }
@@ -40,7 +38,6 @@
         @apply absolute right-[-22px] top-1/2 -translate-y-1/2 w-0.5 h-full;
     }
 
-    /* Info grid */
     .info-card {
         @apply bg-white border border-slate-200 rounded-xl p-6 shadow-sm;
     }
@@ -51,12 +48,10 @@
         @apply text-sm font-semibold text-slate-900;
     }
 
-    /* Status badge */
     .status-badge {
         @apply inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold border;
     }
 
-    /* Table */
     .table-wrap {
         @apply overflow-x-auto;
     }
@@ -73,7 +68,6 @@
         @apply border-b-0;
     }
 
-    /* Info boxes */
     .info-box {
         @apply p-4 rounded-xl border;
     }
@@ -87,7 +81,6 @@
     .info-box.gray .title { @apply text-gray-800 font-medium; }
     .info-box.gray .text { @apply text-gray-700; }
 
-    /* Buttons */
     .btn-cancel {
         @apply inline-flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm font-medium text-red-600 bg-red-50 border border-red-200 hover:bg-red-100 hover:border-red-300 transition-colors duration-150;
     }
@@ -100,7 +93,6 @@
 @section('title', '- Detail Pesanan Saya')
 
 @section('content')
-    <!-- Page Header -->
     <div class="page-header flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
             <h1 class="page-title">Detail Pesanan</h1>
@@ -118,7 +110,6 @@
         </div>
     @endif
 
-    <!-- Status Stepper -->
     <div class="section-card mb-8">
         <div class="section-header">
             <div>
@@ -145,7 +136,6 @@
             @endphp
 
             <div class="relative flex items-center gap-4">
-                {{-- Garis progres --}}
                 @if ($posisi > 0)
                     <div class="stepper-line bg-gray-200 {{ $selesai ? 'bg-emerald-300' : '' }}"></div>
                 @endif
@@ -198,7 +188,6 @@
         </div>
     </div>
 
-    <!-- Info Grid -->
     <div class="grid grid-cols-1 sm:grid-cols-4 gap-5 mb-8">
         <div class="info-card">
             <p class="info-label">Tanggal</p>
@@ -232,7 +221,6 @@
         </div>
     @endif
 
-    <!-- Item Table -->
     <div class="table-card mb-8">
         <div class="section-header">
             <div>

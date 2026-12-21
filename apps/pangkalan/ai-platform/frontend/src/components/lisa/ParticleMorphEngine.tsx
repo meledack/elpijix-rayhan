@@ -351,7 +351,7 @@ function buildShape(id: ShapeId): Float32Array {
   return positions;
 }
 
-const vertexShader = /* glsl */ `
+const vertexShader =  `
   attribute float aRandom;
   uniform float uTime;
   uniform float uPixelRatio;
@@ -369,7 +369,7 @@ const vertexShader = /* glsl */ `
   }
 `;
 
-const fragmentShader = /* glsl */ `
+const fragmentShader =  `
   uniform vec3 uColorA;
   uniform vec3 uColorB;
   uniform float uOpacity;

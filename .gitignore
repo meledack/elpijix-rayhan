@@ -1,4 +1,3 @@
-# Dependensi
 node_modules/
 vendor/
 .venv/
@@ -7,7 +6,6 @@ __pycache__/
 *.py[cod]
 .pytest_cache/
 
-# Build & cache
 dist/
 build/
 .next/
@@ -19,7 +17,6 @@ apps/pangkalan/storage/framework/sessions/*
 apps/pangkalan/storage/framework/views/*
 apps/pangkalan/storage/logs/*.log
 
-# Lingkungan & rahasia
 .env
 .env.*
 !.env.example
@@ -36,14 +33,12 @@ apps/pangkalan/ai-platform/backend/data/
 apps/elpijix/backend/data/
 apps/neko-assistant/server/data/
 
-# Android / Gradle
 apps/elpijix/frontend/android/.gradle/
 apps/elpijix/frontend/android/app/build/
 apps/elpijix/frontend/android/build/
 *.apk
 *.aab
 
-# Editor & OS
 .vscode/
 .idea/
 *.swp
@@ -51,10 +46,8 @@ apps/elpijix/frontend/android/build/
 Thumbs.db
 desktop.ini
 
-# Log & sementara
 *.log
 tmp/
 temp/
 
-# Asisten Bug Hunter (konfigurasi lokal + data recon, jangan commit)
 .bughunter/

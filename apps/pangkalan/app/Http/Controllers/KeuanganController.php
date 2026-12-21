@@ -33,7 +33,6 @@ class KeuanganController extends Controller
                     ->orWhere('keterangan', 'like', "%{$q}%");
             }));
 
-        // 3 kartu ringkasan dihitung dari data tersaring (bukan hanya halaman aktif)
         $ringkasan = [
             'pemasukan' => (int) (clone $dasar)->where('jenis', 'pemasukan')->sum('nominal'),
             'pengeluaran' => (int) (clone $dasar)->where('jenis', 'pengeluaran')->sum('nominal'),

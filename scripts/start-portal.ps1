@@ -1,5 +1,4 @@
 #!/usr/bin/env pwsh
-# Menyajikan portal integrasi statis di http://localhost:5500.
 $ErrorActionPreference = "Stop"
 
 $Root = Resolve-Path (Join-Path $PSScriptRoot "..")

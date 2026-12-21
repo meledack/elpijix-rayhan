@@ -2,14 +2,12 @@
 
 @push('styles')
 <style type="text/tailwindcss">
-    /* Pengaman: ikon SVG tidak boleh melebar memenuhi layar */
     svg {
         max-width: 24px;
         max-height: 24px;
         display: inline-block;
     }
 
-    /* Page header */
     .page-header {
         @apply mb-8;
     }
@@ -20,7 +18,6 @@
         @apply text-sm text-slate-500 mt-1;
     }
 
-    /* KPI Cards - 6 kartu grid */
     .stat-card {
         @apply bg-white border border-slate-200/80 rounded-2xl p-5 shadow-sm hover:shadow-md transition-shadow duration-200;
         position: relative;
@@ -61,7 +58,6 @@
         @apply w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 shadow-sm;
     }
 
-    /* Banner Hijau Ringkasan Harian */
     .ai-banner {
         @apply bg-gradient-to-br from-emerald-600 to-teal-700 text-white rounded-2xl p-6 shadow-lg shadow-emerald-950/15 mb-6;
         position: relative;
@@ -83,7 +79,6 @@
         @apply inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-emerald-100 bg-emerald-500/20 px-2.5 py-1 rounded-full mb-2;
     }
 
-    /* Quick Action Bar - horizontal */
     .quick-action-bar {
         @apply flex flex-wrap gap-3 mb-6;
     }
@@ -94,7 +89,6 @@
         @apply w-4 h-4 shrink-0;
     }
 
-    /* Section cards */
     .section-card {
         @apply bg-white border border-slate-200/80 rounded-2xl overflow-hidden shadow-sm;
     }
@@ -108,12 +102,10 @@
         @apply text-xs text-slate-500 font-medium;
     }
 
-    /* Chart bars */
     .chart-bar {
         @apply w-full rounded-t-sm transition-all duration-300;
     }
 
-    /* Proper HTML table for recent orders */
     .table-card {
         @apply bg-white border border-slate-200/80 rounded-2xl overflow-hidden shadow-sm;
     }
@@ -149,7 +141,6 @@
 @section('title', '- Dashboard')
 
 @section('content')
-    <!-- Page Header -->
     <div class="page-header flex flex-wrap items-start justify-between gap-4">
         <div>
             <h1 class="page-title">Selamat datang kembali, {{ explode(' ', auth()->user()->name)[0] }} 👋</h1>
@@ -173,9 +164,7 @@
         <div class="alert-error p-3 rounded-lg text-sm mb-5">{{ session('gagal') }}</div>
     @endif
 
-    <!-- 6 Kartu KPI Atas (3 col x 2 baris di desktop) -->
     <div class="grid grid-cols-1 md:grid-cols-2 2xl:grid-cols-3 gap-5 mb-6">
-        <!-- Total Pemasukan -->
         <div class="stat-card pemasukan">
             <div class="stat-head">
                 <div>
@@ -189,7 +178,6 @@
             </div>
         </div>
 
-        <!-- Total Pengeluaran -->
         <div class="stat-card pengeluaran">
             <div class="stat-head">
                 <div>
@@ -203,7 +191,6 @@
             </div>
         </div>
 
-        <!-- Saldo Saat Ini -->
         <div class="stat-card saldo">
             <div class="stat-head">
                 <div>
@@ -217,7 +204,6 @@
             </div>
         </div>
 
-        <!-- Sisa Stok Gas 3 kg -->
         <div class="stat-card stok">
             <div class="stat-head">
                 <div>
@@ -233,7 +219,6 @@
             </div>
         </div>
 
-        <!-- Pesanan Perlu Diproses -->
         <div class="stat-card pesanan">
             <div class="stat-head">
                 <div>
@@ -248,7 +233,6 @@
             <a href="{{ route('pesanan.index') }}" class="block w-full text-center text-xs font-semibold text-emerald-600 hover:text-emerald-700 mt-3">Lihat Pesanan →</a>
         </div>
 
-        <!-- Pelanggan Aktif -->
         <div class="stat-card pelanggan">
             <div class="stat-head">
                 <div>
@@ -264,7 +248,6 @@
         </div>
     </div>
 
-    <!-- Banner Hijau Ringkasan Harian -->
     <div class="ai-banner">
         <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div>
@@ -284,7 +267,6 @@
         <div id="hasil-ringkasan" class="hidden mt-4 rounded-lg border border-emerald-700/60 bg-emerald-950/60 p-4 text-sm text-emerald-50 leading-relaxed whitespace-pre-wrap"></div>
     </div>
 
-    <!-- Quick Action Bar - 3 tombol kartu sejajar -->
     <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
         <a href="{{ route('stok_masuk.index') }}" class="flex flex-col items-center justify-center gap-2 px-4 py-4 rounded-xl text-sm font-medium text-slate-800 bg-white border border-slate-200 shadow-sm hover:bg-emerald-50 hover:border-emerald-200 hover:text-emerald-700 transition-all duration-200 text-center">
             <svg class="w-5 h-5 text-emerald-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
@@ -301,7 +283,6 @@
     </div>
 
     @if (auth()->user()->isAdmin())
-        <!-- Ringkasan Machine Learning -->
         <div class="section-card mb-8 overflow-hidden">
             <div class="section-header">
                 <div class="flex items-center gap-3">
@@ -352,7 +333,6 @@
         </div>
     @endif
 
-    <!-- Peta & Kontak Pangkalan -->
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
         <div class="lg:col-span-2 section-card">
             <div class="section-header">
@@ -427,9 +407,7 @@
         </div>
     </div>
 
-    <!-- Grafik Penjualan 7 Hari + Level Stok Produk -->
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
-        <!-- Penjualan 7 hari terakhir -->
         <div class="section-card">
             <div class="section-header">
                 <div>
@@ -462,7 +440,6 @@
             </div>
         </div>
 
-        <!-- Level stok produk -->
         <div class="section-card">
             <div class="section-header">
                 <div>
@@ -498,11 +475,8 @@
         </div>
     </div>
 
-    <!-- Area Bawah: 2 kolom sejajar -->
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
-        <!-- Kolom Kiri: Pemasukan vs Pengeluaran + Ringkasan Transaksi -->
         <div class="space-y-6">
-            <!-- Card Pemasukan vs Pengeluaran -->
             <div class="section-card">
                 <div class="section-header">
                     <div>
@@ -536,7 +510,6 @@
                 </div>
             </div>
 
-            <!-- Tabel Ringkasan Transaksi -->
             <div class="section-card">
                 <div class="section-header">
                     <div>
@@ -571,7 +544,6 @@
             </div>
         </div>
 
-        <!-- Kolom Kanan: Pesanan Terbaru -->
         <div class="table-card">
             <div class="section-header">
                 <div>

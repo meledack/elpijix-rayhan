@@ -119,7 +119,6 @@ def _synthetic_dataset() -> tuple[list[dict[str, Any]], list[dict[str, Any]], li
         first_order: date | None = None
 
         while current <= stop:
-            # Akhir pekan dan awal bulan sedikit lebih ramai.
             probability = 0.83
             if current.weekday() >= 5:
                 probability += 0.09

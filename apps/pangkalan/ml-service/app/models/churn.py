@@ -287,7 +287,6 @@ def _train_logistic(rfm: list[dict[str, Any]], orders: list[dict[str, Any]], sna
     metrics = _evaluate(y[test_indices], probabilities)
     metrics["samples"] = len(snapshots)
 
-    # Latih ulang memakai seluruh snapshot setelah evaluasi.
     weights = _fit_logistic(scaled, y)
 
     now = max(row["tanggal"] for row in orders)

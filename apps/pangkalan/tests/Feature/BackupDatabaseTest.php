@@ -22,12 +22,10 @@ class BackupDatabaseTest extends TestCase
     public function test_non_admin_tidak_boleh_mengunduh_backup(): void
     {
         foreach ($this->peranNonAdmin() as $pengguna) {
-            // Request biasa (HTML) → dialihkan, berkas tidak terunduh.
             $this->actingAs($pengguna)
                 ->get('/backup-database')
                 ->assertRedirect($pengguna->halamanAwal());
 
-            // Request JSON → ditolak tegas 403.
             $this->actingAs($pengguna)
                 ->get('/backup-database', ['Accept' => 'application/json'])
                 ->assertForbidden();

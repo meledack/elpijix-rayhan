@@ -171,8 +171,6 @@ def seed_if_empty(db: Session) -> bool:
     )
     db.add_all([admin, petugas, warga])
 
-    # Akun seeder tambahan dengan email yang diminta; password "password".
-    # Akun demo bawaan di atas tetap dipertahankan untuk jembatan dasbor Laravel.
     password_seeder = hash_password("password")
     db.add_all([
         User(
@@ -538,7 +536,6 @@ def seed_if_empty(db: Session) -> bool:
                 )
             )
 
-    # Five deliberate, explainable statistical anomalies.
     anomaly_specs = [
         {
             "offset": 150,

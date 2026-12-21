@@ -212,9 +212,6 @@ export function SlotOdometer({
   );
 }
 
-/* -------------------------------------------------------------------------- */
-/* SmoothCounter — angka mengalir dengan GSAP, bisa menyetir donut/arc gauge   */
-/* -------------------------------------------------------------------------- */
 
 interface SmoothNumberOptions {
   duration?: number;

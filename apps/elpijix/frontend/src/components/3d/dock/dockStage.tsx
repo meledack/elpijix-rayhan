@@ -67,7 +67,7 @@ export function Showroom() {
   const wall = useMemo(() => wallTexture(), []);
   return (
     <group>
-      {/* Bidang gelap luas agar tepi panggung tidak terlihat kosong */}
+      { }
       <mesh position={[0, -0.02, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
         <circleGeometry args={[19, 64]} />
         <meshStandardMaterial color="#041017" roughness={0.96} metalness={0.05} />
@@ -207,7 +207,7 @@ export function DeflectingDeck({ simRef, children }: { simRef: MutableRefObject<
         <meshPhysicalMaterial color="#C9D3DE" metalness={0.94} roughness={0.2} clearcoat={0.35} clearcoatRoughness={0.2} envMapIntensity={1.3} />
       </mesh>
 
-      {/* Karet anti-selip + peta zona timbang */}
+      { }
       <mesh position={[0, 0.531, 0]} castShadow receiveShadow>
         <cylinderGeometry args={[1.47, 1.48, 0.016, 96]} />
         <meshStandardMaterial color="#16232D" roughness={0.88} metalness={0.05} />
@@ -217,7 +217,7 @@ export function DeflectingDeck({ simRef, children }: { simRef: MutableRefObject<
         <meshStandardMaterial map={deckMap} roughness={0.82} metalness={0.08} envMapIntensity={0.45} />
       </mesh>
 
-      {/* Cincin LED indikator & aksen krom */}
+      { }
       <mesh position={[0, 0.535, 0]} rotation={[Math.PI / 2, 0, 0]}>
         <torusGeometry args={[1.525, 0.013, 12, 96]} />
         <meshStandardMaterial ref={ledMat} color="#22C55E" emissive="#22C55E" emissiveIntensity={1.6} roughness={0.35} metalness={0.2} />

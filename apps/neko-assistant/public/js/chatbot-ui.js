@@ -1,25 +1,10 @@
-/* =====================================================================
-   chatbot-ui.js — Neko Assistant Chat Widget (Bagian 3 & 4)
-   Membangun seluruh DOM widget secara mandiri sehingga dapat dipasang
-   di halaman mana pun (termasuk lewat neko-embed.js).
 
-   Fitur:
-   - Launcher 64×64 + badge opsional + titik online hijau
-   - Jendela chat 380×600 (responsif) dengan animasi scale & fade
-   - Maskot animasi (NekoCharacterAnimator) yang tersinkron dengan state
-   - Pesan dengan markdown dasar, indikator mengetik, quick replies
-   - Textarea auto-resize, emoji picker, tombol kirim pink
-   - Streaming SSE dari POST /api/chat (Bagian 4) + riwayat sessionStorage
-   - Mode administrasi gaya LISA: panel aksi (estimasi, pesan jasa, jadwal
-     konsultasi, cek status) yang memanggil POST /api/admin/action
-   - API publik: window.NekoChatWidget / window.nekoChat
-   ===================================================================== */
 (function (global) {
   'use strict';
 
   var GREETING = 'Halo! Aku Neko, asisten virtual E-LPG Rayhan. Mau tanya harga gas 3 kg, stok, cara pesan, atau lokasi? 😺';
   var STORAGE_KEY = 'neko-assistant-history-v1';
-  var MAX_HISTORY_TURNS = 12;      // jumlah pesan terakhir yang dikirim ke server (maks. 10–12)
+  var MAX_HISTORY_TURNS = 12;
   var QUICK_REPLIES = [
     { label: '💰 Harga Gas 3 kg', text: 'Berapa harga gas 3 kg sekarang?' },
     { label: '🛒 Cara Pesan', text: 'Bagaimana cara memesan gas 3 kg?' },
@@ -48,7 +33,6 @@
     status: { title: 'Cek Status Pesanan / Konsultasi', submit: 'Cek Status', loading: 'Mencari data…' }
   };
 
-  /* ---------- util ---------- */
   function escapeHtml(str) {
     return String(str)
       .replace(/&/g, '&amp;')
@@ -58,31 +42,21 @@
       .replace(/'/g, '&#39;');
   }
 
-  /* =====================================================================
-     MARKDOWN DASAR (aman: escape dulu, lalu format)
-     Mendukung: **bold**, *italic*, `inline code`, ```blok kode```,
-     link [teks](http...), daftar - / * dan 1., line break.
-     ===================================================================== */
   function renderInline(raw) {
     var codes = [];
     var s = escapeHtml(raw);
-    // inline code dulu supaya isinya tidak diformat
     s = s.replace(/`([^`\n]+)`/g, function (_, code) {
       codes.push('<code>' + code + '</code>');
       return '\u0000CODE' + (codes.length - 1) + '\u0000';
     });
-    // link aman (hanya http/https/mailto)
     s = s.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+|mailto:[^\s)]+)\)/g, function (_, text, url) {
       var safeUrl = url.replace(/"/g, '%22');
       return '<a href="' + safeUrl + '" target="_blank" rel="noopener noreferrer">' + text + '</a>';
     });
-    // bold **teks** atau __teks__
     s = s.replace(/\*\*([^*\n]+(?:\*[^*\n]+)*)\*\*/g, '<strong>$1</strong>');
     s = s.replace(/__([^_\n]+)__/g, '<strong>$1</strong>');
-    // italic *teks* atau _teks_ (hindari bintang di dalam kata)
     s = s.replace(/(^|[^*\w])\*([^*\n]+)\*(?![*\w])/g, '$1<em>$2</em>');
     s = s.replace(/(^|[^_\w])_([^_\n]+)_(?![_\w])/g, '$1<em>$2</em>');
-    // kembalikan inline code
     s = s.replace(/\u0000CODE(\d+)\u0000/g, function (_, i) { return codes[Number(i)] || ''; });
     return s;
   }
@@ -90,7 +64,7 @@
   function renderTextSegment(text) {
     var lines = text.split('\n');
     var html = '';
-    var listType = null;   // 'ul' | 'ol' | null
+    var listType = null;
     var paragraph = [];
 
     function flushParagraph() {
@@ -148,7 +122,6 @@
 
   function renderMarkdown(source) {
     var src = String(source == null ? '' : source).replace(/\r\n?/g, '\n');
-    // pisahkan blok kode berpagar (termasuk pagar yang belum ditutup saat streaming)
     var parts = [];
     var regex = /```([a-zA-Z0-9_+-]*)[ \t]*\n?([\s\S]*?)(?:```|$)/g;
     var last = 0;
@@ -173,12 +146,8 @@
     return html || '';
   }
 
-  /* =====================================================================
-     Konfigurasi & resolusi URL
-     ===================================================================== */
   function resolveConfig(userConfig) {
     var cfg = Object.assign({}, (global.NekoChatbotConfig || {}), userConfig || {});
-    // root script: .../js/chatbot-ui.js -> ...
     var scriptEl = document.currentScript || (function () {
       var list = document.querySelectorAll('script[src]');
       for (var i = list.length - 1; i >= 0; i--) {
@@ -214,9 +183,6 @@
     return out;
   }
 
-  /* =====================================================================
-     Template DOM
-     ===================================================================== */
   var SVG_SEND = '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M3.4 20.4 21 12 3.4 3.60001 3.4 10.2 15 12 3.4 13.8 3.4 20.4Z" fill="currentColor"/></svg>';
   var SVG_CHECK = '<svg viewBox="0 0 24 24" width="10" height="10" fill="none" aria-hidden="true"><path d="M5 12.5 10 17.5 19 7.5" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
@@ -282,7 +248,6 @@
           '</div>' +
           '<form class="neko-action-form" id="neko-action-form" novalidate>' +
 
-            /* Panel estimasi */
             '<div class="neko-action-panel" data-action-panel="estimasi" role="tabpanel" aria-labelledby="neko-tab-estimasi">' +
               '<div class="neko-form-grid">' +
                 '<div class="neko-field"><label for="neko-est-paket">Paket</label><select id="neko-est-paket" name="package">' + buildPackageOptionsHtml() + '</select></div>' +
@@ -293,7 +258,6 @@
               '<div class="neko-field-hint">Estimasi memakai hari kerja Senin–Jumat 09.00–17.00 WIB, di luar hari libur nasional, dan memperhitungkan antrean aktif.</div>' +
             '</div>' +
 
-            /* Panel pesanan */
             '<div class="neko-action-panel" data-action-panel="pesanan" role="tabpanel" aria-labelledby="neko-tab-pesanan" hidden>' +
               '<div class="neko-form-grid">' +
                 '<div class="neko-field"><label for="neko-ord-nama">Nama pemesan</label><input id="neko-ord-nama" name="name" type="text" maxlength="60" placeholder="mis. Budi Santoso" autocomplete="name"></div>' +
@@ -306,7 +270,6 @@
               '</div>' +
             '</div>' +
 
-            /* Panel konsultasi */
             '<div class="neko-action-panel" data-action-panel="konsultasi" role="tabpanel" aria-labelledby="neko-tab-konsultasi" hidden>' +
               '<div class="neko-form-grid">' +
                 '<div class="neko-field"><label for="neko-kon-nama">Nama peserta</label><input id="neko-kon-nama" name="name" type="text" maxlength="60" placeholder="mis. Budi Santoso" autocomplete="name"></div>' +
@@ -319,7 +282,6 @@
               '<div class="neko-field-hint">Konsultasi gratis 30 menit. Slot: 09.00–11.30 dan 13.00–16.30 WIB, Senin–Jumat.</div>' +
             '</div>' +
 
-            /* Panel status */
             '<div class="neko-action-panel" data-action-panel="status" role="tabpanel" aria-labelledby="neko-tab-status" hidden>' +
               '<div class="neko-form-grid">' +
                 '<div class="neko-field"><label for="neko-sts-kode">Kode pesanan / konsultasi</label><input id="neko-sts-kode" name="code" type="text" maxlength="30" placeholder="NW-20261218-001 / KS-..."></div>' +
@@ -340,14 +302,12 @@
     root.className = 'neko-widget';
     root.id = 'neko-widget';
     root.innerHTML =
-      /* Launcher */
       '<button type="button" class="neko-launcher" id="neko-launcher" aria-label="Buka chat Neko E-LPG Rayhan" aria-expanded="false" aria-controls="neko-window">' +
         '<span class="neko-launcher-stage" data-neko-slot="launcher"></span>' +
         '<span class="neko-online-dot" aria-hidden="true"></span>' +
         (cfg.badge ? '<span class="neko-badge" id="neko-badge" aria-label="1 pesan baru">1</span>' : '') +
       '</button>' +
 
-      /* Jendela chat */
       '<section class="neko-window" id="neko-window" role="dialog" aria-modal="false" aria-label="Neko — Asisten E-LPG Rayhan" aria-hidden="true">' +
         '<header class="neko-header">' +
           '<div class="neko-header-avatar">' +
@@ -397,9 +357,6 @@
     return root;
   }
 
-  /* =====================================================================
-     Kelas NekoChatWidget
-     ===================================================================== */
   function NekoChatWidget(userConfig) {
     if (!(this instanceof NekoChatWidget)) return new NekoChatWidget(userConfig);
     if (global.__nekoChatWidgetInstance) return global.__nekoChatWidgetInstance;
@@ -407,7 +364,7 @@
     this.config = resolveConfig(userConfig);
     this.isOpen = false;
     this.isStreaming = false;
-    this.messages = [];             // { role: 'user'|'assistant', content, error? }
+    this.messages = [];
     this._abort = null;
     this._animators = {};
     this._idleTimer = null;
@@ -427,11 +384,9 @@
     global.__nekoChatWidgetInstance = this;
   }
 
-  /* ---------- mount ---------- */
   NekoChatWidget.prototype._mount = function () {
     var cfg = this.config;
     this.root = buildDom(cfg);
-    // Jika dijalankan sebelum body siap, tunggu DOMContentLoaded
     if (document.body) {
       document.body.appendChild(this.root);
     } else {
@@ -469,7 +424,6 @@
     this._actionTab = null;
     this._actionCloseTimer = null;
 
-    /* Bangun panggung karakter (launcher, header, maskot) + animator */
     var Animator = global.NekoCharacterAnimator;
     if (Animator && Animator.buildStageElement) {
       var slots = {
@@ -490,7 +444,6 @@
           maxOffset: 4,
           autoStart: true
         });
-        // launcher & header cukup satu kedutan/kedip saja agar tidak berisik
         if (slots[key].mini) {
           var a = self._animators[key];
           a.options.earTwitchMinDelay = 4200;
@@ -501,7 +454,6 @@
       console.warn('NekoChatWidget: NekoCharacterAnimator belum dimuat.');
     }
 
-    /* Quick reply chips */
     var self = this;
     var list = this.el.quickList;
     var quickReplies = Array.isArray(this.config.quickReplies) && this.config.quickReplies.length
@@ -523,7 +475,6 @@
     });
   };
 
-  /* ---------- emoji picker ---------- */
   NekoChatWidget.prototype._buildEmojiPicker = function () {
     var self = this;
     var pop = this.el.emojiPopover;
@@ -545,7 +496,7 @@
     input.value = value.slice(0, start) + emoji + value.slice(end);
     var pos = start + emoji.length;
     input.focus();
-    try { input.setSelectionRange(pos, pos); } catch (e) { /* ignore */ }
+    try { input.setSelectionRange(pos, pos); } catch (e) {  }
     this._autoResize();
     this._onInput();
   };
@@ -557,7 +508,6 @@
     this.el.emojiBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
   };
 
-  /* ---------- event binding ---------- */
   NekoChatWidget.prototype._bindEvents = function () {
     var self = this;
     var el = this.el;
@@ -578,7 +528,6 @@
 
     el.send.addEventListener('click', function () { self._submit(); });
 
-    /* Panel aksi administrasi (LISA-style) */
     el.actionClose.addEventListener('click', function () { self._closeAction(); });
     el.actionOverlay.addEventListener('click', function (e) {
       if (e.target === el.actionOverlay) self._closeAction();
@@ -616,7 +565,6 @@
       if (!self.isStreaming) self._syncState('idle');
     });
 
-    /* Tutup emoji picker saat klik di luar / Esc */
     document.addEventListener('click', function (e) {
       if (!el.emojiPopover.classList.contains('is-open')) return;
       if (e.target === el.emojiBtn || el.emojiPopover.contains(e.target) || el.emojiBtn.contains(e.target)) return;
@@ -635,7 +583,6 @@
     };
     document.addEventListener('keydown', this._onDocKeydown);
 
-    /* Toggle via shortcut? tidak wajib; fokus tetap di textarea saat buka */
     this._onWinFocus = function () {
       if (self.isOpen && !self.isStreaming) self._focusInput();
     };
@@ -648,7 +595,6 @@
     }, 180);
   };
 
-  /* ---------- panel aksi administrasi (LISA-style) ---------- */
   NekoChatWidget.prototype._wibTodayKey = function (offsetDays) {
     var wib = new Date(Date.now() + 7 * 60 * 60 * 1000 + (offsetDays || 0) * 86400000);
     return wib.getUTCFullYear() + '-' + String(wib.getUTCMonth() + 1).padStart(2, '0') + '-' + String(wib.getUTCDate()).padStart(2, '0');
@@ -710,7 +656,6 @@
     this._toggleEmoji(false);
     var overlay = this.el.actionOverlay;
     clearTimeout(this._actionCloseTimer);
-    /* tanggal minimum & default konsultasi = hari kerja terdekat */
     var dateInput = this.root.querySelector('#neko-kon-tanggal');
     if (dateInput) {
       var min = this._wibTodayKey(0);
@@ -720,7 +665,6 @@
     overlay.hidden = false;
     this._setActionTab(tab);
     var self = this;
-    /* paksa reflow agar transisi slide-up berjalan */
     void overlay.offsetWidth;
     requestAnimationFrame(function () { overlay.classList.add('is-open'); });
     return this;
@@ -872,12 +816,10 @@
     this._setQuickRepliesVisible(false);
     this._toggleEmoji(false);
 
-    /* 1. Tampilkan ringkasan aksi sebagai pesan pengguna */
     this.messages.push({ role: 'user', content: summary });
     this._appendMessage('user', summary);
     this._saveHistory();
 
-    /* 2. State berpikir + indikator mengetik */
     this.isStreaming = true;
     this._setSendDisabled(true);
     this._syncState('thinking');
@@ -943,7 +885,6 @@
     });
   };
 
-  /* ---------- buka / tutup / reset ---------- */
   NekoChatWidget.prototype.open = function () {
     if (this.isOpen) return this;
     this.isOpen = true;
@@ -975,11 +916,10 @@
   };
 
   NekoChatWidget.prototype.reset = function () {
-    /* Batalkan streaming yang berjalan & aksi yang masih menunggu respons */
     this._actionSeq = (this._actionSeq || 0) + 1;
     this._closeAction(true);
     if (this._abort) {
-      try { this._abort.abort(); } catch (e) { /* ignore */ }
+      try { this._abort.abort(); } catch (e) {  }
       this._abort = null;
     }
     this.isStreaming = false;
@@ -987,9 +927,8 @@
     this._streamBubble = null;
     this._streamRaw = '';
     this.messages = [];
-    try { sessionStorage.removeItem(this.config.storageKey); } catch (e) { /* ignore */ }
+    try { sessionStorage.removeItem(this.config.storageKey); } catch (e) {  }
 
-    /* Bersihkan tampilan pesan, lalu tampilkan sapaan awal */
     this.el.messages.innerHTML = '';
     this._appendGreeting();
     this._setQuickRepliesVisible(true);
@@ -1003,7 +942,6 @@
     return this;
   };
 
-  /* ---------- quick replies ---------- */
   NekoChatWidget.prototype._setQuickRepliesVisible = function (visible) {
     this.el.quickWrap.classList.toggle('is-hidden', !visible);
     this._updateSuggestButton();
@@ -1014,14 +952,13 @@
     this.el.suggestBtn.setAttribute('aria-expanded', visible ? 'true' : 'false');
   };
 
-  /* ---------- state animasi ---------- */
   NekoChatWidget.prototype._syncState = function (state) {
     this._state = state;
     var map = { idle: 'idle', listening: 'listening', thinking: 'thinking', speaking: 'speaking' };
     var s = map[state] || 'idle';
     var animators = this._animators;
     Object.keys(animators).forEach(function (k) {
-      try { animators[k].setState(s); } catch (e) { /* ignore */ }
+      try { animators[k].setState(s); } catch (e) {  }
     });
     if (this.el.stateText) this.el.stateText.textContent = STATE_LABEL[s] || 'Online';
     if (this.el.status) {
@@ -1056,7 +993,6 @@
     this.el.send.disabled = !!disabled;
   };
 
-  /* ---------- riwayat & penyimpanan ---------- */
   NekoChatWidget.prototype._loadStored = function () {
     try {
       var raw = sessionStorage.getItem(this.config.storageKey);
@@ -1077,7 +1013,7 @@
         return { role: m.role, content: m.content };
       });
       sessionStorage.setItem(this.config.storageKey, JSON.stringify(data));
-    } catch (e) { /* storage penuh / diblokir: abaikan */ }
+    } catch (e) {  }
   };
 
   NekoChatWidget.prototype._restoreHistory = function () {
@@ -1102,9 +1038,7 @@
     this._appendMessage('assistant', this.config.greeting, { animate: true });
   };
 
-  /* ---------- render pesan ---------- */
   NekoChatWidget.prototype._botAvatarHtml = function () {
-    /* Avatar bot kecil memakai gambar layer base_body + telinga via CSS sederhana */
     var base = this.config.assetBase.replace(/\/+$/, '');
     return '<span class="neko-msg-avatar" aria-hidden="true">' +
       '<img src="' + escapeHtml(base) + '/base_body.png" alt="" draggable="false" />' +
@@ -1138,7 +1072,6 @@
     }
   };
 
-  /* ---------- indikator mengetik ---------- */
   NekoChatWidget.prototype._showTyping = function () {
     this._removeTyping();
     var row = document.createElement('div');
@@ -1158,7 +1091,6 @@
     if (leftover && leftover.parentNode) leftover.parentNode.removeChild(leftover);
   };
 
-  /* ---------- badge / unread ---------- */
   NekoChatWidget.prototype._setUnread = function (n) {
     this._unread = Math.max(0, n);
     this._updateBadge();
@@ -1172,7 +1104,6 @@
     this.el.launcher.classList.toggle('has-unread', show);
   };
 
-  /* ---------- kirim pesan & streaming SSE ---------- */
   NekoChatWidget.prototype._submit = function () {
     var text = this.el.input.value.trim();
     if (!text || this.isStreaming) return;
@@ -1192,23 +1123,19 @@
     this._setQuickRepliesVisible(false);
     this._toggleEmoji(false);
 
-    /* 1. Tampilkan pesan pengguna */
     this.messages.push({ role: 'user', content: text });
     this._appendMessage('user', text);
     this._saveHistory();
 
-    /* 2. State thinking + indikator mengetik */
     this.isStreaming = true;
     this._setSendDisabled(true);
     this._syncState('thinking');
     this._showTyping();
 
-    /* 3. Susun payload: maks. 12 pesan terakhir (6 giliran) */
     var turns = this.messages.filter(function (m) { return !m.error; }).slice(-MAX_HISTORY_TURNS).map(function (m) {
       return { role: m.role === 'assistant' ? 'assistant' : 'user', content: m.content };
     });
 
-    /* 4. Streaming fetch + SSE */
     this._abort = (typeof AbortController !== 'undefined') ? new AbortController() : null;
     var streamState = { bubble: null, raw: '', started: false, finished: false, gotAny: false };
 
@@ -1217,7 +1144,6 @@
       streamState.finished = true;
       self._removeTyping();
       if (streamState.bubble) {
-        /* sudah ada sebagian jawaban: tampilkan potongan yang ada + tandai terputus */
         if (!streamState.raw.trim()) {
           streamState.bubble.parentNode.parentNode.removeChild(streamState.bubble.parentNode);
           self._appendErrorMessage(message);
@@ -1284,7 +1210,7 @@
           try {
             var json = JSON.parse(bodyText);
             if (json && json.error) msg = String(json.error);
-          } catch (e) { /* bukan JSON */ }
+          } catch (e) {  }
           var err = new Error(msg || ('HTTP ' + response.status));
           err.status = response.status;
           err.serverMessage = msg;
@@ -1293,7 +1219,6 @@
       }
       var ctype = (response.headers.get('content-type') || '').toLowerCase();
       if (!response.body || typeof response.body.getReader !== 'function' || ctype.indexOf('text/event-stream') === -1) {
-        /* Fallback non-streaming (mis. server mengembalikan JSON { reply }) */
         return response.text().then(function (full) {
           if (ctype.indexOf('application/json') !== -1) {
             var data = JSON.parse(full);
@@ -1331,7 +1256,6 @@
           }
           if (obj && typeof obj.chunk === 'string') handleChunk(obj.chunk);
         } catch (e) {
-          /* abaikan event yang rusak */
         }
       }
 
@@ -1365,7 +1289,6 @@
       return pump();
     }).catch(function (err) {
       if (err && err.name === 'AbortError') {
-        /* Dibatalkan karena reset: bersihkan tanpa pesan error */
         self._removeTyping();
         if (streamState.bubble && streamState.bubble.parentNode) {
           streamState.bubble.parentNode.parentNode.removeChild(streamState.bubble.parentNode);
@@ -1386,8 +1309,6 @@
           friendly = friendlyFromServer(err.serverMessage || '') || FRIENDLY_ERROR;
         }
       } else {
-        /* Gagal jaringan / server tidak dapat dihubungi: selalu tampilkan pesan ramah,
-           jangan bocorkan teks error teknis browser seperti "Failed to fetch". */
         friendly = FRIENDLY_ERROR;
       }
       finishError(friendly);
@@ -1403,7 +1324,6 @@
     }
     if (low.indexOf('terlalu banyak') !== -1) return m;
     if (low.indexOf('tidak valid') !== -1) return 'Maaf, pesan tidak valid. ' + m;
-    /* pesan error dari server yang ramah pengguna boleh ditampilkan */
     if (/^[\x20-\x7E\u00A0-\uFFFF]+$/.test(m) && m.length < 220) return m;
     return '';
   }
@@ -1429,7 +1349,6 @@
     }, 2000);
   };
 
-  /* ---------- destroy ---------- */
   NekoChatWidget.prototype.destroy = function () {
     this._destroyed = true;
     if (this._abort) { try { this._abort.abort(); } catch (e) {} }
@@ -1442,7 +1361,6 @@
     if (global.__nekoChatWidgetInstance === this) global.__nekoChatWidgetInstance = null;
   };
 
-  /* ---------- ekspor & auto-mount ---------- */
   NekoChatWidget.renderMarkdown = renderMarkdown;
   NekoChatWidget.STORAGE_KEY = STORAGE_KEY;
   NekoChatWidget.GREETING = GREETING;

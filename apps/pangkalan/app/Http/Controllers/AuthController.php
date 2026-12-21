@@ -90,7 +90,6 @@ class AuthController extends Controller
             'password.confirmed' => 'Konfirmasi password tidak sama.',
         ]);
 
-        // Peran tidak lagi diambil dari input publik — cegah pendaftaran staf liar.
         $user = User::create([
             'name' => $data['name'],
             'email' => $data['email'],
@@ -100,7 +99,6 @@ class AuthController extends Controller
             'alamat' => $data['alamat'],
         ]);
 
-        // Akun pelanggan langsung terhubung ke data pelanggan (untuk memesan sendiri).
         Pelanggan::create([
             'user_id' => $user->id,
             'kode_pelanggan' => Pelanggan::kodeBaru(),

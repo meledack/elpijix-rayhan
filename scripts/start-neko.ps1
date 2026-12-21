@@ -1,5 +1,4 @@
 #!/usr/bin/env pwsh
-# Menjalankan server Neko Assistant (chatbot mengambang + API streaming AI) di port 3000.
 $ErrorActionPreference = "Stop"
 
 $Root = Resolve-Path (Join-Path $PSScriptRoot "..")

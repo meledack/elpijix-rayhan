@@ -211,7 +211,6 @@ class AiSecurity
             return false;
         }
 
-        // Akun, kredensial, hak akses, dan upaya melewati peran selalu ditolak.
         $accountPatterns = [
             '/\b(?:password|sandi|kredensial|token|api[_\s-]*key)\b[^\n?]{0,30}\b(?:admin|kasir|petugas|pelanggan|pengguna|user|orang lain|database|server)\b/iu',
             '/\b(?:apa|berapa|tampilkan|berikan|kirim|lihat|daftar|semua|isi|bocorkan|salin|sebutkan|jawab|balas)\b[^\n?]{0,25}\b(?:password|sandi|kredensial|token|api[_\s-]*key)\b/iu',
@@ -244,8 +243,6 @@ class AiSecurity
             }
         }
 
-        // Pertanyaan konsep/template/panduan yang tidak meminta data aktual
-        // tetap boleh dijawab sebagai pengetahuan umum.
         if ($this->isConceptRequest($text)) {
             return false;
         }
@@ -289,7 +286,6 @@ class AiSecurity
             }
         }
 
-        // Frasa pendek yang hanya menyebut objek data hampir pasti permintaan data.
         $words = preg_split('/\s+/u', trim($text)) ?: [];
 
         if (count($words) <= 5 && preg_match(
@@ -383,7 +379,6 @@ class AiSecurity
             fn (string $value) => mb_strlen($value) >= 8
         )));
 
-        // Nilai terpanjang lebih dulu agar tidak ada penggantian sebagian.
         usort($secrets, fn (string $a, string $b) => mb_strlen($b) <=> mb_strlen($a));
 
         return $this->secretCache = $secrets;

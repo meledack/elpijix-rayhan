@@ -54,9 +54,6 @@ class ORMModel(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
 
-# ---------------------------------------------------------------------------
-# Auth & users
-# ---------------------------------------------------------------------------
 
 
 class UserRegister(BaseModel):
@@ -117,9 +114,6 @@ class DemoLogin(BaseModel):
     role: Role
 
 
-# ---------------------------------------------------------------------------
-# Transactions
-# ---------------------------------------------------------------------------
 
 
 class TransactionBase(BaseModel):
@@ -224,9 +218,6 @@ class TransactionSummary(BaseModel):
     by_variant: list[dict[str, Any]]
 
 
-# ---------------------------------------------------------------------------
-# Stocks & orders
-# ---------------------------------------------------------------------------
 
 
 class StockOut(ORMModel):
@@ -403,9 +394,6 @@ class OrderTrackingOut(BaseModel):
     server_time: datetime
 
 
-# ---------------------------------------------------------------------------
-# Goals, budgets, recurring rules
-# ---------------------------------------------------------------------------
 
 
 class GoalCreate(BaseModel):
@@ -533,9 +521,6 @@ class RunDueResponse(BaseModel):
     transactions: list[int]
 
 
-# ---------------------------------------------------------------------------
-# Chat & audit
-# ---------------------------------------------------------------------------
 
 
 class ChatRequest(BaseModel):
@@ -565,9 +550,6 @@ class AuditOut(ORMModel):
     created_at: datetime
 
 
-# ---------------------------------------------------------------------------
-# Machine learning
-# ---------------------------------------------------------------------------
 
 
 class MetricSet(BaseModel):
@@ -748,7 +730,6 @@ class WhatIfRequest(BaseModel):
     savings_percent: float = Field(default=15, ge=0, le=50)
     extra_volume_percent: float = Field(default=10, ge=0, le=50)
     months: int = Field(default=12, ge=3, le=24)
-    # Spec-compatible aliases; mapped into the canonical fields above.
     expense_reduction_percent: float | None = Field(default=None, ge=0, le=50)
     extra_cylinders_per_week: float | None = Field(default=None, ge=0, le=450)
     horizon_months: int | None = Field(default=None, ge=3, le=24)
@@ -797,9 +778,6 @@ class ReviewAnomalyResponse(BaseModel):
     is_reviewed: bool
 
 
-# ---------------------------------------------------------------------------
-# Dashboard
-# ---------------------------------------------------------------------------
 
 
 class DashboardOverview(BaseModel):

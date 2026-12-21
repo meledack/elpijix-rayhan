@@ -324,7 +324,6 @@ async def midtrans_webhook(request: Request, db: Session = Depends(get_db)) -> d
     if mapped == "paid":
         credited = _apply_paid(db, payment)
     elif payment.status != "paid":
-        # Never downgrade an already-credited payment from duplicate/replayed events.
         payment.status = mapped
     db.commit()
     return {"status": "ok", "payment_status": payment.status, "credited": credited}

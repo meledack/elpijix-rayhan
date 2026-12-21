@@ -9,7 +9,6 @@
 
 <div class="max-w-6xl mx-auto">
     <div class="grid grid-cols-1 lg:grid-cols-2 rounded-3xl overflow-hidden border border-slate-200/80 bg-white shadow-2xl shadow-slate-900/10">
-        {{-- Panel brand --}}
         <div class="relative hidden lg:flex flex-col justify-between overflow-hidden bg-gradient-to-br from-emerald-800 via-emerald-700 to-teal-700 p-9 text-white">
             <div class="absolute -right-24 -top-24 w-72 h-72 rounded-full bg-white/10 blur-2xl"></div>
             <div class="absolute -left-16 bottom-10 w-56 h-56 rounded-full border border-white/15"></div>
@@ -58,7 +57,6 @@
             </div>
         </div>
 
-        {{-- Form login --}}
         <div class="p-6 sm:p-9 lg:p-10">
             <div class="max-w-sm mx-auto">
                 <div class="lg:hidden flex items-center gap-2.5 mb-7">

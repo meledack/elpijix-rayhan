@@ -19,7 +19,6 @@ function makeSessionId(): string {
   try {
     localStorage.setItem(SESSION_KEY, id);
   } catch {
-    /* noop */
   }
   return id;
 }
@@ -200,7 +199,6 @@ export const useChatStore = create<ChatState>((set, get) => ({
           const json = JSON.parse(detail) as { detail?: string };
           parsed = json.detail ?? detail;
         } catch {
-          /* keep raw */
         }
         throw new Error(parsed || `Stream gagal (${response.status})`);
       }
@@ -355,7 +353,6 @@ export const useChatStore = create<ChatState>((set, get) => ({
     try {
       await chatApi.reset(sessionId);
     } catch {
-      /* reset locally anyway */
     }
     set({
       messages: [],

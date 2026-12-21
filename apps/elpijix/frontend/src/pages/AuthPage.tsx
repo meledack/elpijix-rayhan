@@ -60,13 +60,10 @@ export function AuthPage() {
 
   useEffect(() => {
     const state = useAuthStore.getState();
-    // Sesi aktif tanpa jembatan peran (atau dengan peran yang sama) langsung
-    // dibuka ke workspace; halaman login tunggal tidak perlu ditampilkan lagi.
     if (state.status === "authenticated" && (!bridge || !bridgeRole || state.user?.role === bridgeRole)) {
       navigate("/app", { replace: true });
       return;
     }
-    // Di luar jembatan Laravel, parameter ?peran= diabaikan dan form tunggal tetap tampil.
     if (!bridge || !bridgeRole) return;
     if (state.status === "idle" || state.status === "loading") return;
     if (autoStarted.current) return;

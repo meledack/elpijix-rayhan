@@ -46,7 +46,6 @@ export function setApiBaseUrl(value: string): string {
   try {
     localStorage.setItem(BASE_URL_KEY, normalized);
   } catch {
-    /* storage unavailable in private mode */
   }
   void mirrorNativePreference(NATIVE_KEYS.baseUrl, normalized);
   return normalized;
@@ -68,7 +67,6 @@ export function setAuthToken(token: string | null): void {
     if (token) localStorage.setItem(AUTH_TOKEN_KEY, token);
     else localStorage.removeItem(AUTH_TOKEN_KEY);
   } catch {
-    /* storage unavailable */
   }
   void mirrorNativePreference(NATIVE_KEYS.token, token);
 }

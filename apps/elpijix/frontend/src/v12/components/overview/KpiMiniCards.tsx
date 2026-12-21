@@ -1,9 +1,12 @@
 import gsap from "gsap";
+import { Activity, PackageSearch, Percent, ReceiptText, Users, type LucideIcon } from "lucide-react";
 import { useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useNavigate } from "react-router-dom";
 import { SlotOdometer } from "../../../components/v12/V12Counters";
 import { prefersReducedMotion } from "../../../hooks/useV12Transition";
 import { cn } from "../../../lib/format";
 import { formatNumberId, formatSignedPercent, type NovaOrderBar, type NovaOverviewData } from "../../v12Data";
+import { V12EmptyCompact, type EmptyCompactAction } from "../EmptyCompact";
 import {
   buildAreaLine,
   buildSmoothLine,
@@ -34,9 +37,13 @@ const DOT_PRIMARY = "bg-[var(--v12-accent-primary)] shadow-[0_0_8px_var(--v12-ac
 const DOT_SECONDARY = "bg-[var(--v12-accent-secondary)] shadow-[0_0_8px_var(--v12-accent-secondary-glow)]";
 const DOT_TERTIARY = "bg-[var(--v12-accent-tertiary)] shadow-[0_0_8px_var(--v12-accent-tertiary-glow)]";
 
-/* -------------------------------------------------------------------------- */
-/* KPI shell                                                                    */
-/* -------------------------------------------------------------------------- */
+
+interface KpiEmptyState {
+  icon: LucideIcon;
+  title: string;
+  description: string;
+  action: EmptyCompactAction;
+}
 
 interface KpiCardProps {
   label: string;
@@ -46,9 +53,35 @@ interface KpiCardProps {
   value: ReactNode;
   visual: ReactNode;
   searchState: OverviewSearchState;
+  empty?: KpiEmptyState;
 }
 
-function KpiCard({ label, dotClassName, badge, badgeTone, value, visual, searchState }: KpiCardProps) {
+function KpiCard({ label, dotClassName, badge, badgeTone, value, visual, searchState, empty }: KpiCardProps) {
+  if (empty) {
+    return (
+      <article
+        className={cn(
+          "v12-glass-card v12-carte v12-card-3d p-4 flex flex-col gap-2.5 min-w-0 v12-card-compact",
+          searchStateClass(searchState),
+        )}
+        aria-label={`Kartu ${label}`}
+      >
+        <div className="flex items-center gap-2">
+          <span className={cn("h-2 w-2 shrink-0 rounded-full", dotClassName)} aria-hidden="true" />
+          <h3 className="truncate text-[12px] font-medium leading-tight text-[var(--v12-text-muted)] xl:text-[13px]">
+            {label}
+          </h3>
+        </div>
+        <V12EmptyCompact
+          icon={empty.icon}
+          title={empty.title}
+          description={empty.description}
+          action={empty.action}
+        />
+      </article>
+    );
+  }
+
   return (
     <article
       className={cn(
@@ -83,9 +116,6 @@ function KpiCard({ label, dotClassName, badge, badgeTone, value, visual, searchS
   );
 }
 
-/* -------------------------------------------------------------------------- */
-/* KPI 1 — Pelanggan Aktif: smooth area curve 10 titik                         */
-/* -------------------------------------------------------------------------- */
 
 function CustomersAreaChart({ values, revealVersion }: { values: number[]; revealVersion: number }) {
   const uid = sanitizeSvgId(useId());
@@ -173,9 +203,6 @@ function CustomersAreaChart({ values, revealVersion }: { values: number[]; revea
   );
 }
 
-/* -------------------------------------------------------------------------- */
-/* KPI 2 — Total Pesanan: 8 bar pill vertikal SVG                              */
-/* -------------------------------------------------------------------------- */
 
 function OrdersBarChart({ bars, revealVersion }: { bars: NovaOrderBar[]; revealVersion: number }) {
   const uid = sanitizeSvgId(useId());
@@ -341,9 +368,6 @@ function OrdersBarChart({ bars, revealVersion }: { bars: NovaOrderBar[]; revealV
   );
 }
 
-/* -------------------------------------------------------------------------- */
-/* KPI 3 — Rasio Konversi: mini radial arc 54×54                               */
-/* -------------------------------------------------------------------------- */
 
 function ConversionArc({ percent, revealVersion }: { percent: number; revealVersion: number }) {
   const uid = sanitizeSvgId(useId());
@@ -414,9 +438,6 @@ function ConversionArc({ percent, revealVersion }: { percent: number; revealVers
   );
 }
 
-/* -------------------------------------------------------------------------- */
-/* KPI 4 — Rata-Rata Order: sparkline 10 titik naik + dot glow ujung kanan     */
-/* -------------------------------------------------------------------------- */
 
 function AvgOrderSparkline({ values, revealVersion }: { values: number[]; revealVersion: number }) {
   const uid = sanitizeSvgId(useId());
@@ -531,68 +552,135 @@ function AvgOrderSparkline({ values, revealVersion }: { values: number[]; reveal
   );
 }
 
-/* -------------------------------------------------------------------------- */
-/* Row 2 — 4 kartu KPI                                                         */
-/* -------------------------------------------------------------------------- */
 
 /** Empat kartu KPI (Pelanggan Aktif, Total Pesanan, Rasio Konversi, Rata-Rata Order). */
 export function KpiMiniCards({ data, revealVersion, searchStates }: KpiMiniCardsProps) {
+  const navigate = useNavigate();
+
+  const customersEmpty = data.customers.series.length < 2 && data.customers.value <= 0;
+  const ordersEmpty = data.orders.bars.length === 0 && data.orders.value <= 0;
+  const conversionEmpty = data.conversion.value <= 0 && data.conversion.arcPercent <= 0;
+  const avgOrderEmpty = data.avgOrder.series.length < 2 && data.avgOrder.value <= 0;
+  const anyEmpty = customersEmpty || ordersEmpty || conversionEmpty || avgOrderEmpty;
+
+  const goTransactions = (): void => {
+    navigate("/app/transactions");
+  };
+  const goNewIncome = (): void => {
+    navigate("/app/transactions?action=new&type=income");
+  };
+  const goTracking = (): void => {
+    navigate("/app/tracking");
+  };
+
   return (
-    <div className="v12-stage-3d grid grid-cols-1 items-stretch gap-5 sm:grid-cols-2 lg:grid-cols-4">
-      <KpiCard
-        label="Pelanggan Aktif"
-        dotClassName={DOT_PRIMARY}
-        badge={formatSignedPercent(data.customers.delta)}
-        badgeTone={data.customers.delta < 0 ? "warning" : "positive"}
-        searchState={searchStates.customers}
-        value={<SlotOdometer value={data.customers.value} replayKey={revealVersion} delay={V12_REVEAL_DELAY} duration={1.2} />}
-        visual={<CustomersAreaChart values={data.customers.series} revealVersion={revealVersion} />}
-      />
+    <>
+      <div className="v12-stage-3d grid grid-cols-1 items-stretch gap-5 sm:grid-cols-2 lg:grid-cols-4">
+        <KpiCard
+          label="Pelanggan Aktif"
+          dotClassName={DOT_PRIMARY}
+          badge={formatSignedPercent(data.customers.delta)}
+          badgeTone={data.customers.delta < 0 ? "warning" : "positive"}
+          searchState={searchStates.customers}
+          value={<SlotOdometer value={data.customers.value} replayKey={revealVersion} delay={V12_REVEAL_DELAY} duration={1.2} />}
+          visual={<CustomersAreaChart values={data.customers.series} revealVersion={revealVersion} />}
+          empty={
+            customersEmpty
+              ? {
+                  icon: Users,
+                  title: "Belum ada pelanggan aktif",
+                  description: "Pelanggan aktif terhitung setelah ada transaksi atau pesanan warga.",
+                  action: { label: "Lihat transaksi", onClick: goTransactions },
+                }
+              : undefined
+          }
+        />
 
-      <KpiCard
-        label="Total Pesanan"
-        dotClassName={DOT_SECONDARY}
-        badge={formatSignedPercent(data.orders.delta)}
-        badgeTone={data.orders.delta < 0 ? "warning" : "positive"}
-        searchState={searchStates.orders}
-        value={<SlotOdometer value={data.orders.value} replayKey={revealVersion} delay={V12_REVEAL_DELAY} duration={1.2} />}
-        visual={<OrdersBarChart bars={data.orders.bars} revealVersion={revealVersion} />}
-      />
+        <KpiCard
+          label="Total Pesanan"
+          dotClassName={DOT_SECONDARY}
+          badge={formatSignedPercent(data.orders.delta)}
+          badgeTone={data.orders.delta < 0 ? "warning" : "positive"}
+          searchState={searchStates.orders}
+          value={<SlotOdometer value={data.orders.value} replayKey={revealVersion} delay={V12_REVEAL_DELAY} duration={1.2} />}
+          visual={<OrdersBarChart bars={data.orders.bars} revealVersion={revealVersion} />}
+          empty={
+            ordersEmpty
+              ? {
+                  icon: PackageSearch,
+                  title: "Belum ada pesanan",
+                  description: "Grafik delapan pekan muncul setelah pesanan warga tercatat.",
+                  action: { label: "Lacak pengantaran", onClick: goTracking },
+                }
+              : undefined
+          }
+        />
 
-      <KpiCard
-        label="Rasio Konversi"
-        dotClassName={DOT_TERTIARY}
-        badge={formatSignedPercent(data.conversion.delta)}
-        badgeTone={data.conversion.delta < 0 ? "warning" : "positive"}
-        searchState={searchStates.conversion}
-        value={
-          <SlotOdometer
-            value={data.conversion.value}
-            decimals={1}
-            suffix="%"
-            replayKey={revealVersion}
-            delay={V12_REVEAL_DELAY}
-            duration={1.2}
-            affixClassName="!text-[var(--v12-text-primary)]"
-          />
-        }
-        visual={<ConversionArc percent={data.conversion.arcPercent} revealVersion={revealVersion} />}
-      />
+        <KpiCard
+          label="Rasio Konversi"
+          dotClassName={DOT_TERTIARY}
+          badge={formatSignedPercent(data.conversion.delta)}
+          badgeTone={data.conversion.delta < 0 ? "warning" : "positive"}
+          searchState={searchStates.conversion}
+          value={
+            <SlotOdometer
+              value={data.conversion.value}
+              decimals={1}
+              suffix="%"
+              replayKey={revealVersion}
+              delay={V12_REVEAL_DELAY}
+              duration={1.2}
+              affixClassName="!text-[var(--v12-text-primary)]"
+            />
+          }
+          visual={<ConversionArc percent={data.conversion.arcPercent} revealVersion={revealVersion} />}
+          empty={
+            conversionEmpty
+              ? {
+                  icon: Percent,
+                  title: "Konversi belum terukur",
+                  description: "Rasio konversi dihitung setelah ada transaksi dan pesanan selesai.",
+                  action: { label: "Catat transaksi", onClick: goNewIncome },
+                }
+              : undefined
+          }
+        />
 
-      <KpiCard
-        label="Rata-Rata Order"
-        dotClassName={DOT_PRIMARY}
-        badge={formatSignedPercent(data.avgOrder.delta)}
-        badgeTone={data.avgOrder.delta < 0 ? "warning" : "positive"}
-        searchState={searchStates.avgOrder}
-        value={
-          <>
-            <span className="mr-1 text-[15px] font-semibold text-[var(--v12-text-muted)]">Rp</span>
-            <SlotOdometer value={data.avgOrder.value} replayKey={revealVersion} delay={V12_REVEAL_DELAY} duration={1.2} />
-          </>
-        }
-        visual={<AvgOrderSparkline values={data.avgOrder.series} revealVersion={revealVersion} />}
-      />
-    </div>
+        <KpiCard
+          label="Rata-Rata Order"
+          dotClassName={DOT_PRIMARY}
+          badge={formatSignedPercent(data.avgOrder.delta)}
+          badgeTone={data.avgOrder.delta < 0 ? "warning" : "positive"}
+          searchState={searchStates.avgOrder}
+          value={
+            <>
+              <span className="mr-1 text-[15px] font-semibold text-[var(--v12-text-muted)]">Rp</span>
+              <SlotOdometer value={data.avgOrder.value} replayKey={revealVersion} delay={V12_REVEAL_DELAY} duration={1.2} />
+            </>
+          }
+          visual={<AvgOrderSparkline values={data.avgOrder.series} revealVersion={revealVersion} />}
+          empty={
+            avgOrderEmpty
+              ? {
+                  icon: ReceiptText,
+                  title: "Belum ada nilai order",
+                  description: "Nilai rata-rata order muncul setelah transaksi pertama tercatat.",
+                  action: { label: "Catat pemasukan", onClick: goNewIncome },
+                }
+              : undefined
+          }
+        />
+      </div>
+
+      {anyEmpty ? (
+        <V12EmptyCompact
+          layout="row"
+          icon={Activity}
+          title="Sebagian indikator masih kosong"
+          description="Kartu bertanda kosong akan terisi otomatis begitu transaksi, pesanan, atau pelanggan pertama tercatat di data live."
+          action={{ label: "Catat transaksi pertama", onClick: goNewIncome, solid: true }}
+        />
+      ) : null}
+    </>
   );
 }

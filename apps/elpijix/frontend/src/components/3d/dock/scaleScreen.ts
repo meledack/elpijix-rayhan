@@ -154,19 +154,16 @@ export function drawScaleScreen(ctx: CanvasRenderingContext2D, opts: ScaleScreen
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, W, H);
 
-  // Titik grid halus
   ctx.fillStyle = "rgba(94,234,212,0.06)";
   for (let gy = 26; gy < H; gy += 28) {
     for (let gx = 24; gx < W; gx += 28) ctx.fillRect(gx, gy, 2, 2);
   }
 
-  // Bingkai layar
   roundRectPath(ctx, 14, 14, W - 28, H - 28, 38);
   ctx.strokeStyle = "rgba(52,211,153,0.34)";
   ctx.lineWidth = 4;
   ctx.stroke();
 
-  // Header: logo kotak
   const logo = ctx.createLinearGradient(44, 32, 96, 86);
   logo.addColorStop(0, "#34D399");
   logo.addColorStop(1, "#0EA5E9");
@@ -177,7 +174,6 @@ export function drawScaleScreen(ctx: CanvasRenderingContext2D, opts: ScaleScreen
   text(ctx, "ELPIJI-X", 110, 58, `800 29px ${FONT}`, "#F8FAFC");
   text(ctx, "SMART WEIGHING TERMINAL", 110, 83, `600 16px ${FONT}`, "#8BA6A6");
 
-  // Ikon wifi + ONLINE
   for (const radius of [9, 18, 27]) {
     ctx.beginPath();
     ctx.arc(884, 62, radius, -Math.PI * 0.78, -Math.PI * 0.22);
@@ -198,7 +194,6 @@ export function drawScaleScreen(ctx: CanvasRenderingContext2D, opts: ScaleScreen
   ctx.lineTo(980, 108);
   ctx.stroke();
 
-  // Digit 7-segmen
   const display = weight.toFixed(2);
   const digitW = 116;
   const digitH = 218;
@@ -222,7 +217,6 @@ export function drawScaleScreen(ctx: CanvasRenderingContext2D, opts: ScaleScreen
   }
   text(ctx, "kg", cursor + 4, digitTop + digitH - 22, `800 88px ${FONT}`, "#A7F3D0");
 
-  // Nama varian & detail
   text(ctx, variant.name.toUpperCase(), 70, 402, `800 34px ${FONT}`, "#E2E8F0");
   text(
     ctx,
@@ -233,7 +227,6 @@ export function drawScaleScreen(ctx: CanvasRenderingContext2D, opts: ScaleScreen
     "#7DD3FC",
   );
 
-  // Bar beban terhadap kapasitas
   text(ctx, `BEBAN / KAPASITAS 60 kg`, 70, 478, `700 17px ${FONT}`, "#94A3B8");
   roundRectPath(ctx, 70, 488, 600, 12, 6);
   ctx.fillStyle = "rgba(148,163,184,0.2)";
@@ -243,7 +236,6 @@ export function drawScaleScreen(ctx: CanvasRenderingContext2D, opts: ScaleScreen
   ctx.fillStyle = variant.rimColor;
   ctx.fill();
 
-  // Panel status kanan
   const statusText = weighing ? "MENIMBANG" : "STABIL";
   chip(
     ctx,
@@ -271,7 +263,6 @@ export function drawScaleScreen(ctx: CanvasRenderingContext2D, opts: ScaleScreen
     xRay,
   );
 
-  // Stok tabung
   roundRectPath(ctx, 744, 272, 240, 104, 22);
   ctx.fillStyle = "rgba(15,23,42,0.55)";
   ctx.fill();
@@ -287,7 +278,6 @@ export function drawScaleScreen(ctx: CanvasRenderingContext2D, opts: ScaleScreen
   ctx.fillStyle = variant.rimColor;
   ctx.fill();
 
-  // Baterai / daya
   roundRectPath(ctx, 748, 404, 62, 30, 7);
   ctx.strokeStyle = "#94A3B8";
   ctx.lineWidth = 3;
@@ -301,7 +291,6 @@ export function drawScaleScreen(ctx: CanvasRenderingContext2D, opts: ScaleScreen
   }
   text(ctx, "PWR 220V · CH 01", 828, 427, `600 20px ${FONT}`, "#94A3B8");
 
-  // Footer
   ctx.strokeStyle = "rgba(148,163,184,0.18)";
   ctx.lineWidth = 2;
   ctx.beginPath();
@@ -311,7 +300,6 @@ export function drawScaleScreen(ctx: CanvasRenderingContext2D, opts: ScaleScreen
   text(ctx, "NO. 0042 · 20 DES 2026 · 16.45 WIB", 70, 558, `600 20px ${FONT}`, "#64748B");
   text(ctx, "CAP 60 kg · d = 10 g", 966, 558, `600 20px ${FONT}`, "#64748B", "right");
 
-  // Scanline halus
   ctx.fillStyle = "rgba(255,255,255,0.018)";
   for (let y = 18; y < H - 18; y += 8) ctx.fillRect(18, y, W - 36, 2);
 }

@@ -41,19 +41,14 @@ class StokMenipisNotifikasiTest extends TestCase
         $judul = 'Stok menipis: '.self::NAMA_UJI;
         $jumlahStaf = User::whereIn('role', ['admin', 'petugas'])->count();
 
-        // Seluruh staf menerima peringatan…
         $this->assertSame($jumlahStaf, Notifikasi::where('judul', $judul)->count());
 
-        // …sedangkan pelanggan tidak menerima notifikasi operasional.
         $idPelanggan = User::where('role', 'warga')->pluck('id');
         $this->assertSame(0, Notifikasi::where('judul', $judul)->whereIn('user_id', $idPelanggan)->count());
 
-        // Deduplikasi: penurunan stok beruntun pada hari yang sama
-        // tidak menggandakan notifikasi di lonceng.
         $produk->decrement('stok', 1);
         $this->assertSame($jumlahStaf, Notifikasi::where('judul', $judul)->count());
 
-        // Notifikasi memakai jenis "stok" dan menautkan ke menu Produk & Stok.
         $notifikasi = Notifikasi::where('judul', $judul)->firstOrFail();
         $this->assertSame('stok', $notifikasi->jenis);
         $this->assertNotEmpty($notifikasi->tindakan_url);
@@ -74,7 +69,6 @@ class StokMenipisNotifikasiTest extends TestCase
     {
         $produk = $this->buatProdukUji(stok: 50, stokMinimal: 5);
 
-        // Staf mengubah stok lewat form Produk (edit manual) → stok jatuh di bawah minimal.
         $produk->update(['stok' => 3]);
 
         $this->assertSame(

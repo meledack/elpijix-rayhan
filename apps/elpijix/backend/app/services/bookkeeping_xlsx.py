@@ -39,7 +39,6 @@ _MONTH_LABELS = (
     "Desember",
 )
 
-# Cell styles defined in xl/styles.xml (index into cellXfs).
 STYLE_PLAIN = 0
 STYLE_HEADER = 1
 STYLE_NUMBER = 2
@@ -57,7 +56,6 @@ def _serial(value: date | datetime) -> int:
 
 def _clean_text(value: Any) -> str:
     text = "" if value is None else str(value)
-    # Strip control characters that are invalid in XML 1.0.
     return "".join(ch for ch in text if ch == "\n" or ch == "\t" or ord(ch) >= 0x20)
 
 
@@ -610,8 +608,6 @@ def _date_span(dates: list[date]) -> list[date]:
     end = max(dates)
     total_days = (end - start).days + 1
     if total_days > 3660:
-        # Guard against pathological spans (10+ years): keep only dates that
-        # actually carry transactions so the workbook stays usable.
         return sorted(set(dates))
     return [start + timedelta(days=offset) for offset in range(total_days)]
 

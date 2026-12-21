@@ -21,7 +21,6 @@ class PesananSayaController extends Controller
     {
         $pelanggan = $this->pelanggan();
 
-        // Stok real-time Tabung Gas 3 kg (untuk kartu stok di halaman pesan)
         $stokGas3kg = (int) Produk::where('nama_produk', 'like', '%3 kg%')
             ->where('is_aktif', true)
             ->sum('stok');
@@ -31,9 +30,7 @@ class PesananSayaController extends Controller
 
         return view('pesanan_saya.index', [
             'pelanggan' => $pelanggan,
-            // Yang dijual hanya Tabung Gas Elpiji 3 kg.
             'produks' => Produk::where('is_aktif', true)->dijual()->orderBy('nama_produk')->get(),
-            // Harga aktif dari pengaturan admin (tabel settings), bukan teks statis.
             'hargaGas' => Setting::hargaGas3kg(),
             'tanggal' => now()->toDateString(),
             'stokGas3kg' => $stokGas3kg,
@@ -88,7 +85,6 @@ class PesananSayaController extends Controller
                     ]);
                 }
 
-                // Harga mengikuti pengaturan harga aktif dari admin (tabel settings).
                 $harga = Setting::hargaUntuk($produk);
                 $subtotal = $harga * $jumlah;
                 $total += $subtotal;
@@ -111,7 +107,7 @@ class PesananSayaController extends Controller
                 'alamat_pengiriman' => $data['alamat_pengiriman'] ?? $pelanggan->alamat,
                 'status' => 'menunggu_konfirmasi',
                 'total' => $total,
-                'dibayar' => 0, // COD: bayar saat pesanan selesai
+                'dibayar' => 0,
                 'kembalian' => 0,
                 'catatan' => $data['catatan'] ?? null,
             ]);

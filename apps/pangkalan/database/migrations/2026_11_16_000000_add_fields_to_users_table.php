@@ -10,8 +10,6 @@ return new class extends Migration
     {
         Schema::table('users', function (Blueprint $table) {
             if (! Schema::hasColumn('users', 'role')) {
-                // Tiga peran resmi. Database lama dimigrasikan oleh
-                // 2026_12_20_000000_convert_users_role_to_enum.
                 $table->enum('role', ['admin', 'petugas', 'warga'])->default('petugas')->after('password');
             }
             if (! Schema::hasColumn('users', 'telepon')) {

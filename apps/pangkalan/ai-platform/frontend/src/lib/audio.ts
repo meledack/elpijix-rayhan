@@ -261,13 +261,11 @@ class SfxEngine {
             try {
               osc.stop();
             } catch {
-              /* already stopped */
             }
           });
           try {
             lfo.stop();
           } catch {
-            /* already stopped */
           }
           padGain.disconnect();
         }, 1600);

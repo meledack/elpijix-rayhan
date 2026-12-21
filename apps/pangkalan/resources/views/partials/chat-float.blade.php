@@ -1,7 +1,6 @@
 @auth
 <div id="gasai-fab-wrap" class="fixed bottom-6 right-6 z-[95] flex flex-col items-end gap-3">
 
-    {{-- Panel chat --}}
     <div id="gasai-panel" class="hidden w-[22rem] max-w-[calc(100vw-3rem)] h-[32rem] max-h-[calc(100vh-11.5rem)] bg-white rounded-2xl border border-gray-100 shadow-2xl overflow-hidden flex flex-col origin-bottom-right">
         <div class="bg-gradient-to-r from-emerald-700 to-teal-600 text-white px-4 py-3 flex items-center gap-3">
             <div class="w-9 h-9 rounded-full bg-white/20 flex items-center justify-center text-lg">🤖</div>
@@ -34,7 +33,6 @@
         </form>
     </div>
 
-    {{-- Tombol mengambang (tetap di bawah, menjadi tombol tutup saat panel terbuka) --}}
     <button type="button" id="gasai-fab" aria-label="Buka chatbot E-LPG Rayhan AI"
         class="relative w-14 h-14 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white shadow-lg shadow-emerald-600/30 flex items-center justify-center text-2xl transition transform hover:scale-105 active:scale-95">
         <span id="gasai-fab-icon">🤖</span>
@@ -55,7 +53,6 @@
     const fabIcon = document.getElementById('gasai-fab-icon');
     const fabDot = document.getElementById('gasai-fab-dot');
 
-    // Di halaman chat penuh tidak perlu tampil tombol mengambang.
     if (location.pathname.startsWith('/chat')) {
         document.getElementById('gasai-fab-wrap').style.display = 'none';
         return;
@@ -206,7 +203,6 @@
                     scrollDown();
                 }
             } catch (error) {
-                // Riwayat gagal dimuat tidak menghalangi chat tetap dipakai.
             }
         }
 

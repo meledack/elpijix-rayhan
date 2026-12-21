@@ -127,13 +127,12 @@ export async function downloadBookkeepingXlsx(
   try {
     response = await api.get<Blob>("/api/bookkeeping/export.xlsx", { params, responseType: "blob" });
   } catch (error) {
-    // Respons error dengan responseType blob tetap membawa detail JSON dari API.
     if (axios.isAxiosError(error) && error.response?.data instanceof Blob) {
       let detail: string | null = null;
       try {
         const parsed = JSON.parse(await error.response.data.text()) as { detail?: string; message?: string };
         detail = typeof parsed.detail === "string" ? parsed.detail : parsed.message || null;
-      } catch { /* bukan JSON */ }
+      } catch {  }
       if (detail) throw new Error(detail);
     }
     throw new Error(apiError(error));
@@ -192,7 +191,7 @@ export async function streamChatSse(
   });
   if (!response.ok) {
     let detail = `LISA belum bisa memproses perintah (${response.status}).`;
-    try { const body = await response.json() as { detail?: string }; detail = body.detail || detail; } catch { /* non-JSON error */ }
+    try { const body = await response.json() as { detail?: string }; detail = body.detail || detail; } catch {  }
     throw new Error(detail);
   }
   if (!response.body) throw new Error("Streaming LISA tidak tersedia di perangkat ini.");

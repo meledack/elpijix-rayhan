@@ -80,7 +80,7 @@ class Transaction(Base):
     )
     title: Mapped[str] = mapped_column(String(200), nullable=False)
     amount: Mapped[float] = mapped_column(Float, nullable=False)
-    type: Mapped[str] = mapped_column(String(12), nullable=False)  # income | expense
+    type: Mapped[str] = mapped_column(String(12), nullable=False)
     category: Mapped[str] = mapped_column(String(80), default="Lainnya", nullable=False)
     payment_method: Mapped[str] = mapped_column(String(40), default="Cash", nullable=False)
     notes: Mapped[str | None] = mapped_column(Text, nullable=True)
@@ -171,7 +171,7 @@ class ChatMessage(Base):
         ForeignKey("users.id", ondelete="CASCADE"), index=True, nullable=False
     )
     session_id: Mapped[str] = mapped_column(String(80), index=True, nullable=False)
-    role: Mapped[str] = mapped_column(String(16), nullable=False)  # user | assistant
+    role: Mapped[str] = mapped_column(String(16), nullable=False)
     content: Mapped[str] = mapped_column(Text, nullable=False)
     intent_type: Mapped[str] = mapped_column(String(32), default="chat", nullable=False)
     action_payload: Mapped[str | None] = mapped_column(Text, nullable=True)
@@ -209,7 +209,7 @@ class Payment(Base):
     user_id: Mapped[int] = mapped_column(
         ForeignKey("users.id", ondelete="CASCADE"), index=True, nullable=False
     )
-    gateway: Mapped[str] = mapped_column(String(16), nullable=False)  # midtrans | xendit
+    gateway: Mapped[str] = mapped_column(String(16), nullable=False)
     reference: Mapped[str] = mapped_column(String(80), nullable=False)
     external_id: Mapped[str | None] = mapped_column(String(160), nullable=True)
     amount: Mapped[float] = mapped_column(Float, nullable=False)

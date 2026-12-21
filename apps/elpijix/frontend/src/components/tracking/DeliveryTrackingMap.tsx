@@ -164,7 +164,6 @@ export function DeliveryTrackingMap({
     );
   }, []);
 
-  /* Inisialisasi peta sekali per percobaan; sumber & layer garis ditambah setelah style siap. */
   useEffect(() => {
     const container = containerRef.current;
     if (!container) return;
@@ -193,7 +192,6 @@ export function DeliveryTrackingMap({
           try {
             marker.remove();
           } catch {
-            /* marker already detached */
           }
           markersRef.current[key] = null;
         }
@@ -202,7 +200,6 @@ export function DeliveryTrackingMap({
         try {
           map.remove();
         } catch {
-          /* MapLibre sudah melepas kanvas saat gagal inisialisasi. */
         }
         map = null;
       }
@@ -323,7 +320,6 @@ export function DeliveryTrackingMap({
           try {
             marker.remove();
           } catch {
-            /* marker already detached */
           }
           markersRef.current[key] = null;
         }
@@ -332,14 +328,12 @@ export function DeliveryTrackingMap({
         try {
           map.remove();
         } catch {
-          /* Pembersihan aman saat komponen berpindah halaman. */
         }
       }
       if (mapRef.current === map) mapRef.current = null;
     };
   }, [attempt]);
 
-  /* Sinkronkan marker, jejak GPS, garis estimasi, dan auto-fit setiap data tracking berubah. */
   useEffect(() => {
     if (status !== "ready") return;
     const map = mapRef.current;
@@ -406,7 +400,6 @@ export function DeliveryTrackingMap({
     if (shouldFit) fitToOrder(map);
   }, [fitToOrder, order, points, status]);
 
-  /* Kursor silang saat mode ketuk peta aktif. */
   useEffect(() => {
     if (status !== "ready") return;
     const map = mapRef.current;

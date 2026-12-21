@@ -27,7 +27,7 @@ from typing import Any
 import numpy as np
 from scipy import sparse
 
-try:  # scikit-learn's compiled wheels can be blocked by OS code-integrity policy.
+try:
     from sklearn.cluster import KMeans
     from sklearn.decomposition import PCA
     from sklearn.ensemble import GradientBoostingRegressor, IsolationForest, RandomForestRegressor
@@ -250,8 +250,6 @@ def _new_estimators() -> dict[str, Any]:
 def _fit_ensemble(values: np.ndarray, dates: list[date], metric: str) -> ForecastResult:
     x_all, y_all = _matrix(values, dates)
     if len(values) == 0 or len(dates) == 0 or float(np.max(np.abs(values))) <= 0.0:
-        # Zero-data / completely flat ledger: never train on constant zeros,
-        # because r2_score([0, ...], [0, ...]) artificially returns 1.0.
         base_day = dates[-1] if dates else local_now().date()
         points = []
         for step in range(1, 31):
@@ -274,7 +272,6 @@ def _fit_ensemble(values: np.ndarray, dates: list[date], metric: str) -> Forecas
             average_daily=0.0,
         )
     if len(y_all) < 30:
-        # Deterministic fallback for extremely small datasets, still fully modelled.
         average = float(np.mean(values)) if len(values) else 0.0
         points = []
         for step in range(1, 31):
@@ -361,9 +358,6 @@ def _fit_ensemble(values: np.ndarray, dates: list[date], metric: str) -> Forecas
     )
 
 
-# ---------------------------------------------------------------------------
-# Category intelligence: custom TF-IDF + LinearSVC
-# ---------------------------------------------------------------------------
 
 
 def _words(text: str) -> list[str]:
@@ -544,9 +538,6 @@ class CategoryModel:
         return category, confidence, alternatives
 
 
-# ---------------------------------------------------------------------------
-# Anomaly pillar
-# ---------------------------------------------------------------------------
 
 
 def _severity(score: float) -> str:
@@ -683,9 +674,6 @@ def scan_anomalies(db: Session) -> AnomalyScan:
     return AnomalyScan(flagged=flagged, active=int(active), total=int(total))
 
 
-# ---------------------------------------------------------------------------
-# Persona pillar
-# ---------------------------------------------------------------------------
 
 
 def _persona(db: Session, end: date, days: int) -> dict[str, Any]:
@@ -801,9 +789,6 @@ def _persona(db: Session, end: date, days: int) -> dict[str, Any]:
     }
 
 
-# ---------------------------------------------------------------------------
-# Bundle / cache
-# ---------------------------------------------------------------------------
 
 
 @dataclass

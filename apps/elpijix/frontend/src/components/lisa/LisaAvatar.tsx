@@ -38,10 +38,6 @@ type PortraitRig = {
   pivotR: [number, number];
 };
 
-// Procedural ear rig: the flat portrait is deformed by a continuous warp field
-// encoded in a per-mood weight map (R = left ear, G = right ear), laid out in
-// the 768x768 art space. Ears bend, perk and swivel around their root pivots
-// while the surrounding hair stretches organically, so there are no cut seams.
 const PORTRAIT_RIG: Record<EmotionState, PortraitRig> = {
   neutral: { portrait: neutralPortrait, weights: neutralWarp, pivotL: [205, 190], pivotR: [612, 205] },
   happy: { portrait: happyPortrait, weights: happyWarp, pivotL: [200, 181], pivotR: [612, 197] },
@@ -60,7 +56,6 @@ const FACES: Record<EmotionState, string> = {
   sarcastic: sarcasticFace,
 };
 
-// Closed-eye layer for the blink rig. "happy" (ceria) already has closed smiling eyes.
 const BLINKS: Partial<Record<EmotionState, string>> = {
   neutral: neutralBlink,
   thinking: neutralBlink,
@@ -96,8 +91,6 @@ const IDLE: Record<EmotionState, { y: number[]; rotate: number[]; duration: numb
   sarcastic: { y: [0, -2, 0], rotate: [0.5, -0.7, 0.5], duration: 2.7 },
 };
 
-// Static ear posture per mood (degrees, clockwise positive; lift in 768-space
-// art px, negative = perk up). Left positive / right negative = perk inward.
 const EAR_POSE: Record<EmotionState, { left: number; right: number; lift: number }> = {
   neutral: { left: 0, right: 0, lift: 0 },
   happy: { left: 4, right: -4, lift: -0.8 },
@@ -107,9 +100,6 @@ const EAR_POSE: Record<EmotionState, { left: number; right: number; lift: number
   sarcastic: { left: -5, right: 5, lift: 1 },
 };
 
-// Autonomous ear motion per mood: twitch interval range (ms), flick size (deg),
-// lift (art px), spring settle time (s), outward droop/splay, echo flick,
-// damping, plus continuous idle sway (deg amplitude / seconds per cycle).
 const EAR_TWITCH: Record<
   EmotionState,
   { min: number; max: number; kick: number; lift: number; duration: number; outward?: boolean; echo?: boolean; damping: number; sway: number; swayPeriod: number }
@@ -141,8 +131,6 @@ function usePointerRig(amplitude: number) {
   const rotateX = useTransform(smoothY, [-1, 1], [5 * amplitude, -5 * amplitude]);
   const x = useTransform(smoothX, [-1, 1], [-3 * amplitude, 3 * amplitude]);
   const y = useTransform(smoothY, [-1, 1], [-2 * amplitude, 2 * amplitude]);
-  // Independent ear reaction: both ears swivel toward the pointer horizontally
-  // (deg) and drift vertically with the pointer (art px, + = down).
   const earSwivel = useTransform(smoothX, [-1, 1], [-2.4 * amplitude, 2.4 * amplitude]);
   const earLift = useTransform(smoothY, [-1, 1], [-2.4 * amplitude, 2.4 * amplitude]);
 
@@ -272,7 +260,6 @@ function LisaPortrait({
     const omega = 6.2 / twitch.duration;
     const zeta = twitch.damping;
     const omegaD = omega * Math.sqrt(1 - zeta * zeta);
-    // Normalised peak of the impulse response: max_t e^(-zeta*omega*t) * sin(omegaD*t) / sqrt(1-zeta^2).
     let peakFactor = 0;
     for (let i = 1; i <= 240; i++) {
       const t = (i / 240) * (Math.PI / omegaD);
@@ -393,8 +380,6 @@ function LisaPortrait({
           step((now - lastTime) / 1000);
           lastTime = now;
 
-          // Spring angles are stored in radians; pose and pointer swivel are degrees.
-          // Keep every term in radians before handing the uniform to the shader.
           const seconds = now / 1000;
           const swayFreq = (Math.PI * 2) / twitch.swayPeriod;
           const swayRad = twitch.sway * motionScale * DEG;
@@ -728,8 +713,6 @@ export function LisaAvatar({
   const mood = safeEmotion(emotion);
   const meta = LISA_MOOD_META[mood];
   const prefersReduced = useReducedMotion() ?? false;
-  // Stay alive even when the OS asks for reduced motion: shrink the rig's travel
-  // instead of freezing it. Blinks and expression swaps always run.
   const motionScale = prefersReduced ? 0.65 : 1;
   const blink = useAutoBlink(Boolean(BLINKS[mood]), mood);
   const { targetRef, rotateX, rotateY, x, y, earSwivel, earLift } = usePointerRig(motionScale);
@@ -739,7 +722,6 @@ export function LisaAvatar({
   const rig = PORTRAIT_RIG[mood];
   const speechText = speech ?? "Halo, saya LISA. Siap bantu catat transaksi, cek stok, pesanan, kuota, prediksi, dan anomali.";
 
-  // Warm the cache so first blink / expression swap / ear warp never flashes.
   useEffect(() => {
     Object.values(PORTRAIT_RIG).forEach((entry) => {
       [entry.portrait, entry.weights].forEach((src) => {

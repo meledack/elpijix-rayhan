@@ -47,7 +47,6 @@
       background: var(--card); border: 1px solid var(--line); border-radius: 26px;
       box-shadow: 0 18px 44px rgba(194, 24, 91, .08); padding: 20px;
     }
-    /* ---- Panggung ---- */
     .stage-card { display: flex; flex-direction: column; align-items: center; gap: 14px; }
     .stage-shell {
       position: relative; width: min(100%, 380px); aspect-ratio: 1/1;
@@ -86,7 +85,6 @@
       font-variant-numeric: tabular-nums;
     }
 
-    /* ---- Panel debug ---- */
     .panel h2 { margin: 0 0 4px; font-size: 18px; }
     .panel .sub { margin: 0 0 14px; color: var(--muted); font-size: 13px; line-height: 1.5; }
     .section { margin-bottom: 16px; }
@@ -141,7 +139,6 @@
     </header>
 
     <div class="layout">
-      <!-- Panggung utama -->
       <section class="card stage-card">
         <div class="stage-shell" id="stageShell">
           <div class="neko-avatar-stage" id="mainStage" aria-label="Neko Assistant — uji animasi">
@@ -171,7 +168,6 @@
         </div>
       </section>
 
-      <!-- Panel debug -->
       <aside class="card panel">
         <h2>Debug Panel</h2>
         <p class="sub">Semua kontrol memanggil API publik <code>NekoCharacterAnimator</code>. Angka dapat diubah langsung untuk kalibrasi.</p>
@@ -255,7 +251,6 @@
     </div>
   </div>
 
-  <!-- Panduan pivot (opsional) -->
   <script src="js/character-animator.js"></script>
   <script>
     (function () {
@@ -265,13 +260,12 @@
         maxOffset: 4,
         earLeftOrigin: '26.8% 22.1%',
         earRightOrigin: '83.0% 25.9%',
-        // percepat sedikit agar mudah diamati saat pengujian
         blinkMinDelay: 2400,
         blinkMaxDelay: 4600,
         earTwitchMinDelay: 3500,
         earTwitchMaxDelay: 6500
       });
-      window.animator = animator;   // memudahkan debugging di console
+      window.animator = animator;
 
       var stateLabel = document.getElementById('stateLabel');
       var statePill = document.getElementById('statePill');
@@ -290,7 +284,6 @@
       });
       setState('idle');
 
-      /* Tombol aksi */
       document.getElementById('btnBlink').addEventListener('click', function () { animator.blink(); });
       document.getElementById('btnBlinkDouble').addEventListener('click', function () {
         animator.blink(true);
@@ -300,7 +293,6 @@
       document.getElementById('btnTwitchRight').addEventListener('click', function () { animator.twitchEar('right'); });
       document.getElementById('btnTwitchBoth').addEventListener('click', function () { animator.twitchEar('both'); });
 
-      /* Slider origin telinga */
       var earInputs = {
         lx: document.getElementById('earLX'), ly: document.getElementById('earLY'),
         rx: document.getElementById('earRX'), ry: document.getElementById('earRY')
@@ -325,7 +317,6 @@
         earInputs.rx.value = 83; earInputs.ry.value = 25.9; applyEarOrigins();
       });
 
-      /* Slider maxOffset */
       var maxOffsetInput = document.getElementById('maxOffset');
       var maxOffsetOut = document.getElementById('maxOffsetOut');
       maxOffsetInput.addEventListener('input', function () {
@@ -334,7 +325,6 @@
         animator.setMaxOffset(v);
       });
 
-      /* Panduan pivot & silang */
       var gridEl = null;
       var chkGrid = document.getElementById('chkGrid');
       function updateGuide() {
@@ -368,7 +358,6 @@
       });
       stage.addEventListener('input', updateGuide);
 
-      /* Readout langsung */
       var readoutEye = document.getElementById('readoutEye');
       var readoutBlink = document.getElementById('readoutBlink');
       var readoutTwitch = document.getElementById('readoutTwitch');

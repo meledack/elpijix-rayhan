@@ -1,17 +1,12 @@
 import {
   Bell,
   BellRing,
-  Box,
-  BrainCircuit,
-  CalendarClock,
   ChevronRight,
   CircleAlert,
   LayoutDashboard,
-  ListChecks,
   LogOut,
   Play,
   Search,
-  ShieldCheck,
   Sparkles,
   Square,
   X,
@@ -24,6 +19,8 @@ import { ROLE_META } from "../../lib/roles";
 import type { V12Alert } from "../../lib/v12Data";
 import { useAuthStore } from "../../stores/authStore";
 import type { Role } from "../../types";
+import { RoleBadge } from "../layout/RoleBadge";
+import { WORKSPACE_LINKS } from "../layout/workspaceLinks";
 
 interface V12HeaderProps {
   page: V12PageId;
@@ -48,39 +45,16 @@ const ALERT_TONE_ICON: Record<V12Alert["tone"], ReactNode> = {
   warning: <CircleAlert className="h-4 w-4" />,
 };
 
-const WORKSPACE_LINKS: Record<Role, Array<{ to: string; label: string; icon: ReactNode }>> = {
-  admin: [
-    { to: "/app/transactions", label: "Transaksi & Stok", icon: <ListChecks className="h-4 w-4" /> },
-    { to: "/app/lisa", label: "LISA AI", icon: <Sparkles className="h-4 w-4" /> },
-    { to: "/app/ml", label: "Prediksi ML", icon: <BrainCircuit className="h-4 w-4" /> },
-    { to: "/app/planning", label: "Target & Budget", icon: <CalendarClock className="h-4 w-4" /> },
-    { to: "/app/audit", label: "Audit & Pengawasan", icon: <ShieldCheck className="h-4 w-4" /> },
-    { to: "/showcase", label: "Studio Timbang 3D", icon: <Box className="h-4 w-4" /> },
-  ],
-  petugas: [
-    { to: "/app/transactions", label: "Transaksi & Stok", icon: <ListChecks className="h-4 w-4" /> },
-    { to: "/app/lisa", label: "LISA AI", icon: <Sparkles className="h-4 w-4" /> },
-    { to: "/app/ml", label: "Prediksi Operasional", icon: <BrainCircuit className="h-4 w-4" /> },
-    { to: "/app/planning", label: "Target Pangkalan", icon: <CalendarClock className="h-4 w-4" /> },
-    { to: "/showcase", label: "Studio Timbang 3D", icon: <Box className="h-4 w-4" /> },
-  ],
-  warga: [
-    { to: "/app/transactions", label: "Belanja & Pesanan", icon: <ListChecks className="h-4 w-4" /> },
-    { to: "/app/lisa", label: "LISA AI", icon: <Sparkles className="h-4 w-4" /> },
-    { to: "/app/ml", label: "Simulasi Hemat", icon: <BrainCircuit className="h-4 w-4" /> },
-    { to: "/app/planning", label: "Target Keluarga", icon: <CalendarClock className="h-4 w-4" /> },
-    { to: "/showcase", label: "Studio Timbang 3D", icon: <Box className="h-4 w-4" /> },
-  ],
-};
-
 export function V12Header({ page, search, onSearchChange, alerts, demoActive, onToggleDemo }: V12HeaderProps) {
   const user = useAuthStore((state) => state.user);
   const logout = useAuthStore((state) => state.logout);
   const navigate = useNavigate();
   const [bellOpen, setBellOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
   const bellRef = useRef<HTMLDivElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
+  const searchInputRef = useRef<HTMLInputElement>(null);
 
   const role: Role = user?.role ?? "warga";
   const meta = ROLE_META[role];
@@ -88,6 +62,12 @@ export function V12Header({ page, search, onSearchChange, alerts, demoActive, on
   const displayName = user?.full_name?.trim() || "Pengguna";
   const displayEmail = user?.email?.trim() || "—";
   const workspaceLinks = WORKSPACE_LINKS[role];
+
+  useEffect(() => {
+    if (!searchOpen) return;
+    const timer = window.setTimeout(() => searchInputRef.current?.focus(), 40);
+    return () => window.clearTimeout(timer);
+  }, [searchOpen]);
 
   useEffect(() => {
     if (!bellOpen && !menuOpen) return;
@@ -102,6 +82,7 @@ export function V12Header({ page, search, onSearchChange, alerts, demoActive, on
       if (event.key === "Escape") {
         setBellOpen(false);
         setMenuOpen(false);
+        setSearchOpen(false);
       }
     };
     document.addEventListener("pointerdown", onPointerDown);
@@ -132,14 +113,23 @@ export function V12Header({ page, search, onSearchChange, alerts, demoActive, on
     <header className="v12-header">
       <div className="v12-container v12-header-inner">
         <div className="order-1 min-w-0 flex-1">
-          <p className="v12-eyebrow">ELPIJI-X · Dashboard V12</p>
+          <div className="v12-header-identity">
+            <p className="v12-eyebrow">ELPIJI-X · Dashboard V12</p>
+            <RoleBadge />
+          </div>
           <h1 className="v12-page-title">{V12_PAGE_TITLES[page]}</h1>
         </div>
 
-        <div className="order-3 w-full md:order-2 md:w-[260px] lg:w-[300px]">
+        <div
+          className={cn(
+            "v12-header-search-row order-3 md:order-2",
+            searchOpen ? "block" : "hidden md:block",
+          )}
+        >
           <label className="v12-search">
             <Search className="h-4 w-4 shrink-0" style={{ color: "var(--v12-text-muted)" }} aria-hidden="true" />
             <input
+              ref={searchInputRef}
               className="v12-search-input"
               type="search"
               value={search}
@@ -163,20 +153,21 @@ export function V12Header({ page, search, onSearchChange, alerts, demoActive, on
         </div>
 
         <div className="order-2 flex items-center gap-2 md:order-3">
-          <button
-            type="button"
-            className={cn("v12-icon-btn translate-x-0", demoActive && "is-active")}
-            onClick={onToggleDemo}
-            aria-label="Putar Tur Demo 4 Halaman"
-            aria-pressed={demoActive}
-            title="Putar Tur Demo 4 Halaman"
-          >
-            {demoActive ? (
-              <Square className="h-[16px] w-[16px]" fill="currentColor" aria-hidden="true" />
-            ) : (
-              <Play className="h-[17px] w-[17px]" aria-hidden="true" />
-            )}
-          </button>
+          <div className="md:hidden">
+            <button
+              type="button"
+              className={cn(
+                "v12-icon-btn translate-x-0",
+                (searchOpen || search.trim().length > 0) && "is-active",
+              )}
+              onClick={() => setSearchOpen((open) => !open)}
+              aria-label={searchOpen ? "Tutup pencarian" : "Buka pencarian"}
+              aria-expanded={searchOpen}
+              title={searchOpen ? "Tutup pencarian" : "Cari data"}
+            >
+              {searchOpen ? <X className="h-[18px] w-[18px]" /> : <Search className="h-[18px] w-[18px]" />}
+            </button>
+          </div>
 
           <div className="relative" ref={bellRef}>
             <button
@@ -254,7 +245,7 @@ export function V12Header({ page, search, onSearchChange, alerts, demoActive, on
               {avatarText}
             </button>
             {menuOpen ? (
-              <div className="v12-popover max-h-[72vh] w-[262px] overflow-y-auto p-2" role="menu" aria-label="Menu profil dan ruang kerja">
+              <div className="v12-popover max-h-[76vh] w-[268px] overflow-y-auto p-2" role="menu" aria-label="Menu profil dan ruang kerja">
                 <div className="px-2.5 pb-2 pt-1.5">
                   <p className="text-sm font-extrabold" style={{ color: "var(--v12-text-primary)" }}>
                     {displayName}
@@ -266,10 +257,13 @@ export function V12Header({ page, search, onSearchChange, alerts, demoActive, on
                     <span className="v12-chip is-primary">{meta.label}</span>
                     <span className="v12-chip">{meta.workspace}</span>
                   </div>
+                  <p className="mt-2 text-[10px] font-medium leading-snug" style={{ color: "var(--v12-text-muted)" }}>
+                    {meta.tagline}
+                  </p>
                 </div>
                 <div className="my-1.5 h-px" style={{ background: "var(--v12-border-subtle)" }} />
                 <p className="px-2.5 pb-1 pt-1 text-[10px] font-extrabold uppercase tracking-[0.14em]" style={{ color: "var(--v12-text-muted)" }}>
-                  Ruang Kerja
+                  Ruang Kerja · {meta.label}
                 </p>
                 {workspaceLinks.map((link) => (
                   <button key={link.to} type="button" role="menuitem" className="v12-popover-item translate-x-0" onClick={() => goTo(link.to)}>
@@ -278,6 +272,31 @@ export function V12Header({ page, search, onSearchChange, alerts, demoActive, on
                     <ChevronRight className="h-3.5 w-3.5 opacity-50" />
                   </button>
                 ))}
+                <div className="my-1.5 h-px" style={{ background: "var(--v12-border-subtle)" }} />
+                <p className="px-2.5 pb-1 pt-1 text-[10px] font-extrabold uppercase tracking-[0.14em]" style={{ color: "var(--v12-text-muted)" }}>
+                  Dasbor V12
+                </p>
+                <button
+                  type="button"
+                  role="menuitem"
+                  className={cn("v12-popover-item translate-x-0", demoActive && "is-active")}
+                  aria-pressed={demoActive}
+                  onClick={() => {
+                    closePopovers();
+                    onToggleDemo();
+                  }}
+                >
+                  {demoActive ? (
+                    <Square className="h-4 w-4" fill="currentColor" style={{ color: "var(--v12-accent-primary)" }} aria-hidden="true" />
+                  ) : (
+                    <Play className="h-4 w-4" style={{ color: "var(--v12-accent-primary)" }} aria-hidden="true" />
+                  )}
+                  <span className="flex-1">{demoActive ? "Hentikan Tur Demo" : "Putar Tur Demo 4 Halaman"}</span>
+                  {demoActive ? <span className="v12-demo-indicator">Aktif</span> : null}
+                </button>
+                <p className="v12-popover-note">
+                  Tur berpindah otomatis: Ringkasan → Analitik → Dompet &amp; Kartu → Pantauan Live.
+                </p>
                 <div className="my-1.5 h-px" style={{ background: "var(--v12-border-subtle)" }} />
                 <button type="button" role="menuitem" className="v12-popover-item translate-x-0" onClick={() => goTo("/")}>
                   <LayoutDashboard className="h-4 w-4" style={{ color: "var(--v12-accent-secondary)" }} />

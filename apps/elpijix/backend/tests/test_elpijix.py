@@ -150,8 +150,6 @@ def test_single_login_auto_detects_role(client: TestClient) -> None:
         )
         assert allowed.status_code == 200, allowed.text
         assert allowed.json()["user"]["role"] == role
-        # Klien lama yang masih mengirim isyarat peran tetap dilayani dan
-        # diarahkan oleh peran akun yang sebenarnya (bukan isyarat peran).
         legacy = client.post(
             "/api/auth/login",
             json={"email": email, "password": "demo1234", "role": "warga" if role != "warga" else "admin"},
@@ -183,7 +181,6 @@ def test_seeder_accounts_login_and_role_detected(client: TestClient) -> None:
         assert allowed.json()["user"]["role"] == role
         assert allowed.json()["user"]["email"] == email
         assert client.post("/api/auth/login", json={"email": email, "password": "demo1234"}).status_code == 401
-    # Isyarat peran dari klien lama tidak boleh mengubah hasil peran akun.
     mismatched = client.post(
         "/api/auth/login", json={"email": "gugugaga@gmail.com", "password": "password", "role": "warga"}
     )
@@ -418,7 +415,6 @@ def test_order_flow_quota_cancel_stock_and_income_atomicity(client: TestClient, 
     assert matching[0]["type"] == "income"
     assert matching[0]["category"] == "Penjualan LPG 3 kg (Melon)"
     assert matching[0]["amount"] == 20_000
-    # Repeated advance cannot duplicate stock or income.
     client.post(f"/api/orders/{order['id']}/advance", headers=petugas_headers)
     transactions_again = client.get("/api/transactions", headers=admin_headers, params={"page_size": 200}).json()["items"]
     assert len([item for item in transactions_again if item.get("order_id") == order["id"]]) == 1
@@ -530,7 +526,6 @@ def test_recurring_crud_and_run_due_once(client: TestClient, warga_headers: dict
     assert rule["next_due"] > today.isoformat()
     repeated = client.post("/api/recurring/run-due", headers=warga_headers).json()
     assert rule_id not in repeated["rules"]
-    # Inactive schedules are not picked up.
     client.patch(f"/api/recurring/{rule_id}", headers=warga_headers, json={"is_active": False, "next_due": today.isoformat()})
     inactive = client.post("/api/recurring/run-due", headers=warga_headers).json()
     assert rule_id not in inactive["rules"]
@@ -684,7 +679,6 @@ def test_lisa_stock_quota_summary_forecast_anomaly_order_and_role_limits(client:
         return events, output
 
     _, output = run(warga_headers, "Cek stok gas melon 3kg terdekat & pesan 1 tabung", "lisa-warga-order")
-    # The combined stock check + order request creates the real order; output is concise.
     assert output
 
     order = client.post(
@@ -717,7 +711,6 @@ def test_lisa_stock_quota_summary_forecast_anomaly_order_and_role_limits(client:
     restock_session = "lisa-restock"
     events, output = run(petugas_headers, "Restock 20 tabung melon", restock_session)
     assert "Stok" in output or "stok" in output
-    # Cleanup orders created in this test without relying on shared test order.
     mine = client.get("/api/orders", headers=warga_headers, params={"page_size": 50}).json()["items"]
     cancellable = [item for item in mine if item["status"] in {"Menunggu", "Diproses"}]
     if cancellable:
@@ -1386,7 +1379,6 @@ def test_profit_prediction_api_key_and_monthly_classification(
     for required in ("method", "summary", "note", "generated_at", "month_label", "model_version"):
         assert payload[required]
 
-    # Jika server belum mengisi API key, jalur API key ditolak (503), sesi operator tetap jalan.
     from app.config import settings
 
     original = settings.profit_prediction_api_key
@@ -1705,7 +1697,6 @@ def test_profit_prediction_trims_leading_zero_days_and_is_fresh(tmp_path: Any) -
                 assert payload["prediction"] == "profit"
                 assert payload["probability_profit"] == 1.0
 
-            # Tanga cache/fingerprint: pengeluaran baru langsung tercermin pada panggilan berikutnya.
             db.add(
                 Transaction(
                     user_id=user.id,
@@ -1801,7 +1792,6 @@ def test_bookkeeping_xlsx_access_filters_formulas_and_audit(
 
     endpoint = "/api/bookkeeping/export.xlsx"
 
-    # Akses: wajib API key atau sesi admin; petugas/warga ditolak.
     assert client.get(endpoint).status_code == 401
     assert client.get(endpoint, headers={"X-API-Key": "wrong-key"}).status_code == 401
     assert client.get(endpoint, headers={"Authorization": "Bearer invalid"}).status_code == 401
@@ -1809,7 +1799,6 @@ def test_bookkeeping_xlsx_access_filters_formulas_and_audit(
     assert client.get(endpoint, headers=petugas_headers).status_code == 403
     assert client.get(endpoint, headers={**admin_headers, "X-API-Key": "wrong-key"}).status_code == 401
 
-    # Siapkan tiga transaksi nyata pada rentang uji yang terisolasi (Maret-April 2031).
     samples = [
         {
             "title": "Penjualan LPG 3 kg (Melon)",
@@ -1853,7 +1842,6 @@ def test_bookkeeping_xlsx_access_filters_formulas_and_audit(
 
     assert client.get(endpoint, params={"date_from": "2031-03-31", "date_to": "2031-03-01"}, headers=admin_headers).status_code == 422
 
-    # Fallback key: BOOKKEEPING_API_KEY kosong -> PROFIT_PREDICTION_API_KEY.
     by_key = client.get(endpoint, headers={"X-API-Key": PROFIT_TEST_API_KEY})
     assert by_key.status_code == 200, by_key.text
     assert by_key.headers["content-type"].startswith(_XLSX_MEDIA_TYPE)
@@ -1864,14 +1852,12 @@ def test_bookkeeping_xlsx_access_filters_formulas_and_audit(
     assert PROFIT_TEST_API_KEY.encode() not in by_key.content
     assert by_key.content[:2] == b"PK"
 
-    # Alias tersembunyi juga melayani unduhan yang sama.
     for alias in ("/api/transactions/export.xlsx", "/api/bookkeeping/export"):
         response = client.get(alias, headers=admin_headers)
         assert response.status_code == 200, response.text
         assert response.headers["content-type"].startswith(_XLSX_MEDIA_TYPE)
         _load_xlsx(response.content)
 
-    # Filter rentang tanggal: hanya 2 transaksi Maret pada sheet Detail.
     filtered = client.get(
         endpoint,
         headers=admin_headers,
@@ -1884,7 +1870,6 @@ def test_bookkeeping_xlsx_access_filters_formulas_and_audit(
     for sheet in sheets.values():
         for cell in sheet.values():
             formula = cell["formula"] or ""
-            # Detail: A=ID, B=Tanggal, C=Waktu, D=Jenis, E=Judul, F=Kategori, G=Nominal.
             assert "Detail!$C" not in formula, formula
             assert "Detail!$F" not in formula, formula
 
@@ -1942,7 +1927,6 @@ def test_bookkeeping_xlsx_access_filters_formulas_and_audit(
     assert all(cell["formula"] is not None for cell in [bulanan["E2"], bulanan["F2"], bulanan["H2"]])
     assert len(formulas) > 20
 
-    # Filter tipe: hanya pengeluaran.
     expense_only = client.get(
         endpoint,
         headers=admin_headers,
@@ -1958,7 +1942,6 @@ def test_bookkeeping_xlsx_access_filters_formulas_and_audit(
         (cell["formula"] or "").startswith("SUM(") for cell in expense_sheets["Mingguan"].values()
     )
 
-    # Zero-data: workbook tetap valid, 5 sheet, angka 0 dan pesan jujur.
     empty = client.get(
         endpoint,
         headers={"X-API-Key": PROFIT_TEST_API_KEY},
@@ -1980,7 +1963,6 @@ def test_bookkeeping_xlsx_access_filters_formulas_and_audit(
     assert empty_sheets["Bulanan"]["A2"]["text"] == "TOTAL"
     assert empty_sheets["Bulanan"]["F2"]["value"] == "0"
 
-    # Server tanpa key: jalur X-API-Key 503, sesi admin tetap 200.
     original_key = settings.bookkeeping_api_key
     assert original_key == PROFIT_TEST_API_KEY
     try:
@@ -1998,7 +1980,6 @@ def test_bookkeeping_xlsx_access_filters_formulas_and_audit(
     finally:
         object.__setattr__(settings, "bookkeeping_api_key", original_key)
 
-    # Audit log mencatat ekspor tanpa membocorkan nilai key.
     audit = client.get(
         "/api/audit",
         headers=admin_headers,
@@ -2094,7 +2075,6 @@ def test_delivery_tracking_lifecycle_permissions_estimates_and_audit(
     assert order["origin_lat"] is not None and order["origin_lon"] is not None
     assert order["courier_name"] == ""
 
-    # Koordinat wajib berpasangan dan berada di rentang valid.
     missing_pair = client.post(
         "/api/orders",
         headers=warga_headers,
@@ -2113,7 +2093,6 @@ def test_delivery_tracking_lifecycle_permissions_estimates_and_audit(
     )
     assert bad_coord.status_code == 422
 
-    # Hanya pemilik (warga), petugas, dan admin yang dapat melihat tracking.
     initial = client.get(f"/api/orders/{order_id}/tracking", headers=warga_headers)
     assert initial.status_code == 200, initial.text
     initial_body = initial.json()
@@ -2133,7 +2112,6 @@ def test_delivery_tracking_lifecycle_permissions_estimates_and_audit(
         == 403
     )
 
-    # Warga tidak boleh membagikan lokasi kurir; lokasi hanya saat Diantar.
     assert (
         client.post(
             f"/api/orders/{order_id}/location",
@@ -2158,7 +2136,6 @@ def test_delivery_tracking_lifecycle_permissions_estimates_and_audit(
     assert dispatched["dispatched_at"] is not None
     assert dispatched["courier_name"]
 
-    # Tanpa GPS kurir: estimasi jujur dari pangkalan ke tujuan.
     before_gps = client.get(f"/api/orders/{order_id}/tracking", headers=warga_headers).json()
     assert before_gps["distance_source"] == "pangkalan"
     assert before_gps["distance_km"] is not None and before_gps["distance_km"] > 0
@@ -2190,7 +2167,6 @@ def test_delivery_tracking_lifecycle_permissions_estimates_and_audit(
     assert len(second_fix.json()["points"]) == 2
     assert second_fix.json()["distance_km"] <= first_body["distance_km"]
 
-    # Warga pemilik dapat memindahkan titik tujuan selama pesanan aktif.
     moved = client.post(
         f"/api/orders/{order_id}/destination",
         headers=warga_headers,
@@ -2200,7 +2176,6 @@ def test_delivery_tracking_lifecycle_permissions_estimates_and_audit(
     assert moved.json()["order"]["destination_lat"] == -2.9765
     assert moved.json()["points"][-1]["latitude"] == -2.979
 
-    # Daftar pesanan operator & warga memuat kolom pelacakan.
     listed = client.get("/api/orders", headers=petugas_headers, params={"page_size": 100}).json()["items"]
     row = next(item for item in listed if item["id"] == order_id)
     assert row["destination_lat"] == -2.9765

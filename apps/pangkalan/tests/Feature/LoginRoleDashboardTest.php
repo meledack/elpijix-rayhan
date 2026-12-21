@@ -55,7 +55,6 @@ class LoginRoleDashboardTest extends TestCase
         foreach ($this->akunSeeder() as [$email, $tujuan]) {
             $user = $this->pengguna($email);
 
-            // `/` dan `/dashboard` lama mengarah ke dasbor peran masing-masing.
             $this->actingAs($user)->get('/')->assertRedirect(route($tujuan));
             $this->actingAs($user)->get('/dashboard')->assertRedirect(route($tujuan));
             $this->actingAs($user)->get(route($tujuan))->assertOk();
@@ -74,7 +73,6 @@ class LoginRoleDashboardTest extends TestCase
                     continue;
                 }
 
-                // Baik request web maupun JSON selalu 403 untuk lintas peran.
                 $this->actingAs($user)->get('/dashboard/'.$lain)->assertForbidden();
                 $this->actingAs($user)->getJson('/dashboard/'.$lain)->assertForbidden();
             }

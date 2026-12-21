@@ -53,7 +53,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         const user = JSON.parse(nativeRestored.user) as UserProfile;
         persist(nativeRestored.token, user);
         set({ token: nativeRestored.token, user, status: "authenticated" });
-      } catch { /* ignore invalid native session */ }
+      } catch {  }
     }
     if (!get().token) { set({ status: "anonymous" }); return; }
     set({ status: "loading", error: null });
@@ -72,7 +72,6 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       await persistNavStyle(response.data.user.preferred_nav_style);
     } catch (error) {
       const message = error instanceof Error ? error.message : "Masuk belum berhasil.";
-      // Upaya login yang gagal tidak boleh menghapus atau menandai rusak sesi yang masih aktif.
       set({ status: hadSession ? "authenticated" : "error", error: message });
       throw error;
     }
@@ -97,8 +96,6 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   async demoLogin(role) {
     set({ status: "loading", error: null });
     try {
-      // Endpoint /api/auth/demo/{role} nonaktif secara default (403). Jembatan
-      // demo login memakai kredensial akun terdaftar lewat /api/auth/login.
       const response = await api.post<TokenResponse>("/api/auth/login", {
         email: DEMO_EMAILS[role],
         password: DEMO_PASSWORD,

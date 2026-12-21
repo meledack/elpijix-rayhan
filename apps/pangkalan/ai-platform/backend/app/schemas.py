@@ -40,9 +40,6 @@ SourceType = Literal["manual", "ai_chat", "recurring", "seed"]
 Frequency = Literal["daily", "weekly", "monthly"]
 
 
-# ---------------------------------------------------------------------------
-# Auth & profile
-# ---------------------------------------------------------------------------
 class UserOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -90,9 +87,6 @@ class PreferencesUpdate(BaseModel):
     preferred_nav_style: NavStyle | None = None
 
 
-# ---------------------------------------------------------------------------
-# Transactions
-# ---------------------------------------------------------------------------
 class TransactionBase(BaseModel):
     title: str = Field(min_length=1, max_length=200)
     amount: float = Field(gt=0)
@@ -161,9 +155,6 @@ class BulkDeleteResponse(BaseModel):
     ids: list[int]
 
 
-# ---------------------------------------------------------------------------
-# Savings goals
-# ---------------------------------------------------------------------------
 class SavingsGoalCreate(BaseModel):
     title: str = Field(min_length=1, max_length=160)
     target_amount: float = Field(gt=0)
@@ -202,9 +193,6 @@ class SavingsGoalOut(BaseModel):
     estimated_days_to_completion: int | None = None
 
 
-# ---------------------------------------------------------------------------
-# Budgets
-# ---------------------------------------------------------------------------
 class BudgetCreate(BaseModel):
     category: str = Field(min_length=1, max_length=80)
     monthly_limit: float = Field(gt=0)
@@ -227,9 +215,6 @@ class BudgetOut(BaseModel):
     status_level: Literal["safe", "warning", "exceeded"] = "safe"
 
 
-# ---------------------------------------------------------------------------
-# Recurring
-# ---------------------------------------------------------------------------
 class RecurringCreate(BaseModel):
     title: str = Field(min_length=1, max_length=200)
     amount: float = Field(gt=0)
@@ -276,9 +261,6 @@ class RecurringProcessResponse(BaseModel):
     message: str
 
 
-# ---------------------------------------------------------------------------
-# Chat
-# ---------------------------------------------------------------------------
 class ChatRequest(BaseModel):
     message: str = Field(min_length=1, max_length=4000)
     session_id: str = Field(default="main", min_length=1, max_length=80)
@@ -324,9 +306,6 @@ class SuggestionsResponse(BaseModel):
     suggestions: list[str]
 
 
-# ---------------------------------------------------------------------------
-# ML
-# ---------------------------------------------------------------------------
 class PredictCategoryRequest(BaseModel):
     title: str = Field(min_length=1, max_length=200)
     type: TxType = "expense"
@@ -359,9 +338,6 @@ class RetrainResponse(BaseModel):
     duration_ms: int
 
 
-# ---------------------------------------------------------------------------
-# Payments (Midtrans / Xendit)
-# ---------------------------------------------------------------------------
 GatewayType = Literal["midtrans", "xendit"]
 PaymentStatus = Literal["pending", "paid", "expired", "failed"]
 
@@ -421,9 +397,6 @@ class PaymentSummary(BaseModel):
     monthly: list[dict]
 
 
-# ---------------------------------------------------------------------------
-# Notes (Tiptap rich text)
-# ---------------------------------------------------------------------------
 class NoteBase(BaseModel):
     title: str = Field(default="Catatan baru", min_length=1, max_length=200)
     content_html: str = Field(default="", max_length=200_000)
@@ -452,9 +425,6 @@ class NoteOut(NoteBase):
     updated_at: datetime
 
 
-# ---------------------------------------------------------------------------
-# Pangkalan network map
-# ---------------------------------------------------------------------------
 class DepotOut(BaseModel):
     name: str
     address: str

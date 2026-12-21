@@ -6,7 +6,7 @@ import { getServerUrl, SERVER_STORAGE_KEY, setServerUrl } from "./api";
 
 function isNative(): boolean { try { return Capacitor.isNativePlatform(); } catch { return false; } }
 
-async function safe(operation: () => Promise<unknown>): Promise<void> { try { await operation(); } catch { /* web/no hardware */ } }
+async function safe(operation: () => Promise<unknown>): Promise<void> { try { await operation(); } catch {  } }
 
 export async function hapticPress(): Promise<void> { if (isNative()) await safe(() => Haptics.impact({ style: ImpactStyle.Light })); }
 export async function hapticSuccess(): Promise<void> { if (isNative()) await safe(() => Haptics.notification({ type: NotificationType.Success })); }

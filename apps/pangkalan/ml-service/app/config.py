@@ -8,8 +8,6 @@ from dotenv import load_dotenv
 SERVICE_DIR = Path(__file__).resolve().parent.parent
 PROJECT_ROOT = SERVICE_DIR.parent
 
-# Laravel's .env is the source of truth for the database connection, then the
-# ML service can override values in ml-service/.env.
 load_dotenv(PROJECT_ROOT / ".env")
 load_dotenv(SERVICE_DIR / ".env", override=True)
 

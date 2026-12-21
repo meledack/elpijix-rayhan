@@ -327,9 +327,6 @@
 </div>
 
 <script>
-    // Tinggi kertas struk mengikuti panjang isi (lebar tetap 80 mm).
-    // Chrome tidak mendukung `size: 80mm auto`, jadi tinggi @page dihitung
-    // dengan menyimulasikan gaya cetak (font 11px, tanpa padding kertas).
     (function () {
         const paper = document.querySelector('.paper');
         if (!paper) return;
@@ -339,8 +336,6 @@
             const paddingAsli = paper.style.padding;
             const widthAsli = paper.style.width;
 
-            // Simulasikan hasil cetak: font 11px, tanpa padding, lebar isi 72 mm
-            // (80 mm dikurangi margin kiri-kanan 4 mm).
             document.body.style.fontSize = '11px';
             paper.style.padding = '0';
             paper.style.width = '72mm';
@@ -351,7 +346,6 @@
             paper.style.padding = paddingAsli;
             paper.style.width = widthAsli;
 
-            // Margin cetak 3 mm atas + 3 mm bawah, plus toleransi 4 mm.
             const tinggiHalaman = Math.max(80, Math.ceil(tinggiMm) + 10);
 
             let style = document.getElementById('ukuran-kertas-struk');

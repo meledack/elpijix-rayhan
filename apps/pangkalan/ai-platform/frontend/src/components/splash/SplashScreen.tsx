@@ -28,7 +28,6 @@ export function SplashScreen({ onDone }: { onDone: () => void }) {
     try {
       sessionStorage.setItem("elpg-splash-seen", "1");
     } catch {
-      /* noop */
     }
     sfx.play("boot");
     const started = performance.now();

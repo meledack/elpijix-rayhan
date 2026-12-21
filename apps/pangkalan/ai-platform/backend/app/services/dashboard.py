@@ -148,7 +148,6 @@ def build_dashboard(
     prev_month_income = _sum(db, user.id, prev_month_start, month_start, "income")
     prev_month_expense = _sum(db, user.id, prev_month_start, month_start, "expense")
 
-    # Budget health for the active month.
     budgets = db.scalars(
         select(CategoryBudget)
         .where(CategoryBudget.user_id == user.id)
@@ -205,7 +204,6 @@ def build_dashboard(
         or 0
     )
 
-    # 7-day Mon-Sun bar chart for the current week.
     today = now.date()
     monday = today - timedelta(days=today.weekday())
     week_end = monday + timedelta(days=7)
@@ -239,7 +237,6 @@ def build_dashboard(
         )
     highest_day = max(week_series, key=lambda row: row["total"], default=week_series[0])
 
-    # 7-month dual-series cashflow.
     month_keys: list[tuple[int, int]] = []
     cursor_year, cursor_month = now.year, now.month
     for _ in range(7):
@@ -266,7 +263,6 @@ def build_dashboard(
             }
         )
 
-    # Category donut for the active month.
     category_rows = db.execute(
         select(
             Transaction.category,

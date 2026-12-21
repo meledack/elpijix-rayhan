@@ -42,9 +42,6 @@ class ChatController extends Controller
             ], 422);
         }
 
-        // Permintaan kode/server/kredensial dan data internal aplikasi ditolak
-        // sebelum provider AI dipanggil. Ini menghemat kuota sekaligus menutup
-        // celah prompt injection, kebocoran data, dan eskalasi hak akses.
         $refusal = null;
         $guardLabel = null;
 
@@ -119,7 +116,6 @@ class ChatController extends Controller
 
         $reply = $security->safeOutput(trim((string) $result['text']));
 
-        // "Self learning": ambil fakta/preferensi baru dari pesan pengguna.
         $learned = $memories->learn($user, $message);
         $learnedIds = array_map(fn ($memory) => (int) $memory->id, $learned);
         $memoryIds = array_values(array_unique(array_merge($memoryContext['ids'], $learnedIds)));

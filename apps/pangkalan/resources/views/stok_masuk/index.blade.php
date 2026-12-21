@@ -24,7 +24,6 @@
         </div>
     @endif
 
-    <!-- Form input stok masuk -->
     <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-100 mb-6">
         <h3 class="text-sm font-bold text-gray-700 uppercase tracking-wider mb-4">Input Barang Masuk</h3>
         <form method="POST" action="{{ route('stok_masuk.store') }}" class="grid grid-cols-1 md:grid-cols-12 gap-4 items-end">
@@ -60,7 +59,6 @@
         </form>
     </div>
 
-    <!-- Riwayat -->
     <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
         <div class="p-4 border-b">
             <h3 class="text-sm font-bold text-gray-700 uppercase tracking-wider">Riwayat Stok Masuk</h3>

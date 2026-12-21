@@ -17,10 +17,8 @@ class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
-        // Pengaturan aplikasi (harga jual gas) — selalu dijalankan agar tidak kosong.
         $this->call(SettingSeeder::class);
 
-        // --- Akun pengguna ---
         User::updateOrCreate(['email' => 'admin@gasrayhan.test'], [
             'name' => 'Administrator',
             'password' => Hash::make('password'),
@@ -37,8 +35,6 @@ class DatabaseSeeder extends Seeder
             'alamat' => 'E-LPG Rayhan',
         ]);
 
-        // Akun seeder dengan email yang diminta (password: password).
-        // Tiga peran resmi: admin, petugas, warga.
         User::updateOrCreate(['email' => 'gugugaga@gmail.com'], [
             'name' => 'Gugugaga Admin',
             'password' => Hash::make('password'),
@@ -76,10 +72,9 @@ class DatabaseSeeder extends Seeder
         }
 
         if (Produk::exists()) {
-            return; // Seed sudah dijalankan, hindari duplikasi
+            return;
         }
 
-        // --- Produk gas ---
         $produk = [
             ['kode_produk' => 'GAS-03', 'nama_produk' => 'Tabung Gas 3 kg', 'satuan' => 'tabung', 'harga_beli' => 18000, 'harga_jual' => 23000, 'stok' => 40, 'stok_minimal' => 10, 'is_aktif' => true],
             ['kode_produk' => 'GAS-55', 'nama_produk' => 'Tabung Gas 5.5 kg', 'satuan' => 'tabung', 'harga_beli' => 32000, 'harga_jual' => 38000, 'stok' => 35, 'stok_minimal' => 10, 'is_aktif' => true],
@@ -93,7 +88,6 @@ class DatabaseSeeder extends Seeder
             $produkIds[] = Produk::create(array_merge($baris, ['created_at' => now(), 'updated_at' => now()]))->id;
         }
 
-        // --- Pelanggan ---
         $pelanggan = [
             ['kode_pelanggan' => 'PLG-001', 'nama' => 'Budi Santoso', 'telepon' => '081234567801', 'alamat' => 'Jl. Melati No. 10, Rayhan', 'saldo' => 0, 'status' => 'aktif'],
             ['kode_pelanggan' => 'PLG-002', 'nama' => 'Siti Aminah', 'telepon' => '081234567802', 'alamat' => 'Jl. Mawar No. 5, Rayhan', 'saldo' => 0, 'status' => 'aktif'],
@@ -109,7 +103,6 @@ class DatabaseSeeder extends Seeder
         $admin = User::where('email', 'admin@gasrayhan.test')->first();
         $kasir = User::where('email', 'kasir@gasrayhan.test')->first();
 
-        // --- Modal awal usaha ---
         Transaksi::create([
             'nomor_transaksi' => 'TRX-'.now()->startOfMonth()->format('Ymd').'-0001',
             'tanggal' => now()->startOfMonth()->toDateString(),
@@ -122,9 +115,7 @@ class DatabaseSeeder extends Seeder
             'updated_at' => now()->startOfMonth(),
         ]);
 
-        // --- Pesanan contoh ---
         $pesanans = [
-            // [pelanggan, [produkIndex, jumlah], jenis, alamat, dibayar, tanggalOffset, status]
             [0, [[0, 2]], 'antar', 'Jl. Melati No. 10, Rayhan', 46000, -2, 'selesai'],
             [1, [[1, 1], [4, 1]], 'ambil', null, 88000, -1, 'selesai'],
             [2, [[2, 1]], 'antar', 'Jl. Anggrek No. 12, Rayhan', 100000, 0, 'diproses'],
@@ -180,7 +171,6 @@ class DatabaseSeeder extends Seeder
             ]);
         }
 
-        // --- Pengajuan stok contoh ---
         $pengajuan = PengajuanStok::create([
             'nomor_pengajuan' => 'STK-'.now()->format('Ymd').'-0001',
             'user_id' => $kasir->id,

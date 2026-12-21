@@ -247,7 +247,6 @@ def extract_amounts(text: str) -> list[dict[str, Any]]:
         elif unit == "perak":
             pass
         elif not has_currency_prefix and value < 1_000:
-            # Ignore incidental small numbers (dates, quantities) without a unit.
             continue
         amounts.append(
             {

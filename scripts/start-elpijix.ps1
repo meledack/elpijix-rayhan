@@ -1,5 +1,4 @@
 #!/usr/bin/env pwsh
-# Menjalankan mesin Dasbor Pintar E-LPG Rayhan: FastAPI + Vite (mode pengembangan).
 $ErrorActionPreference = "Stop"
 
 $Root = Resolve-Path (Join-Path $PSScriptRoot "..")

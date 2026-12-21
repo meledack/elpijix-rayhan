@@ -33,7 +33,6 @@
             </form>
         </div>
 
-        <!-- Ringkasan -->
         <div class="p-4 bg-gray-50 border-b grid grid-cols-1 md:grid-cols-3 gap-4">
             <div class="p-3 rounded-lg bg-white border">
                 <p class="text-xs text-green-600 font-semibold uppercase mb-1">Total Pemasukan</p>

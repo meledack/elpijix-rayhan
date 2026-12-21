@@ -367,9 +367,6 @@ class FinanceMLEngine:
         self._lock = threading.RLock()
         self._cache: dict[int, dict[str, Any]] = {}
 
-    # ------------------------------------------------------------------
-    # Data preparation
-    # ------------------------------------------------------------------
     @staticmethod
     def _fetch_rows(db: Session, user_id: int) -> list[Transaction]:
         rows = db.scalars(
@@ -423,9 +420,6 @@ class FinanceMLEngine:
             if row.type == "expense"
         ]
 
-    # ------------------------------------------------------------------
-    # Forecasting pillar
-    # ------------------------------------------------------------------
     def _train_target(self, series: DailySeries) -> dict[str, Any]:
         matrix = _feature_matrix(series)
         finite = np.isfinite(matrix).all(axis=1)
@@ -563,9 +557,6 @@ class FinanceMLEngine:
             )
         return rows
 
-    # ------------------------------------------------------------------
-    # Anomaly pillar
-    # ------------------------------------------------------------------
     def _train_anomaly(self, records: list[ExpenseRecord]) -> dict[str, Any]:
         if len(records) < 20:
             raise MLDataError("Butuh minimal 20 transaksi pengeluaran untuk deteksi anomali.")
@@ -692,9 +683,6 @@ class FinanceMLEngine:
 
         return is_anomaly, round(combined, 4), reason
 
-    # ------------------------------------------------------------------
-    # NLP categorization pillar
-    # ------------------------------------------------------------------
     @staticmethod
     def _text_pipeline() -> Any:
         return TextSvmCategorizer()
@@ -747,9 +735,6 @@ class FinanceMLEngine:
             "top_3_candidates": candidates[:3],
         }
 
-    # ------------------------------------------------------------------
-    # Persona pillar
-    # ------------------------------------------------------------------
     @staticmethod
     def _build_persona(
         rows: list[Transaction], goals: list[SavingsGoal]
@@ -881,16 +866,10 @@ class FinanceMLEngine:
             },
         }
 
-    # ------------------------------------------------------------------
-    # Training orchestration
-    # ------------------------------------------------------------------
     def _train_all(self, db: Session, user_id: int) -> dict[str, Any]:
         started = time.perf_counter()
         rows = self._fetch_rows(db, user_id)
         start, end = self._date_bounds(rows)
-        # Anomalies are modelled by the anomaly pillar and must not distort the
-        # baseline forecast (a single Rp 5 juta day otherwise poisons rolling
-        # features for two weeks). The transaction ledger itself is unchanged.
         expense_series = self._daily_series(
             rows, "expense", start, end, exclude_anomalies=True
         )
@@ -985,7 +964,6 @@ class FinanceMLEngine:
         try:
             joblib.dump(bundle, path)
         except Exception:
-            # Artifact persistence must never break inference.
             pass
 
     def _load_artifact(
@@ -1056,9 +1034,6 @@ class FinanceMLEngine:
             self._cache[user_id] = bundle
             return bundle
 
-    # ------------------------------------------------------------------
-    # Public API
-    # ------------------------------------------------------------------
     def predict_category(
         self, db: Session, user_id: int, title: str, tx_type: str
     ) -> dict[str, Any]:

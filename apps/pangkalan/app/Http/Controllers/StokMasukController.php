@@ -51,7 +51,6 @@ class StokMasukController extends Controller
         DB::transaction(function () use ($data, $request) {
             $produk = Produk::lockForUpdate()->findOrFail($data['produk_id']);
 
-            // Stok langsung terisi bertambah.
             $produk->increment('stok', (int) $data['jumlah']);
 
             $stokMasuk = StokMasuk::create([
@@ -62,9 +61,6 @@ class StokMasukController extends Controller
                 'keterangan' => $data['keterangan'] ?? null,
             ]);
 
-            // --- Pencatatan pengeluaran otomatis (Kulakan Stok) ---
-            // Nominal = jumlah × harga beli produk; referensi_id mencegah
-            // pencatatan ganda bila form dikirim dua kali.
             $totalBiaya = (int) $produk->harga_beli * (int) $data['jumlah'];
             $keteranganTambahan = $data['keterangan'] ?? '';
 

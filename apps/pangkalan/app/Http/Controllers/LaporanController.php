@@ -70,7 +70,6 @@ class LaporanController extends Controller
         return response()->streamDownload(function () use ($transaksis, $dari, $sampai, $pemasukan, $pengeluaran, $saldo) {
             $keluaran = fopen('php://output', 'w');
 
-            // BOM agar huruf beraksen dan Rp terbaca benar di Excel.
             fwrite($keluaran, "\xEF\xBB\xBF");
 
             fputcsv($keluaran, ['LAPORAN KEUANGAN '.strtoupper(config('app.name'))]);

@@ -10,7 +10,7 @@ const os = require('os');
 const path = require('path');
 const engine = require('./admin-engine');
 
-const NOW = new Date('2026-12-18T03:00:00Z'); // Jumat, 18 Des 2026, 10:00 WIB
+const NOW = new Date('2026-12-18T03:00:00Z');
 let passed = 0;
 const failures = [];
 
@@ -27,12 +27,12 @@ function test(name, fn) {
 
 function freshStore(label) {
   const file = path.join(os.tmpdir(), `neko-admin-test-${label}-${process.pid}-${Date.now()}.json`);
-  try { fs.unlinkSync(file); } catch (e) { /* belum ada */ }
+  try { fs.unlinkSync(file); } catch (e) {  }
   return file;
 }
 
 function cleanup(file) {
-  [file, file + '.tmp'].forEach((f) => { try { fs.unlinkSync(f); } catch (e) { /* ignore */ } });
+  [file, file + '.tmp'].forEach((f) => { try { fs.unlinkSync(f); } catch (e) {  } });
 }
 
 const files = [];
@@ -50,12 +50,12 @@ test('hari kerja: mulai Jumat, 5 hari kerja selesai Kamis berikutnya', () => {
   assert.strictEqual(s.finish, '2026-12-24');
 });
 test('setelah jam 17.00 WIB mulai di hari kerja berikutnya', () => {
-  const s = engine.computeSchedule(5, 0, new Date('2026-12-18T10:30:00Z'), new Set()); // 17:30 WIB
+  const s = engine.computeSchedule(5, 0, new Date('2026-12-18T10:30:00Z'), new Set());
   assert.strictEqual(s.start, '2026-12-21');
   assert.strictEqual(s.finish, '2026-12-25');
 });
 test('permintaan di akhir pekan mulai Senin', () => {
-  const s = engine.computeSchedule(5, 0, new Date('2026-12-19T03:00:00Z'), new Set()); // Sabtu
+  const s = engine.computeSchedule(5, 0, new Date('2026-12-19T03:00:00Z'), new Set());
   assert.strictEqual(s.start, '2026-12-21');
   assert.strictEqual(s.finish, '2026-12-25');
 });
@@ -96,14 +96,14 @@ test('buildEstimate: Bisnis 8 halaman + chatbot', () => {
 test('buildEstimate: kompleksitas mendesak menaikkan biaya, mempercepat durasi', () => {
   const est = engine.buildEstimate({ package: 'bisnis', addons: 'seo', complexity: 'mendesak' }, engine.emptyStore(), NOW);
   assert.strictEqual(est.ok, true);
-  assert.strictEqual(est.cost.total, 5400000); // (3.5jt + 500rb) * 1.35
-  assert.strictEqual(est.duration.projectDays, 9); // ceil((10+1) * 0.75)
+  assert.strictEqual(est.cost.total, 5400000);
+  assert.strictEqual(est.duration.projectDays, 9);
 });
 test('buildEstimate: kompleksitas tinggi', () => {
   const est = engine.buildEstimate({ package: 'premium', complexity: 'tinggi' }, engine.emptyStore(), NOW);
   assert.strictEqual(est.ok, true);
-  assert.strictEqual(est.cost.total, 8050000); // 7jt * 1.15
-  assert.strictEqual(est.duration.projectDays, 23); // ceil(18 * 1.25)
+  assert.strictEqual(est.cost.total, 8050000);
+  assert.strictEqual(est.duration.projectDays, 23);
 });
 test('buildEstimate: halaman tambahan Starter & validasi batas', () => {
   const est = engine.buildEstimate({ package: 'starter', pages: 3 }, engine.emptyStore(), NOW);
@@ -118,7 +118,7 @@ test('buildEstimate: antrean aktif menambah delay (maks 10 hari)', () => {
   store.orders.push({ status: 'antre', remainingDays: 13 }, { status: 'dikerjakan', remainingDays: 7 }, { status: 'dibatalkan', remainingDays: 99 });
   const est = engine.buildEstimate({ package: 'starter' }, store, NOW);
   assert.strictEqual(est.queue.activeOrders, 2);
-  assert.strictEqual(est.queue.delayDays, 4); // ceil(20/5)
+  assert.strictEqual(est.queue.delayDays, 4);
   assert.strictEqual(est.duration.totalWorkDays, 9);
   const big = engine.emptyStore();
   for (let i = 0; i < 20; i += 1) big.orders.push({ status: 'antre', remainingDays: 10 });
@@ -160,7 +160,7 @@ test('pesanan kedua mendapat kode urut & antrean dihitung dari pesanan aktif', (
   assert.ok(r2.reply.includes('NW-20261218-002'));
   assert.strictEqual(r2.data.order.startDate, '2026-12-23');
   assert.strictEqual(r2.data.order.finishDate, '2026-12-29');
-  assert.strictEqual(r2.data.order.totalWorkDays, 8); // 5 hari + antrean 3 hari
+  assert.strictEqual(r2.data.order.totalWorkDays, 8);
 });
 test('pesanan tanpa data lengkap memberi panduan, bukan eksekusi', () => {
   const file = makeStore('order-incomplete');

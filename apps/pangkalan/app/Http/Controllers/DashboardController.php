@@ -44,10 +44,8 @@ class DashboardController extends Controller
 
         $pengajuanMenunggu = PengajuanStok::where('status', 'menunggu')->count();
 
-        // Titik & kontak pangkalan untuk kartu peta di dashboard.
         $lokasi = Setting::lokasi();
 
-        // Sisa stok Gas 3 kg (satu-satunya produk yang dijual) + status aman/menipis
         $stokGas3kg = (int) Produk::where('nama_produk', 'like', '%3 kg%')
             ->where('is_aktif', true)
             ->sum('stok');
@@ -55,10 +53,8 @@ class DashboardController extends Controller
             ->where('is_aktif', true)
             ->min('stok_minimal');
 
-        // Pesanan aktif yang perlu ditindaklanjuti petugas
         $pesananPerluDiproses = Pesanan::whereIn('status', ['menunggu', 'menunggu_konfirmasi', 'diproses'])->count();
 
-        // Sapaan tanggal dalam Bahasa Indonesia (tanpa dependensi intl)
         $hari = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
         $bulan = [1 => 'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
             'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
@@ -76,9 +72,6 @@ class DashboardController extends Controller
                 ->whereBetween('tanggal', [now()->subMonths($i)->startOfMonth()->toDateString(), now()->subMonths($i)->endOfMonth()->toDateString()])->sum('nominal');
         }
 
-        // Grafik penjualan 14 hari terakhir: jumlah tabung terjual per hari
-        // (pesanan yang dibatalkan tidak dihitung sebagai penjualan).
-        // Jendela 14 hari dipilih agar rentang demo (pesanan 15 & 19 Nov) ikut tampil.
         $penjualanLabel = [];
         $penjualanHari = [];
         $penjualanTotal14Hari = 0;
@@ -89,15 +82,12 @@ class DashboardController extends Controller
                     ->where('status', '!=', 'dibatalkan');
             })->sum('jumlah');
 
-            // Label ringkas: angka tanggal (tampil bulan hanya saat tanggal 1).
             $penjualanLabel[] = $tanggal->day === 1 ? $tanggal->format('d/m') : $tanggal->format('d');
             $penjualanHari[] = $jumlahTerjual;
             $penjualanTotal14Hari += $jumlahTerjual;
         }
         $rentangPenjualan = now()->subDays(13)->format('d/m').' – '.now()->format('d/m/Y');
 
-        // Level stok semua produk aktif: pembanding stok vs batas minimal
-        // (referensi batang = 3 × stok minimal supaya marker "minimal" di 1/3).
         $levelStok = Produk::where('is_aktif', true)
             ->orderBy('nama_produk')
             ->get()
@@ -116,9 +106,6 @@ class DashboardController extends Controller
             })
             ->values();
 
-        // Ringkasan ML dari cache lokal (diisi saat halaman Machine Learning dibuka).
-        // Dashboard tidak memanggil service secara langsung agar tetap cepat dan
-        // tidak ikut gagal ketika service Python sedang mati.
         $mlInsights = $ml->cachedInsights();
         $mlSummary = null;
         if ($mlInsights) {

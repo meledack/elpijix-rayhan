@@ -46,7 +46,6 @@ export function XRayStockOverlay({ object, stockPercent }: { object: THREE.Objec
     };
   }, [object]);
 
-  // Body radius of the (normalised) cylinder, so the liquid hugs the barrel wall.
   const normRadius = useMemo(() => {
     if (!object) return 0.41;
     object.updateMatrixWorld(true);

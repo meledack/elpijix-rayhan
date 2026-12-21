@@ -1,25 +1,20 @@
-# Dependensi & runtime
 node_modules/
 server/node_modules/
 *.log
 
-# Rahasia & konfigurasi lokal — JANGAN pernah commit API key asli
 server/.env
 .env
 !.env.example
 !server/.env.example
 
-# Data runtime mesin administrasi (pesanan & jadwal konsultasi)
 server/data/
 *.tmp
 
-# Python
 __pycache__/
 *.py[cod]
 venv/
 .venv/
 
-# Sistem operasi & editor
 .DS_Store
 Thumbs.db
 desktop.ini

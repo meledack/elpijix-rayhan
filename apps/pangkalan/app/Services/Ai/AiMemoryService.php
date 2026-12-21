@@ -154,7 +154,6 @@ class AiMemoryService
 
         $previous = $existing?->rating;
 
-        // Klik berulang dengan nilai sama tidak boleh menaikkan bobot terus-menerus.
         $delta = match (true) {
             $previous === $normalized => 0,
             $previous === null => $normalized > 0 ? 8 : -14,

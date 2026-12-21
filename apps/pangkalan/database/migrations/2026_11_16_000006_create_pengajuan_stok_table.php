@@ -11,7 +11,7 @@ return new class extends Migration
         Schema::create('pengajuan_stok', function (Blueprint $table) {
             $table->id();
             $table->string('nomor_pengajuan', 30)->unique();
-            $table->foreignId('user_id')->constrained('users'); // kasir yang ajukan
+            $table->foreignId('user_id')->constrained('users');
             $table->date('tanggal');
             $table->enum('status', ['menunggu','disetujui','ditolak'])->default('menunggu');
             $table->integer('total')->default(0);

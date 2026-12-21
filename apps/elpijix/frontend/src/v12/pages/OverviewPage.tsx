@@ -1,9 +1,11 @@
 import { useMemo } from "react";
 import { useV12Dashboard } from "../../hooks/useV12Dashboard";
+import { useAuthStore } from "../../stores/authStore";
 import type { V12PageProps } from "../../pages/v12/pageProps";
 import { KpiMiniCards, type KpiSearchStates } from "../components/overview/KpiMiniCards";
 import { MonthlyGoalDonutCard } from "../components/overview/MonthlyGoalDonutCard";
 import { MonthlyRevenueCard } from "../components/overview/MonthlyRevenueCard";
+import { RoleOverviewPanel } from "../components/overview/RoleOverviewPanel";
 import type { OverviewSearchState } from "../components/overview/types";
 import { buildNovaOverview, type NovaOverviewData } from "../v12Data";
 
@@ -47,7 +49,14 @@ function resolveCardState(id: NovaCardId, tokens: string[]): OverviewSearchState
  */
 export function OverviewPage({ search, revealVersion }: V12PageProps) {
   const dashboard = useV12Dashboard();
+  const role = useAuthStore((state) => state.user?.role) ?? "warga";
   const data = useMemo<NovaOverviewData>(() => buildNovaOverview(dashboard.data), [dashboard.data]);
+  const trendHint =
+    role === "admin"
+      ? "Konsolidasi performa agen dari data live — kosong berarti belum ada transaksi tercatat."
+      : role === "petugas"
+        ? "Tren kasir, stok, dan pesanan pangkalan dari data live."
+        : "Tren belanja dan capaian rumah tangga dari data live.";
 
   const query = search.trim().toLowerCase();
   const tokens = useMemo(() => query.split(/\s+/).filter(Boolean), [query]);
@@ -75,25 +84,43 @@ export function OverviewPage({ search, revealVersion }: V12PageProps) {
   );
 
   return (
-    <section className="v12-stage-3d flex w-full flex-col gap-5 pb-8" aria-label="Halaman Ringkasan NOVA V12">
-      {/* ROW 1 — Hero 1 Pendapatan Bulanan + Hero 2 Target Bulanan */}
-      <div className="v12-stage-3d grid grid-cols-1 items-stretch gap-5 lg:grid-cols-12">
-        <MonthlyRevenueCard
-          revenue={data.revenue}
-          revealVersion={revealVersion}
-          searchState={cardStates.revenue}
-          className="min-w-0 min-h-[290px] sm:min-h-[320px] lg:col-span-8"
-        />
-        <MonthlyGoalDonutCard
-          target={data.target}
-          revealVersion={revealVersion}
-          searchState={cardStates.target}
-          className="min-w-0 min-h-[290px] sm:min-h-[320px] lg:col-span-4"
-        />
+    <div className="flex w-full flex-col gap-5 pb-8">
+      <RoleOverviewPanel
+        role={role}
+        dashboard={dashboard.data}
+        loading={dashboard.isLoading}
+        failed={dashboard.isError}
+        onRetry={() => void dashboard.refetch()}
+      />
+
+      <div className="v12-section-head">
+        <div>
+          <p className="v12-section-eyebrow">Analitik NOVA V12</p>
+          <h2 className="v12-section-title">Tren &amp; capaian</h2>
+        </div>
+        <p className="v12-section-hint">{trendHint}</p>
       </div>
 
-      {/* ROW 2 — 4 kartu KPI mini-chart */}
-      <KpiMiniCards data={data} revealVersion={revealVersion} searchStates={kpiStates} />
-    </section>
+      <section className="v12-stage-3d flex w-full flex-col gap-5" aria-label="Tren dan capaian NOVA V12">
+        { }
+        <div className="v12-stage-3d grid grid-cols-1 items-stretch gap-5 lg:grid-cols-12">
+          <MonthlyRevenueCard
+            revenue={data.revenue}
+            revealVersion={revealVersion}
+            searchState={cardStates.revenue}
+            className="min-w-0 min-h-[290px] sm:min-h-[320px] lg:col-span-8"
+          />
+          <MonthlyGoalDonutCard
+            target={data.target}
+            revealVersion={revealVersion}
+            searchState={cardStates.target}
+            className="min-w-0 min-h-[290px] sm:min-h-[320px] lg:col-span-4"
+          />
+        </div>
+
+        { }
+        <KpiMiniCards data={data} revealVersion={revealVersion} searchStates={kpiStates} />
+      </section>
+    </div>
   );
 }

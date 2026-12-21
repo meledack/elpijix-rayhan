@@ -71,8 +71,6 @@ class PelangganController extends Controller
 
         $pelanggan->update($data);
 
-        // Sinkronkan nomor ke akun login pelanggan (users.telepon),
-        // supaya tombol "Kirim & Buka WhatsApp" selalu memakai nomor terbaru.
         if ($pelanggan->user_id) {
             $pelanggan->user()->update(['telepon' => $data['telepon']]);
         }

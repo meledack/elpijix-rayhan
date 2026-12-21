@@ -55,9 +55,6 @@ class ToolOutcome:
     emotion: str = "happy"
 
 
-# ---------------------------------------------------------------------------
-# Utilities
-# ---------------------------------------------------------------------------
 
 
 def _lower(text: str) -> str:
@@ -179,8 +176,6 @@ def parse_qty(text: str) -> int:
     match = re.search(r"\bpesan\s+(\d+)\b", lowered)
     if match:
         return max(1, min(500, int(match.group(1))))
-    # Bare quantity directly after the action verb ("restock 20 melon") or
-    # directly before the cylinder variant ("5 bright gas 5.5kg ...").
     match = re.search(
         r"\b(?:restock|tambah\s+stok|isi\s+stok|masuk\s+stok)\s+(\d+)\b", lowered
     ) or re.search(r"\b(\d+)\s+(?=(?:melon|bright|elpiji|gas|tabung)\b)", lowered)
@@ -293,9 +288,6 @@ def _transaction_from_args(user: User, args: dict[str, Any], raw_text: str = "")
     return transaction
 
 
-# ---------------------------------------------------------------------------
-# Tools
-# ---------------------------------------------------------------------------
 
 
 def _audit(db: Session, user: User, action: str, entity: str, entity_id: int | None, detail: dict[str, Any]) -> None:
@@ -558,7 +550,7 @@ def _execute_complete_order(db: Session, user: User, args: dict[str, Any], raw_t
     order = _matching_order(db, name)
     if order is None:
         raise HTTPException(status_code=404, detail="Pesanan aktif tidak ditemukan.")
-    current = _matching_order(db, name)  # keeps relationships loaded for response
+    current = _matching_order(db, name)
     if current is None:
         raise HTTPException(status_code=404, detail="Pesanan aktif tidak ditemukan.")
     order_id = order.id
@@ -926,9 +918,6 @@ def _tool_sse(tool_name: str, outcome: ToolOutcome) -> dict[str, Any]:
     }
 
 
-# ---------------------------------------------------------------------------
-# Live LLM function calling (OpenAI/DeepSeek-compatible)
-# ---------------------------------------------------------------------------
 
 
 def _llm_tools(user: User) -> list[dict[str, Any]]:
@@ -1266,9 +1255,6 @@ async def _llm_run(db: Session, user: User, message: str, history: list[ChatMess
     raise RuntimeError("LLM tidak mengembalikan jawaban.")
 
 
-# ---------------------------------------------------------------------------
-# Deterministic offline Indonesian / English NLP
-# ---------------------------------------------------------------------------
 
 
 def _offline_transaction_args(segment: str) -> dict[str, Any] | None:
@@ -1530,8 +1516,6 @@ async def run_offline(db: Session, user: User, message: str) -> LisaResult:
 
 async def _offline_run_async(db: Session, user: User, message: str, lowered: str) -> LisaResult:
     """Async wrapper matching `_offline_run`, sharing its deterministic grammar."""
-    # We implement offline execution separately without `asyncio.run`.
-    # Keep matching logic aligned with `_offline_run`.
     blocked = _preflight_guard(user, message)
     if blocked is not None:
         return blocked
@@ -1647,9 +1631,6 @@ async def _offline_run_async(db: Session, user: User, message: str, lowered: str
     return LisaResult(response=outcome.summary, intent=outcome.intent, emotion=outcome.emotion, action_payload=outcome.action_payload, tool_results=[sse])
 
 
-# ---------------------------------------------------------------------------
-# SSE streaming
-# ---------------------------------------------------------------------------
 
 
 def _json_safe(value: Any) -> Any:
@@ -1700,9 +1681,7 @@ async def stream_chat(db: Session, user: User, message: str, session_id: str):
     else:
         try:
             result = await _llm_run(db, user, clean_message, history)
-        except Exception:  # deterministic offline fallback is intentional
-            # Provider-only failures reach here; `_llm_run` never asks offline to
-            # replay a request after one of its tools has returned.
+        except Exception:
             db.rollback()
             yield sse("status", {"state": "offline", "text": "Mode pintar offline aktif. LISA memproses perintah lokal...", "emotion": "thinking"})
             try:

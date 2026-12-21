@@ -16,7 +16,6 @@ trait ApiTestHelpers
 
     protected function kasir(): User
     {
-        // Staf non-admin: peran resmi `petugas` (dulu `kasir`).
         return User::factory()->create(['role' => 'petugas']);
     }
 

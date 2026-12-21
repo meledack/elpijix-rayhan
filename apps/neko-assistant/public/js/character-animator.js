@@ -1,37 +1,14 @@
-/* =====================================================================
-   character-animator.js — NekoCharacterAnimator (Bagian 2)
-   Mesin animasi karakter Neko Assistant tanpa dependensi eksternal.
 
-   Fitur:
-   - Eye tracking (mousemove / touchmove) berbasis vektor & sudut,
-     interpolasi lerp 0.12 di requestAnimationFrame, offset maksimum
-     (default 4px pada panggung 220px), kembali ke tengah setelah 4 detik
-     tidak ada interaksi / pointer keluar, plus pandangan idle acak.
-   - Kedip acak rekursif 2800–5500ms, menukar eyeballs -> eyelids_closed
-     selama 110–140ms, 20% peluang kedip ganda dengan jeda 150ms.
-   - Telinga: ayunan idle ±5.5° (3.2s), kedutan acak 3–6s (-10.5° -> 3.5° -> 0°
-     dalam 520ms), serta kedutan kedua telinga + kedip cepat saat
-     hover / klik.
-   - API state: setState('idle' | 'listening' | 'thinking' | 'speaking').
 
-   Pemakaian:
-     const animator = new NekoCharacterAnimator(stageEl, {
-       maxOffset: 4,              // px pada panggung 220px (3.5–4.5)
-       earLeftOrigin: '26.8% 22.1%',
-       earRightOrigin: '83.0% 25.9%',
-       autoStart: true
-     });
-     animator.setState('thinking');
-   ===================================================================== */
 (function (global) {
   'use strict';
 
   var STATES = ['idle', 'listening', 'thinking', 'speaking'];
   var DEFAULTS = {
-    maxOffset: 4,                       // px (skala panggung 220px)
-    referenceSize: 220,                 // lebar acuan untuk skala maxOffset
+    maxOffset: 4,
+    referenceSize: 220,
     eyeLerp: 0.12,
-    idleReturnDelay: 4000,              // ms tanpa interaksi -> mata kembali ke tengah
+    idleReturnDelay: 4000,
     blinkMinDelay: 2800,
     blinkMaxDelay: 5500,
     blinkMinDuration: 110,
@@ -47,11 +24,10 @@
     idleGlanceHoldMax: 1500,
     earLeftOrigin: '26.8% 22.1%',
     earRightOrigin: '83.0% 25.9%',
-    assetBase: null,                    // mis. 'assets/character' (dipakai buildStageElement)
+    assetBase: null,
     autoStart: true
   };
 
-  /* ---------- util ---------- */
   function rand(min, max) { return min + Math.random() * (max - min); }
   function randInt(min, max) { return Math.round(rand(min, max)); }
   function clamp(v, min, max) { return Math.max(min, Math.min(max, v)); }
@@ -92,9 +68,6 @@
     return stage;
   }
 
-  /* =====================================================================
-     Kelas NekoCharacterAnimator
-     ===================================================================== */
   function NekoCharacterAnimator(stageEl, options) {
     if (!(this instanceof NekoCharacterAnimator)) {
       return new NekoCharacterAnimator(stageEl, options);
@@ -107,7 +80,6 @@
     this.state = 'idle';
     this.destroyed = false;
 
-    /* referensi elemen */
     this.eyeballs = stageEl.querySelector('.neko-layer-eyeballs');
     this.eyelids = stageEl.querySelector('.neko-layer-eyelids-closed');
     this.earLeft = stageEl.querySelector('.neko-layer-ear-left');
@@ -116,7 +88,6 @@
       console.warn('NekoCharacterAnimator: layer .neko-layer-eyeballs / .neko-layer-eyelids-closed tidak ditemukan.');
     }
 
-    /* vektor mata */
     this._eye = { x: 0, y: 0, tx: 0, ty: 0, rafId: null, running: false };
     this._pointer = { active: false, lastTime: 0 };
     this._timers = { blink: null, doubleBlink: null, blinkEnd: null, earTwitch: null, earTwitchEnd: null, idleReturn: null, idleGlance: null, idleGlanceHold: null };
@@ -124,11 +95,9 @@
     this._lastTwitchAt = 0;
     this._hoverBound = false;
 
-    /* terapkan origin telinga & offset */
     this.setEarOrigins(this.options.earLeftOrigin, this.options.earRightOrigin);
     this.stage.style.setProperty('--neko-max-offset', this.options.maxOffset + 'px');
 
-    /* state awal */
     this.setState(this.stage.getAttribute('data-state') || 'idle');
 
     if (this.options.autoStart !== false) this.start();
@@ -138,7 +107,6 @@
   NekoCharacterAnimator.DEFAULTS = Object.assign({}, DEFAULTS);
   NekoCharacterAnimator.buildStageElement = buildStageElement;
 
-  /* ---------- siklus hidup ---------- */
   NekoCharacterAnimator.prototype.start = function () {
     if (this._bound || this.destroyed) return this;
     this._bound = true;
@@ -154,9 +122,6 @@
         self._reactToStage();
       }
     };
-    /* Pointer keluar dari jendela/dokumen: reset pandangan ke tengah.
-       mouseout dari elemen anak (relatedTarget terisi) bukan keluar dokumen, jadi abaikan
-       agar pandangan tidak berkedip ke tengah saat kursor melintasi elemen lain. */
     this._onMouseLeave = function (e) {
       if (e && e.relatedTarget) return;
       self._pointer.active = false;
@@ -174,7 +139,6 @@
     this.stage.addEventListener('mouseenter', this._onStageEnter);
     this.stage.addEventListener('click', this._onStageClick);
 
-    /* mulai loop kedip & kedutan telinga */
     this._scheduleBlink();
     this._scheduleEarTwitch();
     this._scheduleIdleGlance();
@@ -199,7 +163,6 @@
     clearTimeout(this._blinkOffTimer);
   };
 
-  /* ---------- API state ---------- */
   NekoCharacterAnimator.prototype.setState = function (state) {
     if (STATES.indexOf(state) === -1) state = 'idle';
     this.state = state;
@@ -230,7 +193,6 @@
     return this;
   };
 
-  /* ---------- eye tracking ---------- */
   NekoCharacterAnimator.prototype._handlePointer = function (clientX, clientY, source) {
     if (this.destroyed) return;
     this._pointer.active = true;
@@ -244,20 +206,17 @@
     var dy = clientY - cy;
     var dist = Math.sqrt(dx * dx + dy * dy);
 
-    /* skala offset mengikuti ukuran panggung (acuan 220px) */
     var effectiveMax = this.options.maxOffset * (rect.width / this.options.referenceSize);
     var refDist = Math.max(rect.width * 1.4, 200);
     if (dist < 1e-3) {
       this._setEyeTarget(0, 0);
     } else {
-      /* arah via sudut vektor, besar offset bertambah dengan jarak pointer */
       var angle = Math.atan2(dy, dx);
       var strength = clamp(dist / refDist, 0.18, 1);
       var mag = effectiveMax * strength;
       this._setEyeTarget(Math.cos(angle) * mag, Math.sin(angle) * mag);
     }
 
-    /* jadwalkan kembalinya mata ke tengah setelah 4 detik tanpa interaksi */
     clearTimeout(this._timers.idleReturn);
     var self = this;
     this._timers.idleReturn = setTimeout(function () {
@@ -307,7 +266,6 @@
     this.eyeballs.style.transform = 'translate3d(' + x + 'px, ' + y + 'px, 0)';
   };
 
-  /* ---------- pandangan idle acak ---------- */
   NekoCharacterAnimator.prototype._scheduleIdleGlance = function () {
     var self = this;
     clearTimeout(this._timers.idleGlance);
@@ -315,7 +273,6 @@
       if (self.destroyed) return;
       var idleFor = now() - self._pointer.lastTime;
       if (!self._pointer.active || idleFor >= self.options.idleReturnDelay) {
-        /* pilih arah pandangan acak */
         var rect = self.stage.getBoundingClientRect();
         var w = rect.width || self.options.referenceSize;
         var effMax = self.options.maxOffset * (w / self.options.referenceSize);
@@ -333,7 +290,6 @@
     }, rand(this.options.idleGlanceMinDelay, this.options.idleGlanceMaxDelay));
   };
 
-  /* ---------- kedip ---------- */
   NekoCharacterAnimator.prototype._scheduleBlink = function () {
     var self = this;
     clearTimeout(this._timers.blink);
@@ -358,7 +314,6 @@
     this._blinkOffTimer = setTimeout(function () {
       self.stage.classList.remove('is-blinking');
       self._blinking = false;
-      /* 20% peluang kedip ganda dengan jeda 150ms */
       if (!quick && Math.random() < self.options.doubleBlinkChance) {
         clearTimeout(self._timers.doubleBlink);
         self._timers.doubleBlink = setTimeout(function () {
@@ -369,7 +324,6 @@
     return this;
   };
 
-  /* ---------- telinga ---------- */
   NekoCharacterAnimator.prototype._scheduleEarTwitch = function () {
     var self = this;
     clearTimeout(this._timers.earTwitch);
@@ -404,7 +358,6 @@
     targets.forEach(function (t) {
       if (!t.el) return;
       t.el.classList.remove(t.cls);
-      /* reflow agar animasi CSS dapat diulang */
       void t.el.offsetWidth;
       t.el.classList.add(t.cls);
     });
@@ -415,16 +368,14 @@
     return this;
   };
 
-  /* hover / klik pada karakter: kedutkan kedua telinga + kedip cepat */
   NekoCharacterAnimator.prototype._reactToStage = function () {
     var t = now();
-    if (t - this._lastTwitchAt < 450) return;   // hindari pemicu ganda (mouseenter + click)
+    if (t - this._lastTwitchAt < 450) return;
     this._lastTwitchAt = t;
     this.twitchEar('both');
     if (!this._blinking) this.blink(true);
   };
 
-  /* ---------- auto-init deklaratif ---------- */
   function autoInit() {
     if (!global.document) return;
     var nodes = document.querySelectorAll('[data-neko-animator]');

@@ -2,15 +2,6 @@
 
 return [
 
-    /*
-    |--------------------------------------------------------------------------
-    | Layanan Machine Learning
-    |--------------------------------------------------------------------------
-    |
-    | Service Python (FastAPI + NumPy) berjalan terpisah dari Laravel.
-    | Nilai token harus sama dengan ML_SERVICE_TOKEN di .env service ML.
-    |
-    */
 
     'enabled' => (bool) env('ML_SERVICE_ENABLED', true),
 

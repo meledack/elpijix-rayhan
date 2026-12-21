@@ -12,10 +12,10 @@ return new class extends Migration
             $table->id();
             $table->string('nomor_pesanan', 30)->unique();
             $table->foreignId('pelanggan_id')->constrained('pelanggan');
-            $table->foreignId('user_id')->constrained('users'); // kasir yang input
+            $table->foreignId('user_id')->constrained('users');
             $table->date('tanggal');
             $table->enum('jenis_pesanan', ['antar', 'ambil'])->comment('antar=delivery COD, ambil=ambil di tempat');
-            $table->text('alamat_pengiriman')->nullable(); // untuk jenis antar
+            $table->text('alamat_pengiriman')->nullable();
             $table->enum('status', ['menunggu','diproses','dikirim','selesai','dibatalkan'])->default('menunggu');
             $table->integer('total')->default(0);
             $table->integer('dibayar')->default(0);

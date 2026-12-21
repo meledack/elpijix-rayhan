@@ -4,9 +4,6 @@ from sqlalchemy import select
 
 from app.models import AuditLog, Payment, SavingsGoal, Transaction
 
-# ---------------------------------------------------------------------------
-# Payments (Midtrans / Xendit simulation)
-# ---------------------------------------------------------------------------
 
 
 def test_payment_methods_and_summary(client, auth):
@@ -18,7 +15,6 @@ def test_payment_methods_and_summary(client, auth):
     for item in body["items"]:
         assert item["mode"] in {"sandbox", "production", "simulation"}
         assert isinstance(item["configured"], bool)
-    # Test environment has no gateway keys, so simulation mode must be on.
     assert body["demo_mode"] is True
 
     summary = client.get("/api/payments/summary", headers=auth["headers"])
@@ -93,7 +89,6 @@ def test_payment_simulation_credits_goal_and_ledger(client, auth, db_session):
     assert matches[0]["source"] == "payment"
     assert matches[0]["payment_method"] == "Midtrans"
 
-    # Simulating a paid payment again must not double-credit.
     replay = client.post(f"/api/payments/{payment_id}/simulate", headers=auth["headers"])
     assert replay.status_code == 200
     assert replay.json()["status"] == "paid"
@@ -153,7 +148,6 @@ def test_payment_validation_cancel_and_xendit(client, auth, db_session):
     )
     assert simulated_after_cancel.status_code == 409
 
-    # A live-gateway payment can never be simulated even if the id is valid.
     db_session.expire_all()
     live = Payment(
         user_id=auth["user"]["id"],
@@ -183,9 +177,6 @@ def test_payment_summary_tracks_paid_goal(client, auth):
     assert all({"month", "label", "amount"} <= set(row.keys()) for row in body["monthly"])
 
 
-# ---------------------------------------------------------------------------
-# Notes (Tiptap rich text)
-# ---------------------------------------------------------------------------
 
 
 def test_note_lifecycle_and_pinning(client, auth):
@@ -231,7 +222,6 @@ def test_note_lifecycle_and_pinning(client, auth):
     notes = listed.json()
     match = next(item for item in notes if item["id"] == note_id)
     assert match["is_pinned"] is True
-    # Pinned notes are sorted before every regular note.
     pinned_flags = [item["is_pinned"] for item in notes]
     assert pinned_flags == sorted(pinned_flags, reverse=True)
 
@@ -267,9 +257,6 @@ def test_note_validation(client, auth):
     assert client.delete(f"/api/notes/{note_id}", headers=auth["headers"]).status_code == 404
 
 
-# ---------------------------------------------------------------------------
-# Pangkalan network map
-# ---------------------------------------------------------------------------
 
 
 def test_pangkalan_overview_matches_depot_config(client, auth):

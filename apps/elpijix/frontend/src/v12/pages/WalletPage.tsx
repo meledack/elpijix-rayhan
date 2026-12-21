@@ -64,7 +64,6 @@ async function copyText(text: string): Promise<boolean> {
       return true;
     }
   } catch {
-    /* fall through ke textarea legacy */
   }
   try {
     const area = document.createElement("textarea");
@@ -228,7 +227,6 @@ export function WalletPage({ search, revealVersion, onSearchChange }: V12PagePro
       try {
         window.localStorage.setItem(WALLET_LIMITS_KEY, JSON.stringify(next));
       } catch {
-        /* storage penuh / private mode: batas tetap aktif di sesi ini */
       }
       setModal(null);
       showToast("Batas kartu & kuota diperbarui");
@@ -323,7 +321,6 @@ export function WalletPage({ search, revealVersion, onSearchChange }: V12PagePro
           );
         })
         .catch(() => {
-          /* Backend offline: baris lokal + delta saldo tetap berlaku. */
         });
     },
     [showToast],
@@ -384,7 +381,6 @@ export function WalletPage({ search, revealVersion, onSearchChange }: V12PagePro
           );
         })
         .catch(() => {
-          /* Backend offline: baris lokal + delta saldo tetap berlaku. */
         });
     },
     [showToast],

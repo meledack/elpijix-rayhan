@@ -1,4 +1,5 @@
 import gsap from "gsap";
+import { TrendingUp } from "lucide-react";
 import {
   useCallback,
   useId,
@@ -9,10 +10,12 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
   type PointerEvent as ReactPointerEvent,
 } from "react";
+import { useNavigate } from "react-router-dom";
 import { SlotOdometer } from "../../../components/v12/V12Counters";
 import { prefersReducedMotion } from "../../../hooks/useV12Transition";
 import { cn } from "../../../lib/format";
 import { formatNumberId, formatRupiah, formatSignedPercent, type NovaOverviewData } from "../../v12Data";
+import { V12EmptyCompact } from "../EmptyCompact";
 import {
   buildAreaLine,
   buildSmoothLine,
@@ -52,6 +55,7 @@ interface RevenueGeometry {
  * dengan halo pulse spring, serta hover/drag snap ke titik terdekat + tooltip kaca auto-flip.
  */
 export function MonthlyRevenueCard({ revenue, revealVersion, searchState, className }: MonthlyRevenueCardProps) {
+  const navigate = useNavigate();
   const points = revenue.points;
   const uid = sanitizeSvgId(useId());
   const strokeId = `v12-rev-stroke-${uid}`;
@@ -95,7 +99,6 @@ export function MonthlyRevenueCard({ revenue, revealVersion, searchState, classN
     [points],
   );
 
-  /* Replay sinkron `revealVersion`: draw stroke 1.15s + fill fade + endpoint pop spring. */
   useLayoutEffect(() => {
     const line = lineRef.current;
     const glow = glowRef.current;
@@ -141,7 +144,6 @@ export function MonthlyRevenueCard({ revenue, revealVersion, searchState, classN
       if (fill) gsap.set(fill, { clearProps: "opacity" });
       if (dot) gsap.set(dot, { clearProps: "transform,opacity" });
     };
-    // Geometri sengaja tidak masuk dependensi agar resize tidak memicu ulang animasi draw.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready, revealVersion, pointsKey]);
 
@@ -175,7 +177,6 @@ export function MonthlyRevenueCard({ revenue, revealVersion, searchState, classN
       try {
         event.currentTarget.setPointerCapture(event.pointerId);
       } catch {
-        /* pointer capture tidak tersedia untuk pointer sintetis */
       }
     }
     updateFromClientX(event.clientX);
@@ -230,7 +231,6 @@ export function MonthlyRevenueCard({ revenue, revealVersion, searchState, classN
   const lastCoord = geometry ? geometry.coords[geometry.coords.length - 1] ?? null : null;
   const showTip = Boolean(activePoint && activeCoord && geometry);
 
-  /* Ukur tooltip aktual agar posisi flip presisi terhadap batas kartu. */
   useLayoutEffect(() => {
     if (!showTip) return;
     const el = tipRef.current;
@@ -265,6 +265,39 @@ export function MonthlyRevenueCard({ revenue, revealVersion, searchState, classN
     }
     return { left, top, placement };
   }, [showTip, activeCoord, geometry, tipSize, width, height]);
+
+  if (points.length === 0) {
+    return (
+      <article
+        className={cn(
+          "v12-glass-card v12-carte v12-card-3d p-5 sm:p-6 flex flex-col gap-3 relative overflow-hidden v12-card-compact",
+          searchStateClass(searchState),
+          className,
+        )}
+        aria-label="Kartu Pendapatan Bulanan"
+      >
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex min-w-0 items-center gap-2">
+            <span
+              className="h-2 w-2 shrink-0 rounded-full bg-[var(--v12-accent-primary)] shadow-[0_0_8px_var(--v12-accent-primary-glow)]"
+              aria-hidden="true"
+            />
+            <h2 className="text-[13px] font-medium text-[var(--v12-text-muted)]">Pendapatan Bulanan</h2>
+          </div>
+          <span className="v12-chip shrink-0">Belum ada data</span>
+        </div>
+        <V12EmptyCompact
+          icon={TrendingUp}
+          title="Belum ada pendapatan tercatat"
+          description="Grafik tren 12 minggu muncul setelah pemasukan pertama dicatat lewat kasir atau transaksi agen."
+          action={{
+            label: "Catat pemasukan",
+            onClick: () => navigate("/app/transactions?action=new&type=income"),
+          }}
+        />
+      </article>
+    );
+  }
 
   const trendPillClass = cn(
     "shrink-0 whitespace-nowrap rounded-full border px-3 py-1 text-xs font-semibold v12-tabular",

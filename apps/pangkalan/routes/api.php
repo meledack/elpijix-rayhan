@@ -12,13 +12,6 @@ use App\Http\Controllers\Api\V1\StokMasukController;
 use App\Http\Controllers\Api\V1\TransaksiController;
 use Illuminate\Support\Facades\Route;
 
-/*
-|--------------------------------------------------------------------------
-| REST API v1 — E-LPG Rayhan
-|--------------------------------------------------------------------------
-| Autentikasi memakai Laravel Sanctum (Bearer token). Semua respons JSON
-| memakai amplop { success, message, data }.
-*/
 
 Route::prefix('v1')->middleware('throttle:120,1')->group(function () {
     Route::get('health', HealthController::class);
@@ -34,15 +27,12 @@ Route::prefix('v1')->middleware('throttle:120,1')->group(function () {
 
         Route::get('dashboard', DashboardController::class);
 
-        // Katalog produk dapat dibaca semua peran; pelanggan hanya melihat produk aktif.
         Route::get('produk', [ProdukController::class, 'index']);
         Route::get('produk/{produk}', [ProdukController::class, 'show']);
 
-        // Pesanan milik pelanggan yang sedang login.
         Route::get('pesanan-saya', [PesananController::class, 'mine']);
         Route::post('pesanan-saya/{pesanan}/batalkan', [PesananController::class, 'cancel']);
 
-        // Operasional pangkalan: admin, petugas.
         Route::middleware('role:admin,petugas')->group(function () {
             Route::post('produk', [ProdukController::class, 'store']);
             Route::put('produk/{produk}', [ProdukController::class, 'update']);

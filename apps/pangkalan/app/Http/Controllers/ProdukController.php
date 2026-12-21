@@ -47,8 +47,6 @@ class ProdukController extends Controller
 
         $produk = Produk::create($data);
 
-        // Produk gas 3 kg: harga jual di form ini sekaligus menjadi harga aktif
-        // yang dipakai halaman pelanggan (settings.harga_gas_3kg).
         if ($produk->isDijual()) {
             Setting::simpanHargaGas3kg((int) $data['harga_jual']);
         }
@@ -78,8 +76,6 @@ class ProdukController extends Controller
 
         $produk->update($data);
 
-        // Produk gas 3 kg: samakan harga aktif pelanggan dengan harga jual
-        // yang baru disimpan agar tidak ada selisih 22.000 vs 23.000.
         if ($produk->isDijual()) {
             Setting::simpanHargaGas3kg((int) $data['harga_jual']);
         }

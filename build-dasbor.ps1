@@ -1,5 +1,4 @@
 #!/usr/bin/env pwsh
-# Membangun Dasbor Pintar E-LPG Rayhan dan menyalinnya ke Laravel.
 $ErrorActionPreference = "Stop"
 
 $Root = Resolve-Path $PSScriptRoot

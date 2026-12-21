@@ -43,7 +43,6 @@ class PesananController extends Controller
         return view('pesanan.form', [
             'pesanan' => new Pesanan,
             'pelanggans' => Pelanggan::where('status', 'aktif')->orderBy('nama')->get(),
-            // Yang dijual hanya Tabung Gas Elpiji 3 kg.
             'produks' => Produk::where('is_aktif', true)->dijual()->orderBy('nama_produk')->get(),
             'tanggal' => now()->toDateString(),
         ]);
@@ -80,7 +79,7 @@ class PesananController extends Controller
                 $jumlah = (int) ($data['jumlah'][$indeks] ?? 1);
 
                 if ($jumlah < 1) {
-                    continue; // baris kosong diabaikan
+                    continue;
                 }
 
                 if (! $produk->isDijual()) {
@@ -95,7 +94,6 @@ class PesananController extends Controller
                     ]);
                 }
 
-                // Harga jual mengikuti pengaturan harga aktif (tabel settings).
                 $harga = Setting::hargaUntuk($produk);
                 $subtotal = $harga * $jumlah;
                 $total += $subtotal;
@@ -202,9 +200,6 @@ class PesananController extends Controller
             $pesanan->update(['catatan_admin' => $data['catatan_admin']]);
         }
 
-        // Pesanan selesai: pelunasan COD dicatat sebagai pemasukan (pesanan mandiri
-        // pelanggan dibuat dengan dibayar 0 / tanpa transaksi). referensi_id
-        // memastikan pencatatan tidak ganda bila tombol ditekan dua kali.
         if ($baru === 'selesai' && ! $pesanan->transaksi) {
             $pesanan->update(['dibayar' => (int) $pesanan->total, 'kembalian' => 0]);
 
@@ -221,7 +216,6 @@ class PesananController extends Controller
             ]);
         }
 
-        // Dibatalkan: kembalikan stok dan hapus pemasukan yang sudah tercatat.
         if ($baru === 'dibatalkan' && $lama !== 'dibatalkan') {
             foreach ($pesanan->detail as $d) {
                 $d->produk->increment('stok', $d->jumlah);
@@ -229,7 +223,6 @@ class PesananController extends Controller
             $pesanan->transaksi?->delete();
         }
 
-        // Dibatalkan -> aktif kembali: stok dikeluarkan lagi (bila masih mencukupi).
         if ($lama === 'dibatalkan' && $baru !== 'dibatalkan') {
             foreach ($pesanan->detail as $d) {
                 if ($d->produk->stok < $d->jumlah) {
@@ -252,7 +245,6 @@ class PesananController extends Controller
             return back()->with('gagal', 'Pesanan selesai tidak dapat dihapus.');
         }
 
-        // Kembalikan stok (pesanan yang sudah dibatalkan sudah dikembalikan sebelumnya).
         if ($pesanan->status !== 'dibatalkan') {
             foreach ($pesanan->detail as $d) {
                 $d->produk->increment('stok', $d->jumlah);

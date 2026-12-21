@@ -12,6 +12,7 @@ import {
 import { buildV12Live } from "../../lib/v12Data";
 import { cn } from "../../lib/format";
 import type { V12PageProps } from "../../pages/v12/pageProps";
+import { useAuthStore } from "../../stores/authStore";
 import { AnalyticsPage } from "../../v12/pages/AnalyticsPage";
 import { LivePage } from "../../v12/pages/LivePage";
 import { OverviewPage } from "../../v12/pages/OverviewPage";
@@ -162,6 +163,7 @@ export function V12Shell() {
   const initialPageRef = useRef<V12PageId>(pageFromPathname(location.pathname));
   const { active, incoming, halo, stageRef, haloRef, ouvrir } = useV12Transition(initialPageRef.current);
   const [search, setSearch] = useState("");
+  const role = useAuthStore((state) => state.user?.role) ?? "warga";
   const dashboard = useV12Dashboard();
   const alerts = useMemo(() => buildV12Live(dashboard.data).alerts, [dashboard.data]);
   const highlightedPage = incoming ? incoming.page : active.page;
@@ -175,7 +177,6 @@ export function V12Shell() {
   const [demoStep, setDemoStep] = useState(0);
   const demoIndexRef = useRef(0);
 
-  /* Klik navigasi manual atau Escape menghentikan tur demo otomatis. */
   const handleManualOpen = useCallback(
     (page: V12PageId, origin?: HTMLElement) => {
       setDemoActive(false);
@@ -194,9 +195,6 @@ export function V12Shell() {
     if (activePageRef.current !== "overview") ouvrirRef.current("overview");
   }, [demoActive]);
 
-  /* Auto-demo: Overview → Analytics → Wallet → Live → Overview.
-     Tiap halaman tampil 3,5 dtk setelah transisi sebelumnya selesai; tick yang jatuh
-     saat transisi masih berjalan diulang agar tidak ada halaman yang terlewat. */
   useEffect(() => {
     if (!demoActive || incoming !== null) return;
     let timer = 0;
@@ -232,13 +230,11 @@ export function V12Shell() {
     return () => window.removeEventListener("keydown", onDemoKey);
   }, []);
 
-  /* State → URL: setelah transisi selesai, dorong path halaman aktif (mendukung tombol back). */
   useEffect(() => {
     const target = pagePath(active.page);
     if (location.pathname !== target) navigate(target);
   }, [active.page, location.pathname, navigate]);
 
-  /* URL → state: tombol back/forward browser memicu transisi portal ke halaman tujuan. */
   useEffect(() => {
     const onPopState = (): void => {
       setDemoActive(false);
@@ -256,10 +252,10 @@ export function V12Shell() {
   }, [active, incoming]);
 
   return (
-    <div className="v12-root">
+    <div className="v12-root" data-v12-role={role}>
       <V12Ambient />
 
-      {/* Floating vertical rail — desktop & tablet (>= 768px) */}
+      { }
       <nav
         className="v12-rail fixed left-4 top-1/2 z-40 hidden w-[62px] -translate-y-1/2 flex-col items-center gap-3 rounded-[26px] px-2 py-3 md:flex"
         aria-label="Navigasi utama Dashboard V12"
@@ -287,7 +283,7 @@ export function V12Shell() {
         })}
       </nav>
 
-      {/* Floating bottom pill dock — mobile (< 768px) */}
+      { }
       <nav className="v12-dock" aria-label="Navigasi utama Dashboard V12 (mobile)">
         {NAV_ITEMS.map((item) => {
           const Icon = item.icon;
@@ -309,7 +305,7 @@ export function V12Shell() {
         })}
       </nav>
 
-      {/* Stage: outgoing (.v12-page-active) + incoming portal layer */}
+      { }
       <div ref={stageRef}>
         {layers.map(({ layer, role }) => (
           <PageLayer
@@ -326,7 +322,7 @@ export function V12Shell() {
         ))}
       </div>
 
-      {/* Expanding click-origin halo ring */}
+      { }
       {halo ? (
         <div
           key={halo.token}

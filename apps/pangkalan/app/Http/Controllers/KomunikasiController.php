@@ -15,7 +15,6 @@ use Illuminate\View\View;
 /** Live chat pelanggan <-> petugas + notifikasi database (lonceng). */
 class KomunikasiController extends Controller
 {
-    // ==================== MESSAGES ====================
 
     public function index(Request $request): View
     {
@@ -23,7 +22,6 @@ class KomunikasiController extends Controller
         $me = $user->id;
         $isStaf = $user->isPetugas();
 
-        // Semua percakapan yang melibatkan user login (sebagai pengirim atau penerima)
         $semua = Message::with(['pengirim', 'penerima', 'pesanan'])
             ->where(function ($q) use ($me) {
                 $q->where('user_id', $me)->orWhere('receiver_id', $me);
@@ -55,9 +53,6 @@ class KomunikasiController extends Controller
 
         uasort($lawanMap, fn ($a, $b) => $b['terakhir']->cmp($a['terakhir']));
 
-        // Daftar semua pelanggan untuk modal "Kirim Info via WhatsApp".
-        // Sebelumnya modal hanya memakai $lawanMap (riwayat chat), sehingga
-        // dropdown kosong bila belum ada percakapan dengan pelanggan.
         $pelangganList = User::where('role', 'warga')
             ->orderBy('name')
             ->get();
@@ -79,14 +74,12 @@ class KomunikasiController extends Controller
                 ->orderBy('created_at')
                 ->get();
 
-            // Tandai pesan dari lawan bicara sebagai dibaca saat buka room
             Message::where('user_id', $pilihan)
                 ->where('receiver_id', $me)
                 ->where('dibaca', false)
                 ->update(['dibaca' => true, 'dibaca_pada' => now()]);
         }
 
-        // Tandai semua pesan masuk (diterima user ini) sebagai dibaca di daftar
         Message::where('receiver_id', $me)
             ->where('dibaca', false)
             ->update(['dibaca' => true, 'dibaca_pada' => now()]);
@@ -127,7 +120,6 @@ class KomunikasiController extends Controller
             'tipe' => ['nullable', 'in:chat_pelanggan,info_admin,sistem'],
         ]);
 
-        // Pelanggan hanya boleh kirim ke petugas (receiver wajib); petugas boleh broadcast.
         if (! $isStaf) {
             $data['receiver_id'] = User::where('role', 'admin')->first()?->id;
             $data['tipe'] = 'chat_pelanggan';
@@ -138,7 +130,6 @@ class KomunikasiController extends Controller
         $data['user_id'] = $user->id;
         $message = Message::create($data);
 
-        // Notifikasi ke penerima (atau semua petugas bila pelanggan mengirim)
         $penerimaIds = $data['receiver_id'] ? [$data['receiver_id']] : User::where('role', 'admin')->pluck('id');
         foreach ($penerimaIds as $pid) {
             if ($pid === $user->id) {
@@ -168,7 +159,6 @@ class KomunikasiController extends Controller
         return response()->json(['unread' => (int) $count]);
     }
 
-    // ==================== NOTIFIKASI ====================
 
     public function notifikasiIndex(Request $request): View
     {
@@ -238,9 +228,6 @@ class KomunikasiController extends Controller
         $whatsappUrl = null;
         if (! empty($data['via_whatsapp'])) {
             $user = User::find($data['user_id']);
-            // Nomor bisa tersimpan di tiga tempat: users.nomor_hp (field utama),
-            // users.telepon (diisi saat registrasi), atau pelanggan.telepon
-            // (diisi lewat menu Pelanggan -> Edit). Ambil yang pertama tersedia.
             $hp = $user->nomor_hp
                 ?? $user->telepon
                 ?? Pelanggan::where('user_id', $user->id)->value('telepon');

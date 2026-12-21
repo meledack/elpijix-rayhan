@@ -1,5 +1,7 @@
 import gsap from "gsap";
+import { Activity } from "lucide-react";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useNavigate } from "react-router-dom";
 import { SlotOdometer } from "../../../components/v12/V12Counters";
 import { cn } from "../../../lib/format";
 import {
@@ -8,6 +10,7 @@ import {
   type NovaLiveNode,
   type NovaLiveNodeId,
 } from "../../v12Data";
+import { V12EmptyCompact } from "../EmptyCompact";
 
 const VIEW_W = 800;
 const VIEW_H = 500;
@@ -70,6 +73,7 @@ export function LiveNetworkMap({
   query,
   motionReduced,
 }: LiveNetworkMapProps) {
+  const navigate = useNavigate();
   const stageRef = useRef<HTMLDivElement>(null);
   const ambientRef = useRef<SVGGElement>(null);
   const burstRef = useRef<SVGGElement>(null);
@@ -104,7 +108,6 @@ export function LiveNetworkMap({
     return () => observer.disconnect();
   }, []);
 
-  /* Paket ambient: dua paket bergilir dari satelit ke hub. */
   useEffect(() => {
     const group = ambientRef.current;
     if (!group) return;
@@ -139,7 +142,6 @@ export function LiveNetworkMap({
     };
   }, [revealVersion, motionReduced]);
 
-  /* Burst paket ketika event baru masuk + impact ring saat menyentuh hub. */
   useEffect(() => {
     const group = burstRef.current;
     if (!group) return;
@@ -177,6 +179,45 @@ export function LiveNetworkMap({
   const pulseNode = pulse ? nodes.find((node) => node.id === pulse.nodeId) ?? null : null;
   const canvasStyle: CSSProperties | undefined =
     canvasSize.width > 0 ? { width: canvasSize.width, height: canvasSize.height } : undefined;
+
+  if (nodes.length === 0) {
+    return (
+      <article
+        className="v12-glass-card v12-carte v12-card-3d v12-card-compact p-4 sm:p-5 flex flex-col gap-3 relative overflow-hidden"
+        aria-label="Radar jaringan distribusi ELPIJI-X"
+      >
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <div className="min-w-0">
+            <div className="flex items-center gap-2">
+              <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-[var(--v12-text-muted)]" aria-hidden="true" />
+              <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--v12-text-muted)]">
+                Aktif Sekarang
+              </span>
+            </div>
+            <p className="mt-1 text-[34px] font-extrabold leading-[1.14] tracking-tight text-[var(--v12-text-primary)]">
+              0
+            </p>
+            <p className="mt-1 text-[11px] font-medium text-[var(--v12-text-muted)]">
+              Belum ada aktivitas live dari wilayah layanan.
+            </p>
+          </div>
+          <span className="inline-flex items-center rounded-full bg-[var(--v12-surface-track)] px-2.5 py-1 text-[10px] font-extrabold text-[var(--v12-text-secondary)]">
+            0 Wilayah
+          </span>
+        </div>
+
+        <V12EmptyCompact
+          icon={Activity}
+          title="Belum ada aktivitas live"
+          description="Radar wilayah akan tampil setelah ada transaksi atau pesanan yang tercatat di sistem."
+          action={{
+            label: "Catat transaksi",
+            onClick: () => navigate("/app/transactions?action=new&type=income"),
+          }}
+        />
+      </article>
+    );
+  }
 
   return (
     <article

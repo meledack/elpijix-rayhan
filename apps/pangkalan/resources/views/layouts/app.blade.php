@@ -10,7 +10,6 @@
 
     <link rel="icon" href="{{ asset('favicon.svg') }}" type="image/svg+xml">
 
-    {{-- Tailwind dimuat lokal agar tampilan tetap rapi saat presentasi tanpa internet. --}}
     <script src="{{ asset('vendor/tailwindcss.js') }}"></script>
     <script>
         tailwind.config = {
@@ -72,7 +71,6 @@
             -moz-osx-font-smoothing: grayscale;
         }
 
-        /* ---------- Kerangka aplikasi ---------- */
         .app-sidebar {
             position: fixed;
             inset: 0 auto 0 0;
@@ -316,7 +314,6 @@
             to { opacity: 1; transform: translateY(0); }
         }
 
-        /* ---------- Mobile ---------- */
         #sidebar-backdrop {
             position: fixed;
             inset: 0;
@@ -375,7 +372,6 @@
 
         :focus-visible { outline: 2px solid #10b981; outline-offset: 2px; }
 
-        /* Kontras teks kecil dinaikkan agar tetap terbaca (WCAG AA). */
         main .text-slate-400,
         .app-sidebar .text-slate-400,
         .topbar .text-slate-400 { color: #64748b !important; }
@@ -413,9 +409,6 @@
     @stack('styles')
 
     <script>
-        // Aktifkan animasi hanya bila pengguna tidak meminta gerak minimal.
-        // Kelas ini juga menjadi pengaman: konten kembali terlihat jika
-        // pustaka animasi gagal dimuat.
         (function () {
             try {
                 if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -765,7 +758,6 @@
 
 <script>
     (function () {
-        // Dropdown notifikasi / akun
         var tombolMenu = document.querySelectorAll('[data-menu-toggle]');
         var panelMenu = document.querySelectorAll('.dropdown-panel');
 
@@ -792,7 +784,6 @@
             if (e.key === 'Escape') tutupSemua();
         });
 
-        // Notifikasi sukses hilang otomatis agar tidak menutupi konten.
         document.querySelectorAll('.alert-success').forEach(function (el) {
             window.setTimeout(function () {
                 el.style.transition = 'opacity .35s ease, transform .35s ease';
@@ -802,12 +793,9 @@
             }, 7000);
         });
 
-        // Bungkus tabel agar bisa digeser horizontal di layar sempit.
         document.querySelectorAll('main table').forEach(function (t) {
             var parent = t.parentElement;
 
-            // Jangan bungkus dua kali bila halaman sudah menyediakan
-            // kontainer gulir horizontal sendiri.
             if (parent && parent.matches('.table-scroll, .table-wrap, .overflow-x-auto, .overflow-auto')) return;
 
             var w = document.createElement('div');
@@ -819,8 +807,6 @@
 </script>
 
 @include('partials.ai-client')
-{{-- Tombol mengambang E-LPG AI (partials.chat-float) digantikan Neko Assistant agar tidak tumpang tindih.
-     Halaman chat penuh E-LPG AI tetap tersedia di /chat melalui tautan sidebar "Tanya E-LPG AI". --}}
 @unless (request()->routeIs('chat.*'))
     @include('partials.neko-chat')
 @endunless

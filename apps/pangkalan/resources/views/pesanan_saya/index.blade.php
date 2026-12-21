@@ -12,7 +12,6 @@
         @apply text-sm text-slate-500 mt-1;
     }
 
-    /* Kartu stok real-time */
     .stock-card {
         @apply bg-white border border-slate-200 rounded-xl p-6 mb-6;
     }
@@ -26,7 +25,6 @@
         @apply inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-semibold border;
     }
 
-    /* Katalog produk */
     .produk-grid {
         @apply grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4;
     }
@@ -60,7 +58,6 @@
         @apply w-16 text-center border border-slate-300 rounded-lg px-1 py-1.5 text-sm font-mono text-slate-900 disabled:bg-slate-50 disabled:text-slate-400;
     }
 
-    /* Form data pengiriman */
     .form-card {
         @apply bg-white border border-slate-200 rounded-xl p-6 mb-6 space-y-5;
     }
@@ -80,7 +77,6 @@
         @apply w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none bg-white text-sm;
     }
 
-    /* Total */
     .total-bar {
         @apply border-t pt-4 flex justify-between items-center;
     }
@@ -107,13 +103,11 @@
 @section('title', '- Pesan Gas')
 
 @section('content')
-    <!-- =================== Header Halaman =================== -->
     <div class="page-header">
         <h1 class="page-title">Pesan Gas</h1>
         <p class="page-subtitle">Kami hanya menjual <strong>Tabung Gas Elpiji 3 kg</strong> — bayar tunai (COD) saat pesanan diterima, atau ambil langsung di pangkalan.</p>
     </div>
 
-    <!-- =================== Pesan via WhatsApp =================== -->
     <div class="bg-white border border-emerald-100 rounded-xl p-5 mb-6 shadow-sm">
         <div class="flex flex-col sm:flex-row sm:items-center gap-4">
             <div class="w-11 h-11 rounded-xl bg-emerald-50 flex items-center justify-center flex-shrink-0">
@@ -136,7 +130,6 @@
         </div>
     </div>
 
-    <!-- =================== Kartu Stok Real-Time =================== -->
     <div class="stock-card">
         <div>
             <p class="stock-label">Stok Tabung Gas 3 kg</p>
@@ -149,7 +142,6 @@
         <p class="text-xs text-slate-400 mt-3">Batas minimal {{ number_format($stokMinimal3kg, 0, ',', '.') }} tabung · stok diperbarui setiap kali stok masuk dikonfirmasi.</p>
     </div>
 
-    <!-- =================== Lokasi Pangkalan =================== -->
     <div class="bg-white border border-slate-200 rounded-xl overflow-hidden mb-6 shadow-sm">
         <div class="grid grid-cols-1 lg:grid-cols-5">
             <div class="lg:col-span-3 p-3 order-2 lg:order-1">
@@ -196,7 +188,6 @@
     <form method="POST" action="{{ route('pesan.store') }}" id="formPesan" class="space-y-6">
         @csrf
 
-        <!-- =================== Katalog Produk =================== -->
         <div class="form-card">
             <div class="flex items-center justify-between mb-4">
                 <h3 class="form-section-title">Produk Tersedia</h3>
@@ -231,7 +222,6 @@
             </div>
         </div>
 
-        <!-- =================== Data Pengiriman =================== -->
         <div class="form-card">
             <h3 class="form-section-title">Data Pengiriman</h3>
 
@@ -261,7 +251,6 @@
             </div>
         </div>
 
-        <!-- =================== Total & Tombol =================== -->
         <div class="total-bar">
             <div>
                 <p class="total-label">Total Belanja</p>
@@ -277,7 +266,6 @@
         </div>
     </form>
 
-    <!-- =================== Kosong State =================== -->
     <div class="empty-state hidden" id="emptyState">
         <p class="text-slate-400 text-sm">Stok Tabung Gas 3 kg sedang kosong. Silakan coba lagi nanti.</p>
     </div>
@@ -320,7 +308,6 @@ document.querySelectorAll('input[name="jenis_pesanan"]').forEach(r => r.addEvent
     document.getElementById('alamatPengiriman').classList.toggle('hidden', r.value !== 'antar' || !r.checked);
 }));
 
-// Masukkan hanya produk dengan jumlah > 0 ke dalam form
 document.getElementById('formPesan').addEventListener('submit', function (e) {
     document.querySelectorAll('.input-ghost')?.forEach(el => el.remove());
 
@@ -349,7 +336,6 @@ document.getElementById('formPesan').addEventListener('submit', function (e) {
 
 updateTotal();
 
-// Tampilkan kosong state bila stok habis
 const semuaHabis = Array.from(document.querySelectorAll('[data-produk]')).every(k => {
     return parseInt(k.dataset.stok || 0) < 1;
 });

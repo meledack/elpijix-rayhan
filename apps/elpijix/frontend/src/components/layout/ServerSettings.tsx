@@ -5,7 +5,7 @@ import { hapticSuccess, hapticWarning, saveServerUrlNative } from "../../lib/nat
 import { sfx } from "../../lib/audio";
 import { Modal } from "../Modal";
 
-export function ServerSettings() {
+export function ServerSettings({ compact = false }: { compact?: boolean }) {
   const [open, setOpen] = useState(false);
   const [server, setServer] = useState(() => getServerUrl());
   const [checking, setChecking] = useState(false);
@@ -25,7 +25,16 @@ export function ServerSettings() {
   };
 
   return <>
-    <button type="button" className="btn-secondary px-3 py-2 text-xs" onClick={() => { setServer(getServerUrl()); setOpen(true); }} title="Koneksi Server LAN"><Server className="h-4 w-4" /><span className="hidden xl:inline">Koneksi Server LAN</span></button>
+    <button
+      type="button"
+      className={compact ? "v12-tool-btn grid h-9 w-9 shrink-0 place-items-center" : "btn-secondary px-3 py-2 text-xs"}
+      onClick={() => { setServer(getServerUrl()); setOpen(true); }}
+      title="Koneksi Server LAN"
+      aria-label="Koneksi Server LAN"
+    >
+      <Server className="h-4 w-4" aria-hidden="true" />
+      <span className={compact ? "sr-only" : "hidden xl:inline"}>Koneksi Server LAN</span>
+    </button>
     <Modal open={open} title="Koneksi Server LAN" onClose={() => setOpen(false)}>
       <p className="mb-4 text-sm leading-relaxed text-slate-500">Masukkan alamat laptop di Wi-Fi/hotspot. Contoh Android: <span className="font-mono">http://192.168.1.15:8000</span>. Android Emulator: <span className="font-mono">http://10.0.2.2:8000</span>.</p>
       <label className="label" htmlFor="server-url">Alamat server E-LPG Rayhan</label>

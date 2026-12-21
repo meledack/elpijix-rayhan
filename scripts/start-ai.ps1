@@ -1,6 +1,4 @@
 #!/usr/bin/env pwsh
-# Menjalankan layanan AI/ML opsional milik E-LPG Rayhan.
-# Backend AI : 8020, Frontend AI : 5174, ML Service : 8100.
 $ErrorActionPreference = "Stop"
 
 $Root = Resolve-Path (Join-Path $PSScriptRoot "..")

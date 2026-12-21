@@ -103,8 +103,6 @@ async def lifespan(_app: FastAPI) -> AsyncGenerator[None, None]:
                 invalidate_bundle()
                 build_bundle(db, scan=True)
             except Exception:
-                # The lazy ML endpoints can rebuild after a transient machine
-                # policy/dependency issue; seeding and auth remain available.
                 invalidate_bundle()
     yield
     engine.dispose()

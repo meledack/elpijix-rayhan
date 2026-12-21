@@ -27,7 +27,6 @@ class MetaController extends ApiController
             'jenis_transaksi' => ['pemasukan', 'pengeluaran'],
             'kategori_transaksi' => Transaksi::query()->distinct()->orderBy('kategori')->pluck('kategori'),
             'satuan_produk' => ['tabung', 'unit', 'pcs'],
-            // Info publik ringkas untuk asisten Neko Assistant (harga & stok real-time).
             'pangkalan' => [
                 'nama' => $lokasi['nama'] ?? 'Pangkalan Gas E-LPG Rayhan',
                 'alamat' => $lokasi['alamat'] ?? null,

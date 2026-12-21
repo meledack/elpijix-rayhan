@@ -13,7 +13,7 @@ return new class extends Migration
             $table->string('nomor_transaksi', 30)->unique();
             $table->date('tanggal');
             $table->enum('jenis', ['pemasukan','pengeluaran']);
-            $table->string('kategori', 60); // misal: Penjualan Gas, Pengajuan Stok, Operasional, dll
+            $table->string('kategori', 60);
             $table->integer('nominal');
             $table->foreignId('pesanan_id')->nullable()->constrained('pesanan')->nullOnDelete();
             $table->text('keterangan')->nullable();

@@ -1,7 +1,3 @@
-// Sync the LPG 3D model into frontend/public/models.
-// Sumber utama ada di assets/3d agar repository tetap mandiri.
-// Folder lama C:\bentuk rehan sekarang hanya dipakai sebagai fallback mesin pengembang.
-// Usage: node scripts/sync-3d-asset.mjs [--check]
 import { copyFileSync, existsSync, mkdirSync, readdirSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 

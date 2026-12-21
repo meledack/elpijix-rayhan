@@ -1,15 +1,12 @@
-{{-- Animasi UI global: GSAP + ScrollTrigger (teks), Motion (masuk & hover), Lenis (smooth scroll). --}}
 <div class="ui-progress" aria-hidden="true"></div>
 
 <style>
-    /* ---------- Lenis smooth scroll ---------- */
     html.lenis, html.lenis body { height: auto; }
     html.lenis { scroll-behavior: auto !important; }
     .lenis.lenis-smooth [data-lenis-prevent] { overscroll-behavior: contain; }
     .lenis.lenis-stopped { overflow: hidden; }
     .lenis.lenis-smooth iframe { pointer-events: none; }
 
-    /* ---------- Scroll progress & topbar ---------- */
     .ui-progress {
         position: fixed;
         inset: 0 0 auto 0;
@@ -28,7 +25,6 @@
         box-shadow: 0 18px 38px -34px rgba(15, 23, 42, .55);
     }
 
-    /* ---------- Kartu: transisi hover & entrance ---------- */
     main .ui-motion-card {
         transition: box-shadow .3s cubic-bezier(.22, 1, .36, 1),
                     border-color .3s ease,
@@ -42,12 +38,10 @@
         border-color: rgba(16, 185, 129, .22);
     }
 
-    /* ---------- Tipografi ---------- */
     main h1, main h2, .page-title, .section-title { text-wrap: balance; }
     main p { text-wrap: pretty; }
     main h1[id], main h2[id], main h3[id], main section[id] { scroll-margin-top: 6rem; }
 
-    /* ---------- Kartu & tabel daftar ---------- */
     main .bg-white.rounded-xl.shadow-sm,
     main .bg-white.rounded-2xl.shadow-sm {
         border-radius: 1rem;
@@ -59,7 +53,6 @@
         border-top: 1px solid #eef2f7;
     }
 
-    /* ---------- Panel yang muncul (chat mengambang & ingatan AI) ---------- */
     #gasai-panel:not(.hidden),
     #memory-panel:not(.hidden) {
         animation: uiPanelIn .26s cubic-bezier(.16, 1, .3, 1);
@@ -70,8 +63,6 @@
         to { opacity: 1; transform: translateY(0) scale(1); }
     }
 
-    /* Kartu disembunyikan hanya saat animasi siap. Kelas ui-anim dilepas
-       otomatis bila pustaka gagal dimuat, sehingga konten tetap terlihat. */
     html.ui-anim main .card-soft,
     html.ui-anim main .stat-card,
     html.ui-anim main .section-card,
@@ -100,7 +91,6 @@
         html.ui-anim main [data-motion-card] { opacity: 1 !important; }
     }
 
-    /* Jangan pernah mencetak kartu atau judul dalam keadaan belum dianimasikan. */
     @media print {
         .ui-progress { display: none !important; }
 
@@ -266,8 +256,6 @@
                 window.requestAnimationFrame(frame);
             }
 
-            // Area gulir di dalam aplikasi tetap memakai scroll native agar
-            // sidebar, daftar chat, dan tabel tidak "melawan" Lenis.
             document.querySelectorAll(
                 '.sidebar-scroll, #chat-messages, #gasai-messages, #memory-list, ' +
                 '.table-scroll, .overflow-y-auto, .overflow-auto'
@@ -415,9 +403,6 @@
                         return false;
                     }
 
-                    // Jangan sembunyikan elemen yang memang sedang tidak tampil
-                    // (tab, modal, panel ingatan). Saat dibuka nanti elemen tetap
-                    // terlihat normal meski tidak ikut animasi masuk.
                     if (element.closest('.hidden, [hidden]')) {
                         return false;
                     }
@@ -437,9 +422,6 @@
                 return;
             }
 
-            // Hanya kontainer terluar yang dianimasikan. Elemen kartu di dalam
-            // kartu lain ikut muncul bersama induknya, sehingga tidak ada anak
-            // yang tertinggal transparan saat induknya sudah terlihat.
             cards = cards.filter(function (element) {
                 var parent = element.parentElement;
 
@@ -488,8 +470,6 @@
                         return;
                     }
 
-                    // Ditandai sejak awal agar inView dan jaring pengaman
-                    // gulir tidak menjalankan animasi yang sama dua kali.
                     element.dataset.motionIn = '1';
                     element.style.willChange = 'transform, opacity';
 
@@ -517,10 +497,6 @@
                 pending.push({ element: element, reveal: reveal });
             });
 
-            // Jaring pengaman: lompatan gulir (anchor, restore posisi, atau
-            // gulir sangat cepat) bisa melewati kartu tanpa memicu inView.
-            // Kartu yang sudah terlewati langsung dimunculkan agar tidak
-            // tertinggal transparan.
             var sweeping = false;
 
             var sweep = function () {
@@ -577,8 +553,6 @@
                     return;
                 }
 
-                // Jangan angkat kartu yang berisi peta/iframe atau formulir:
-                // gerakan kecil saat menggeser peta/mengetik terasa mengganggu.
                 if (element.querySelector('.leaflet-container, iframe, #map, input, textarea, select, #chat-messages')) {
                     return;
                 }
@@ -591,8 +565,6 @@
                         return;
                     }
 
-                    // Periksa ulang saat hover: peta Leaflet atau form bisa
-                    // saja baru dirender setelah animasi disiapkan.
                     if (element.querySelector('.leaflet-container, iframe, #map, input, textarea, select, #chat-messages')) {
                         return;
                     }

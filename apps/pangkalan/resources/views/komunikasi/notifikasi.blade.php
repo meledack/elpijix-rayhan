@@ -93,7 +93,7 @@ async function tandaiBaca(id, ev) {
         if (lastSpan) lastSpan.textContent = 'dibaca';
         const badge = el.querySelector('.text-emerald-500');
         if (badge) badge.remove();
-    } catch (e) { /* diam */ }
+    } catch (e) {  }
 }
 
 async function bacaSemua() {
@@ -103,7 +103,7 @@ async function bacaSemua() {
             headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'X-CSRF-TOKEN': '{{ csrf_token() }}' },
         });
         location.reload();
-    } catch (e) { /* diam */ }
+    } catch (e) {  }
 }
 </script>
 @endpush

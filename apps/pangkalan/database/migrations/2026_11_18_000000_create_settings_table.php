@@ -10,9 +10,7 @@ return new class extends Migration
     {
         Schema::create('settings', function (Blueprint $table) {
             $table->id();
-            // Nama kunci pengaturan, contoh: harga_gas_3kg
             $table->string('key_name', 100)->unique();
-            // Nilai harga dalam Rupiah (tanpa desimal dipakai, tetap decimal agar aman)
             $table->decimal('price', 12, 2)->default(0);
             $table->timestamps();
         });

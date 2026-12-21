@@ -1,5 +1,4 @@
 #!/usr/bin/env pwsh
-# Membuka portal + mesin dasbor + aplikasi E-LPG Rayhan di jendela terpisah.
 param(
     [switch]$WithAi
 )

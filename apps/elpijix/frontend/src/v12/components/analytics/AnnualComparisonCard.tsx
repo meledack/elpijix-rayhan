@@ -1,9 +1,12 @@
 import gsap from "gsap";
+import { TrendingUp } from "lucide-react";
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { SlotOdometer } from "../../../components/v12/V12Counters";
 import { prefersReducedMotion } from "../../../hooks/useV12Transition";
 import { cn } from "../../../lib/format";
 import { formatNumberId, formatRupiah, formatSignedPercent, type NovaAnalyticsData } from "../../v12Data";
+import { V12EmptyCompact } from "../EmptyCompact";
 import { V12_EASE_BAR } from "../overview/chartUtils";
 import { searchStateClass, V12_ANALYTICS_DELAY, type AnalyticsSearchState } from "./types";
 
@@ -33,6 +36,7 @@ function pillAlignClass(index: number, count: number): string {
  * memindahkan highlight + pill ke bulan lain lalu reset ke bulan terakhir.
  */
 export function AnnualComparisonCard({ annual, revealVersion, searchState, className }: AnnualComparisonCardProps) {
+  const navigate = useNavigate();
   const months = annual.months;
   const currentYear = new Date().getFullYear();
   const comparisonLabel = `Rp · ${currentYear - 1} vs ${currentYear}`;
@@ -56,7 +60,6 @@ export function AnnualComparisonCard({ annual, revealVersion, searchState, class
     [months],
   );
 
-  /* Replay sinkron revealVersion: stagger scaleY batang + pop tip dot & pill. */
   useLayoutEffect(() => {
     const root = chartRef.current;
     if (!root) return;
@@ -119,9 +122,41 @@ export function AnnualComparisonCard({ annual, revealVersion, searchState, class
       timeline.kill();
       gsap.set(allNodes, { clearProps: "transform,opacity" });
     };
-    // Geometri bulan tidak memicu ulang animasi saat resize; hanya revealVersion / data.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [revealVersion, monthsKey]);
+
+  if (annual.total <= 0) {
+    return (
+      <article
+        className={cn(
+          "v12-glass-card v12-carte v12-card-3d p-5 sm:p-6 flex flex-col gap-3 relative overflow-hidden v12-card-compact",
+          searchStateClass(searchState),
+          className,
+        )}
+        aria-label="Kartu Perbandingan Tahunan"
+      >
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex min-w-0 items-center gap-2">
+            <span
+              className="h-2 w-2 shrink-0 rounded-full bg-[var(--v12-accent-secondary)] shadow-[0_0_8px_var(--v12-accent-secondary-glow)]"
+              aria-hidden="true"
+            />
+            <h2 className="text-[13px] font-medium text-[var(--v12-text-muted)]">Perbandingan Tahunan</h2>
+          </div>
+          <span className="v12-chip shrink-0">Belum ada data</span>
+        </div>
+        <V12EmptyCompact
+          icon={TrendingUp}
+          title="Belum ada perbandingan tahunan"
+          description="Batang 12 bulan dan pembanding tahun lalu muncul setelah pendapatan tahunan tercatat di data live."
+          action={{
+            label: "Catat pemasukan",
+            onClick: () => navigate("/app/transactions?action=new&type=income"),
+          }}
+        />
+      </article>
+    );
+  }
 
   return (
     <article
@@ -169,7 +204,7 @@ export function AnnualComparisonCard({ annual, revealVersion, searchState, class
         ) : null}
         <div ref={chartRef}>
           <div className="relative">
-            {/* Tiga garis bantu horizontal dashed */}
+            { }
             <div className="pointer-events-none absolute inset-x-0 top-0 h-[140px] sm:h-[155px]" aria-hidden="true">
               <span className="absolute inset-x-0 top-0 border-t border-dashed border-[var(--v12-border-subtle)]" />
               <span className="absolute inset-x-0 top-1/2 border-t border-dashed border-[var(--v12-border-subtle)]" />
@@ -247,7 +282,7 @@ export function AnnualComparisonCard({ annual, revealVersion, searchState, class
             </div>
           </div>
 
-          {/* Label sumbu X — <420px disingkat 1 huruf */}
+          { }
           <div className="mt-2 grid grid-cols-12 gap-1.5 sm:gap-2.5" aria-hidden="true">
             {months.map((month, index) => {
               const active = index === activeIndex;
@@ -268,7 +303,7 @@ export function AnnualComparisonCard({ annual, revealVersion, searchState, class
             })}
           </div>
 
-          {/* Detail bulan aktif — tinggi tetap agar tidak menggeser layout */}
+          { }
           <div
             className="mt-2 h-[16px] truncate text-[10px] font-medium leading-none text-[var(--v12-text-muted)] v12-tabular sm:text-[11px]"
             aria-live="polite"

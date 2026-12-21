@@ -1,5 +1,4 @@
-﻿// Shared TypeScript contracts for the E-LPG Rayhan dashboard API.
-
+﻿
 export type Role = "admin" | "petugas" | "warga";
 export type TxType = "income" | "expense";
 export type CylinderVariant =

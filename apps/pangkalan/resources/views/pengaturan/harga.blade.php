@@ -49,7 +49,6 @@
                 </div>
             </div>
 
-            <!-- Pratinjau langsung -->
             <div class="bg-emerald-50 border border-emerald-100 rounded-lg p-4">
                 <p class="text-xs font-bold uppercase tracking-wide text-emerald-700 mb-1">Pratinjau untuk pelanggan</p>
                 <p class="text-sm text-emerald-900">
@@ -92,7 +91,6 @@
 </div>
 
 <script>
-    // Pratinjau harga langsung saat admin mengetik
     (function () {
         const input = document.getElementById('harga_gas_3kg');
         const preview = document.getElementById('previewHarga');

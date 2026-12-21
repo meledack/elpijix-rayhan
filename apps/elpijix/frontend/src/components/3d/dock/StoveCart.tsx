@@ -4,7 +4,7 @@ import { useMemo, useRef } from "react";
 import * as THREE from "three";
 import { CART_POS, CART_ROT } from "./sim";
 
-const FLAME_VERTEX = /* glsl */ `
+const FLAME_VERTEX =  `
   uniform float uTime;
   varying vec2 vUv;
   void main() {
@@ -17,7 +17,7 @@ const FLAME_VERTEX = /* glsl */ `
   }
 `;
 
-const FLAME_FRAGMENT = /* glsl */ `
+const FLAME_FRAGMENT =  `
   uniform float uTime;
   uniform float uLevel;
   varying vec2 vUv;
@@ -139,7 +139,7 @@ export function StoveCart({ flameOn }: { flameOn: boolean }) {
 
   return (
     <group position={CART_POS} rotation={[0, CART_ROT, 0]}>
-      {/* Roda kastor */}
+      { }
       {wheels.map(([x, z], i) => (
         <group key={i} position={[x, 0.07, z]}>
           <mesh rotation={[0, 0, Math.PI / 2]} castShadow>
@@ -157,7 +157,7 @@ export function StoveCart({ flameOn }: { flameOn: boolean }) {
         </group>
       ))}
 
-      {/* Rangka & rak bawah */}
+      { }
       <RoundedBox args={[0.98, 0.045, 0.68]} radius={0.025} smoothness={2} position={[0, 0.158, 0]} castShadow receiveShadow>
         <meshStandardMaterial color="#16222E" metalness={0.72} roughness={0.38} />
       </RoundedBox>
@@ -171,7 +171,7 @@ export function StoveCart({ flameOn }: { flameOn: boolean }) {
         <meshStandardMaterial color="#1B2836" metalness={0.68} roughness={0.42} />
       </RoundedBox>
 
-      {/* Kotak peralatan di rak bawah */}
+      { }
       <group position={[-0.2, 0.28, 0.02]}>
         <RoundedBox args={[0.46, 0.19, 0.26]} radius={0.028} smoothness={3} position={[0, 0.095, 0]} castShadow receiveShadow>
           <meshPhysicalMaterial color="#B91C1C" metalness={0.4} roughness={0.34} clearcoat={0.5} clearcoatRoughness={0.25} />
@@ -191,7 +191,7 @@ export function StoveCart({ flameOn }: { flameOn: boolean }) {
         ))}
       </group>
 
-      {/* Gulungan selang cadangan di rak bawah */}
+      { }
       <group position={[0.28, 0.3, 0.03]}>
         {[0, 1, 2].map((i) => (
           <mesh key={i} position={[0, i * 0.034, 0]} rotation={[Math.PI / 2, 0, i * 0.7]}>
@@ -205,7 +205,7 @@ export function StoveCart({ flameOn }: { flameOn: boolean }) {
         </mesh>
       </group>
 
-      {/* Meja troli stainless */}
+      { }
       <RoundedBox args={[1.0, 0.05, 0.7]} radius={0.02} smoothness={2} position={[0, 0.53, 0]} castShadow receiveShadow>
         <meshStandardMaterial color="#334155" metalness={0.7} roughness={0.4} />
       </RoundedBox>
@@ -220,9 +220,9 @@ export function StoveCart({ flameOn }: { flameOn: boolean }) {
         <meshStandardMaterial color="#15222C" roughness={0.86} metalness={0.06} />
       </RoundedBox>
 
-      {/* Kompor gas satu tungku */}
+      { }
       <group position={[0.05, 0.619, 0]}>
-        {/* Badan kompor */}
+        { }
         <RoundedBox args={[0.84, 0.105, 0.6]} radius={0.03} smoothness={3} position={[0, 0.0525, 0]} castShadow receiveShadow>
           <meshPhysicalMaterial color="#101B28" metalness={0.5} roughness={0.32} clearcoat={0.6} clearcoatRoughness={0.24} envMapIntensity={1.05} />
         </RoundedBox>
@@ -233,7 +233,7 @@ export function StoveCart({ flameOn }: { flameOn: boolean }) {
           <meshPhysicalMaterial color="#D4A44A" metalness={0.9} roughness={0.24} />
         </RoundedBox>
 
-        {/* Kenop kontrol */}
+        { }
         {[-0.2, 0.2].map((x, i) => (
           <group key={x} position={[x, 0.052, 0.3]}>
             <mesh rotation={[Math.PI / 2, 0, 0]} position={[0, 0, 0.008]}>
@@ -251,7 +251,7 @@ export function StoveCart({ flameOn }: { flameOn: boolean }) {
           </group>
         ))}
 
-        {/* Piring tetes & pembakar */}
+        { }
         <mesh position={[0, 0.114, 0]} castShadow receiveShadow>
           <cylinderGeometry args={[0.335, 0.35, 0.018, 56]} />
           <meshPhysicalMaterial color="#C7D2DE" metalness={0.95} roughness={0.18} clearcoat={0.3} envMapIntensity={1.35} />
@@ -279,7 +279,7 @@ export function StoveCart({ flameOn }: { flameOn: boolean }) {
           </mesh>
         ))}
 
-        {/* Rangka panci besi tuang */}
+        { }
         <mesh position={[0, 0.216, 0]} rotation={[Math.PI / 2, 0, 0]} castShadow>
           <torusGeometry args={[0.262, 0.021, 12, 64]} />
           <meshStandardMaterial color="#111827" metalness={0.62} roughness={0.48} />
@@ -297,13 +297,13 @@ export function StoveCart({ flameOn }: { flameOn: boolean }) {
           </group>
         ))}
 
-        {/* Katup masuk selang di sisi kiri */}
+        { }
         <mesh position={[-0.45, 0.052, -0.02]} rotation={[0, 0, Math.PI / 2]} castShadow>
           <cylinderGeometry args={[0.036, 0.04, 0.07, 20]} />
           <meshPhysicalMaterial color="#C8A44D" metalness={0.93} roughness={0.24} envMapIntensity={1.25} />
         </mesh>
 
-        {/* Api biru */}
+        { }
         <group position={[0, 0.189, 0]}>
           <mesh position={[0, 0.012, 0]} rotation={[-Math.PI / 2, 0, 0]}>
             <planeGeometry args={[0.82, 0.82]} />

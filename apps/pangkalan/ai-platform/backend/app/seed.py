@@ -102,7 +102,6 @@ def seed_database(db: Session) -> dict[str, object]:
             )
         )
 
-    # Deliberate statistical outliers, spread across the six months.
     anomaly_plan: dict[int, tuple[str, float, str, str]] = {
         150: ("Belanja Elektronik Mendadak", 4_850_000, "Belanja", "Kartu Kredit"),
         121: ("Jam Tangan Premium", 3_200_000, "Belanja", "Kartu Kredit"),
@@ -119,7 +118,6 @@ def seed_database(db: Session) -> dict[str, object]:
         if day > now:
             continue
 
-        # Monthly salary on the 25th.
         if day.day == 25:
             add(
                 day.replace(hour=9, minute=0),
@@ -132,7 +130,6 @@ def seed_database(db: Session) -> dict[str, object]:
                 tags="gaji,utama",
             )
 
-        # Freelance and trading payouts a couple of times per month.
         if day.day in (8, 17) and rng.random() < 0.82:
             add(
                 day.replace(hour=14, minute=20),
@@ -144,7 +141,6 @@ def seed_database(db: Session) -> dict[str, object]:
                 tags="sampingan",
             )
 
-        # Daily food & coffee rhythm.
         if rng.random() < 0.84:
             add(
                 day.replace(hour=rng.choice([7, 8, 9]), minute=rng.choice([5, 15, 25, 40])),
@@ -201,7 +197,6 @@ def seed_database(db: Session) -> dict[str, object]:
                 tags="makan,malam",
             )
 
-        # Transport / ride hailing.
         if rng.random() < 0.62:
             add(
                 day.replace(hour=rng.choice([7, 8, 17, 18]), minute=rng.choice([0, 10, 30])),
@@ -215,7 +210,6 @@ def seed_database(db: Session) -> dict[str, object]:
                 tags="transport",
             )
 
-        # Weekly groceries.
         if day.weekday() == 5:
             add(
                 day.replace(hour=10, minute=30),
@@ -227,7 +221,6 @@ def seed_database(db: Session) -> dict[str, object]:
                 tags="belanja,mingguan",
             )
 
-        # Monthly bills.
         if day.day == 3:
             add(
                 day.replace(hour=8, minute=0),
@@ -289,7 +282,6 @@ def seed_database(db: Session) -> dict[str, object]:
                 tags="langganan",
             )
 
-        # Weekend lifestyle and occasional shopping/health/misc.
         if day.weekday() in (5, 6) and rng.random() < 0.48:
             add(
                 day.replace(hour=rng.choice([13, 16, 19]), minute=rng.choice([0, 30])),
@@ -333,7 +325,6 @@ def seed_database(db: Session) -> dict[str, object]:
                 tags="lainnya",
             )
 
-        # Big exam-month bonus.
         if day.day == 28 and rng.random() < 0.55:
             add(
                 day.replace(hour=16, minute=0),

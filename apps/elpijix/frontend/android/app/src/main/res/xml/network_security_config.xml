@@ -1,14 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!--
-  Cleartext HTTP is required so the app can reach a demo FastAPI server on a
-  phone's local Wi-Fi/hotspot. Android's <domain> matcher cannot express CIDR
-  ranges, so plain HTTP is permitted for the loopback + demo LAN addresses the
-  app actually uses:
-    - localhost / 127.0.0.1 / [::1]  (device-local dev server)
-    - 10.0.2.2                        (Android emulator -> host machine)
-    - 192.168.0.0/16, 10.0.0.0/8, 172.16.0.0/12 (router/hotspot LAN ranges)
-  Everything else falls back to TLS via the system trust store below.
--->
 <network-security-config>
     <base-config cleartextTrafficPermitted="true">
         <trust-anchors>

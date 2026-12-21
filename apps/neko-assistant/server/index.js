@@ -34,7 +34,6 @@ const rateLimit = require('express-rate-limit');
 const { GoogleGenAI } = require('@google/genai');
 const adminEngine = require('./admin-engine');
 
-/* ---------- Konfigurasi lingkungan ---------- */
 dotenv.config({ path: path.join(__dirname, '.env') });
 
 const PORT = Number(process.env.PORT) || 3000;
@@ -56,10 +55,6 @@ const KNOWLEDGE_PATH = path.join(__dirname, 'knowledge-base.md');
 const PUBLIC_DIR = path.join(__dirname, '..', 'public');
 const STORE_PATH = process.env.NEKO_STORE_PATH || adminEngine.DEFAULT_STORE_PATH;
 
-/* Integrasi E-LPG Rayhan:
-   - Mesin administrasi gaya LISA (pesanan jasa/website NekoWeb) dimatikan pada deployment ini.
-     Setel NEKO_ADMIN_ENGINE=on hanya bila ingin mengaktifkannya kembali (dipakai test internal).
-   - Meta API Laravel dipakai untuk mengambil harga & stok gas 3 kg secara real-time. */
 const ADMIN_ENGINE_ENABLED = String(process.env.NEKO_ADMIN_ENGINE || 'on').trim().toLowerCase() !== 'off';
 const ELPG_META_URL = (process.env.ELPG_META_URL == null
   ? 'http://localhost:8080/api/v1/meta'
@@ -68,18 +63,16 @@ const ELPG_META_TTL_MS = 60 * 1000;
 const ELPG_META_TIMEOUT_MS = 2000;
 const ELPG_META_RETRY_MS = 15 * 1000;
 
-/* ---------- Batas & aturan ---------- */
 const MAX_USER_CHARS = 1000;
-const MAX_HISTORY_MESSAGES = 12;   // 12 pesan terakhir (± 6 giliran)
-const MAX_MESSAGES_IN_BODY = 40;   // batas kasar ukuran array
+const MAX_HISTORY_MESSAGES = 12;
+const MAX_MESSAGES_IN_BODY = 40;
 const RATE_WINDOW_MS = 60 * 1000;
-const RATE_MAX = 20;               // 20 pesan / menit / IP
+const RATE_MAX = 20;
 
 const app = express();
 app.disable('x-powered-by');
 app.set('trust proxy', 1);
 
-/* ---------- CORS ---------- */
 const ALLOWED_ORIGINS = (process.env.ALLOWED_ORIGINS || '*').trim();
 function buildCorsOptions() {
   if (ALLOWED_ORIGINS === '*') {
@@ -88,7 +81,6 @@ function buildCorsOptions() {
   const list = ALLOWED_ORIGINS.split(',').map((s) => s.trim()).filter(Boolean);
   return {
     origin(origin, callback) {
-      // Permintaan same-origin / tanpa header Origin (curl, health check) diizinkan
       if (!origin || list.indexOf(origin) !== -1) return callback(null, true);
       return callback(null, false);
     },
@@ -99,10 +91,8 @@ function buildCorsOptions() {
 }
 app.use(cors(buildCorsOptions()));
 
-/* ---------- Body parser ---------- */
 app.use(express.json({ limit: '128kb' }));
 
-/* ---------- Knowledge base ---------- */
 function readKnowledgeBase() {
   try {
     const text = fs.readFileSync(KNOWLEDGE_PATH, 'utf8').trim();
@@ -113,7 +103,6 @@ function readKnowledgeBase() {
   return '(Knowledge base belum tersedia.)';
 }
 
-/* ---------- Konteks live dari API Laravel E-LPG Rayhan (harga & stok) ---------- */
 let elpgMetaCache = { text: '', expiresAt: 0 };
 
 function formatRupiah(value) {
@@ -157,8 +146,6 @@ async function fetchElpgContext() {
     elpgMetaCache = { text, expiresAt: now + ELPG_META_TTL_MS };
     return text;
   } catch (err) {
-    /* Aplikasi utama mungkin sedang dimatikan: pakai knowledge base saja tanpa
-       memperlambat setiap pesan. Coba lagi setelah jeda singkat. */
     elpgMetaCache = { text: '', expiresAt: now + ELPG_META_RETRY_MS };
     return '';
   } finally {
@@ -195,7 +182,6 @@ function buildSystemInstruction(liveContext) {
   ].join('\n');
 }
 
-/* ---------- Klien Gemini (lazy) ---------- */
 let aiClient = null;
 function getAiClient() {
   if (!GEMINI_API_KEY) return null;
@@ -205,7 +191,6 @@ function getAiClient() {
   return aiClient;
 }
 
-/* Model yang sudah terbukti berhasil (menghindari percobaan ulang model yang tidak tersedia) */
 let resolvedModel = null;
 
 function isModelUnavailable(err) {
@@ -222,8 +207,6 @@ function isModelUnavailable(err) {
   );
 }
 
-/* Gangguan jaringan sesaat (mis. SDK membungkus respons 404 model sebagai
-   "fetch failed"). Kandidat model berikutnya tetap dicoba sebelum menyerah. */
 function isTransientNetworkError(err) {
   if (!err) return false;
   const low = String((err && (err.message || (err.error && err.error.message))) || err || '').toLowerCase();
@@ -238,7 +221,6 @@ function isTransientNetworkError(err) {
   );
 }
 
-/* ---------- Rate limiter untuk /api/chat ---------- */
 const chatLimiter = rateLimit({
   windowMs: RATE_WINDOW_MS,
   limit: RATE_MAX,
@@ -252,7 +234,6 @@ const chatLimiter = rateLimit({
   }
 });
 
-/* ---------- Rate limiter untuk /api/admin/action ---------- */
 const actionLimiter = rateLimit({
   windowMs: RATE_WINDOW_MS,
   limit: 30,
@@ -266,7 +247,6 @@ const actionLimiter = rateLimit({
   }
 });
 
-/* ---------- Helper SSE untuk balasan aksi administrasi deterministik ---------- */
 function beginSse(res) {
   res.status(200);
   res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
@@ -317,7 +297,6 @@ function streamAdminAction(res, result, done) {
   tick();
 }
 
-/* ---------- Validasi & normalisasi pesan ---------- */
 function normalizeMessages(input) {
   if (!Array.isArray(input)) {
     return { error: 'Format permintaan tidak valid: "messages" harus berupa array.' };
@@ -346,7 +325,7 @@ function normalizeMessages(input) {
     }
     const content = item.content.replace(/\u0000/g, '').trim();
     if (!content) {
-      if (role === 'assistant') continue; // abaikan balasan kosong
+      if (role === 'assistant') continue;
       return { error: 'Pesan tidak boleh kosong.' };
     }
     if (role === 'user' && content.length > MAX_USER_CHARS) {
@@ -358,13 +337,10 @@ function normalizeMessages(input) {
     cleaned.push({ role, content });
   }
 
-  /* Ambil hanya 12 pesan terakhir */
   const recent = cleaned.slice(-MAX_HISTORY_MESSAGES);
 
-  /* Buang pesan pembuka yang bukan dari user (model butuh percakapan dimulai dari user) */
   while (recent.length && recent[0].role !== 'user') recent.shift();
 
-  /* Gabungkan pesan berurutan dengan role sama agar pola user/model rapi */
   const merged = [];
   for (const msg of recent) {
     const last = merged[merged.length - 1];
@@ -379,14 +355,12 @@ function normalizeMessages(input) {
   if (!last || last.role !== 'user') {
     return { error: 'Pesan terakhir harus berasal dari pengguna.' };
   }
-  /* Batasi total karakter user terakhir setelah penggabungan */
   if (last.content.length > MAX_USER_CHARS * 2) {
     return { error: `Pesan terlalu panjang. Maksimal ${MAX_USER_CHARS} karakter per pesan.` };
   }
   return { messages: merged };
 }
 
-/* ---------- Pesan error yang ramah & aman ---------- */
 function friendlyGeminiError(err) {
   const status = err && (err.status || err.statusCode || (err.error && err.error.code));
   const raw = String((err && (err.message || (err.error && err.error.message))) || err || '');
@@ -426,7 +400,6 @@ function friendlyGeminiError(err) {
   };
 }
 
-/* ---------- Endpoint health ---------- */
 app.get('/api/health', (req, res) => {
   res.json({
     ok: true,
@@ -446,7 +419,6 @@ app.get('/api/health', (req, res) => {
   });
 });
 
-/* ---------- Endpoint aksi administrasi: POST /api/admin/action ---------- */
 app.post('/api/admin/action', actionLimiter, (req, res) => {
   if (!ADMIN_ENGINE_ENABLED) {
     return res.status(404).json({ error: 'Mode administrasi tidak aktif pada deployment E-LPG Rayhan ini.' });
@@ -476,16 +448,12 @@ app.post('/api/admin/action', actionLimiter, (req, res) => {
   });
 });
 
-/* ---------- Endpoint utama: POST /api/chat (SSE) ---------- */
 app.post('/api/chat', chatLimiter, async (req, res) => {
   const parsed = normalizeMessages(req.body && req.body.messages);
   if (parsed.error) {
     return res.status(400).json({ error: parsed.error });
   }
 
-  /* Perintah administrasi (LISA-style) hanya aktif bila NEKO_ADMIN_ENGINE=on.
-     Pada deployment E-LPG Rayhan fitur ini dimatikan agar pertanyaan seperti
-     "berapa harga gas?" tidak diproses sebagai estimasi proyek NekoWeb. */
   const lastMessage = parsed.messages[parsed.messages.length - 1];
   if (ADMIN_ENGINE_ENABLED) {
     const actionHit = adminEngine.tryHandleText(lastMessage.content, { storePath: STORE_PATH });
@@ -513,24 +481,20 @@ app.post('/api/chat', chatLimiter, async (req, res) => {
   const liveContext = await fetchElpgContext();
   const systemInstruction = buildSystemInstruction(liveContext);
 
-  /* Hentikan generasi jika klien memutus koneksi (mis. tombol reset diklik) */
   const abortController = new AbortController();
   let clientGone = false;
   res.on('close', () => {
     if (!res.writableEnded) {
       clientGone = true;
-      try { abortController.abort(); } catch (e) { /* ignore */ }
+      try { abortController.abort(); } catch (e) {  }
     }
   });
 
-  /* Susun kandidat model: model terpilih -> model default -> fallback */
   const candidates = [];
   [resolvedModel, MODEL_NAME, ...FALLBACK_MODELS].forEach((m) => {
     if (m && candidates.indexOf(m) === -1) candidates.push(m);
   });
 
-  /* Coba buka stream + ambil chunk pertama sebelum mengirim header SSE agar error
-     konfigurasi/model bisa dibalas sebagai JSON error yang jelas. */
   let iterator = null;
   let first = null;
   let usedModel = null;
@@ -585,11 +549,10 @@ app.post('/api/chat', chatLimiter, async (req, res) => {
   }
 
   if (clientGone) {
-    try { abortController.abort(); } catch (e) { /* ignore */ }
+    try { abortController.abort(); } catch (e) {  }
     return undefined;
   }
 
-  /* Siapkan header SSE */
   res.status(200);
   res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
   res.setHeader('Cache-Control', 'no-cache, no-transform');
@@ -602,10 +565,9 @@ app.post('/api/chat', chatLimiter, async (req, res) => {
     res.write(`data: ${typeof payload === 'string' ? payload : JSON.stringify(payload)}\n\n`);
   };
 
-  /* Keep-alive komentar SSE berkala (mencegah proxy timeout saat model lambat) */
   const keepAlive = setInterval(() => {
     if (!res.writableEnded) {
-      try { res.write(': ping\n\n'); } catch (e) { /* ignore */ }
+      try { res.write(': ping\n\n'); } catch (e) {  }
     }
   }, 12000);
 
@@ -643,7 +605,6 @@ app.post('/api/chat', chatLimiter, async (req, res) => {
     }
   } catch (err) {
     if (clientGone || abortController.signal.aborted) {
-      /* Klien menutup koneksi (mis. tombol reset): tidak perlu mengirim apa pun */
     } else {
       const f = friendlyGeminiError(err);
       console.error('[Neko] Streaming terputus:', String((err && err.message) || err).slice(0, 300));
@@ -656,12 +617,10 @@ app.post('/api/chat', chatLimiter, async (req, res) => {
   return undefined;
 });
 
-/* ---------- 404 khusus API ---------- */
 app.use('/api', (req, res) => {
   res.status(404).json({ error: 'Endpoint API tidak ditemukan.' });
 });
 
-/* ---------- File statis (public/) ---------- */
 app.use(express.static(PUBLIC_DIR, {
   extensions: ['html'],
   setHeaders(res, filePath) {
@@ -671,7 +630,6 @@ app.use(express.static(PUBLIC_DIR, {
   }
 }));
 
-/* ---------- Tangani JSON rusak / payload terlalu besar ---------- */
 app.use((err, req, res, next) => { // eslint-disable-line no-unused-vars
   if (res.headersSent) return;
   if (err && err.type === 'entity.too.large') {
@@ -684,7 +642,6 @@ app.use((err, req, res, next) => { // eslint-disable-line no-unused-vars
   return res.status(500).json({ error: 'Kesalahan internal server.' });
 });
 
-/* ---------- Jalankan server ---------- */
 if (require.main === module) {
   const server = app.listen(PORT, HOST, () => {
     console.log('');
