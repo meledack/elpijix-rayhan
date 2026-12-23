@@ -18,6 +18,14 @@ Nama **ELPIJI-X** dipertahankan sebagai nama internal mesin visual dan AI di fol
 
 ---
 
+## Fitur Utama: CRUD, Machine Learning, SWOT
+
+- **CRUD** - Data operasional dapat dibuat, dibaca, diubah, dan dihapus dari dasbor maupun API: transaksi & stok (`/api/transactions`, `/api/stocks`), pesanan & pelacakan (`/api/orders`), target dana (`/api/goals`), anggaran kategori (`/api/budgets`), jadwal rutin (`/api/recurring`), serta resource pangkalan Laravel (`pelanggan`, `produk`, `pesanan`, `transaksi`, `pengajuan_stok`, `pengguna`). Tersedia di menu Ruang Kerja: **Transaksi & Stok** (`/app/transactions`) dan **Target & Budget** (`/app/planning`).
+- **Machine Learning** - Mesin ML empat pilar (`scikit-learn` dengan fallback NumPy) menyediakan prakiraan arus kas, deteksi anomali, klaster pola, simulasi what-if, prediksi kategori, dan prediksi profit lewat endpoint `/api/ml/*` (`insights`, `preview`, `forecast`, `retrain`, `anomalies`, `simulate`, `predict-category`, `profit-prediction`). Tampil di halaman **Prediksi ML** (`/app/ml`).
+- **SWOT** - Halaman **Analisis SWOT** (`/app/swot`, menu Ruang Kerja untuk admin & petugas) memanggil `GET /api/swot` yang menghitung otomatis Strengths, Weaknesses, Opportunities, Threats beserta skor 0-100, matriks strategi SO/WO/ST/WT, dan dasar data live (stok, transaksi, target dana, anggaran, jadwal rutin, status model ML).
+
+---
+
 ## Struktur Repository
 
 ```text
@@ -158,7 +166,7 @@ di audit (`order.tracking_start`, `order.destination`). `/api/meta` menyertakan
 
 ### 2. E-LPG Rayhan
 
-Prasyarat: PHP 8.3+, Composer, MySQL/MariaDB (XAMPP), database `gas_rayhan`.
+Prasyarat: PHP 8.4.1+, Composer, MySQL/MariaDB (XAMPP), database `gas_rayhan`.
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\scripts\start-pangkalan.ps1
@@ -335,7 +343,7 @@ GET    /api/v1/laporan/ringkasan
 | Mesin AI & ML `pytest tests -q` | 35/35 lolos (termasuk login tunggal 3 akun seeder, peran dikenali otomatis dari akun, dan endpoint demo `403`) |
 | Mesin AI & ML `verify_e2e.py --skip-build` | 56/56 lolos (riwayat sebelum perubahan login; belum dijalankan ulang) |
 | E-LPG Rayhan REST API tests | 30/30 lolos (`tests/Feature/Api`, 152 assertion) |
-| E-LPG Rayhan `php artisan test` | 55/55 lolos, 426 assertion (dijalankan dari `apps/pangkalan`) |
+| E-LPG Rayhan `php vendor/bin/phpunit` (DB `gas_rayhan_test`) | 60/60 lolos, 434 assertion (dijalankan dari `apps/pangkalan`, termasuk `RegresiAuditTest`) |
 | Dasbor Pintar di `/dasbor` | lolos; sesi Laravel membuka `/dasbor/auth` (form tunggal), login email+password mengarah ke `/dasbor/app` sesuai peran; FastAPI CORS mengizinkan origin `http://localhost:8080` & `http://127.0.0.1:8080`; tanpa exception JS |
 | Karakter LISA di Dasbor Pintar | potret transparan 768px + crop wajah 320px tampil di nav dock, chat, landing, dan login; rig prosedural (kedip otonom, rig telinga kucing WebGL mesh-warp dengan kedutan mandiri + swivel pointer, parallax pointer, idle per ekspresi, efek suasana) tanpa error konsol |
 | Ekspresi otomatis LISA | lolos; tanpa pemilih manual — `thinking` saat memproses lalu otomatis berganti ke Ceria/Tenang/Tersipu sesuai emosi SSE; kedip otomatis (layer `*-blink.webp`), transisi lintas ekspresi, dan sinkronisasi dari riwayat terakhir |

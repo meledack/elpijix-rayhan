@@ -15,6 +15,7 @@ import { LisaPage } from "./pages/LisaPage";
 import { MlStudioPage } from "./pages/MlStudioPage";
 import { PlanningPage } from "./pages/PlanningPage";
 import { ShowcasePage } from "./pages/ShowcasePage";
+import { SwotPage } from "./pages/SwotPage";
 import { TrackingPage } from "./pages/TrackingPage";
 import { TransactionsPage } from "./pages/TransactionsPage";
 import { checkSchemaVersion } from "./lib/api";
@@ -91,6 +92,7 @@ function AppRoutes() {
       <Route path="lisa" element={<RoleRoute allow={ALL_ROLES}><ErrorBoundary resetKey="lisa"><LisaPage /></ErrorBoundary></RoleRoute>} />
       <Route path="ml" element={<RoleRoute allow={ALL_ROLES}><ErrorBoundary resetKey="ml"><MlStudioPage /></ErrorBoundary></RoleRoute>} />
       <Route path="planning" element={<RoleRoute allow={ALL_ROLES}><ErrorBoundary resetKey="planning"><PlanningPage /></ErrorBoundary></RoleRoute>} />
+      <Route path="swot" element={<RoleRoute allow={["admin", "petugas"]}><ErrorBoundary resetKey="swot"><SwotPage /></ErrorBoundary></RoleRoute>} />
       <Route path="audit" element={<RoleRoute allow={["admin"]}><ErrorBoundary resetKey="audit"><AuditPage /></ErrorBoundary></RoleRoute>} />
     </Route>
     <Route path="*" element={<Navigate to="/" replace />} />

@@ -1,4 +1,4 @@
-import { Box, BrainCircuit, CalendarClock, ListChecks, Navigation, ShieldCheck, Sparkles } from "lucide-react";
+import { Box, BrainCircuit, CalendarClock, Lightbulb, ListChecks, Navigation, ShieldCheck, Sparkles } from "lucide-react";
 import type { ReactNode } from "react";
 import type { Role } from "../../types";
 
@@ -18,6 +18,7 @@ export const WORKSPACE_LINKS: Record<Role, WorkspaceLink[]> = {
     { to: "/app/tracking", label: "Lacak Pengantaran", icon: <Navigation className="h-4 w-4" /> },
     { to: "/app/lisa", label: "LISA AI", icon: <Sparkles className="h-4 w-4" /> },
     { to: "/app/ml", label: "Prediksi ML", icon: <BrainCircuit className="h-4 w-4" /> },
+    { to: "/app/swot", label: "Analisis SWOT", icon: <Lightbulb className="h-4 w-4" /> },
     { to: "/app/planning", label: "Target & Budget", icon: <CalendarClock className="h-4 w-4" /> },
     { to: "/app/audit", label: "Audit & Pengawasan", icon: <ShieldCheck className="h-4 w-4" /> },
     { to: "/showcase", label: "Studio Timbang 3D", icon: <Box className="h-4 w-4" /> },
@@ -27,6 +28,7 @@ export const WORKSPACE_LINKS: Record<Role, WorkspaceLink[]> = {
     { to: "/app/tracking", label: "Lacak Pengantaran", icon: <Navigation className="h-4 w-4" /> },
     { to: "/app/lisa", label: "LISA AI", icon: <Sparkles className="h-4 w-4" /> },
     { to: "/app/ml", label: "Prediksi Operasional", icon: <BrainCircuit className="h-4 w-4" /> },
+    { to: "/app/swot", label: "Analisis SWOT", icon: <Lightbulb className="h-4 w-4" /> },
     { to: "/app/planning", label: "Target Pangkalan", icon: <CalendarClock className="h-4 w-4" /> },
     { to: "/showcase", label: "Studio Timbang 3D", icon: <Box className="h-4 w-4" /> },
   ],

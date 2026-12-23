@@ -13,7 +13,12 @@ function Test-Port([int]$Port) {
     } catch { return $false }
 }
 
-$Php = if (Test-Path "C:\xampp\php\php.exe") { "C:\xampp\php\php.exe" } else { "php" }
+# Pakai PHP XAMPP hanya bila versinya cukup (dependensi butuh 8.4.1+).
+$Php = "php"
+if (Test-Path "C:\xampp\php\php.exe") {
+    $versi = & "C:\xampp\php\php.exe" -r "echo PHP_VERSION_ID;"
+    if ([int]$versi -ge 80401) { $Php = "C:\xampp\php\php.exe" }
+}
 $Mysqld = "C:\xampp\mysql\bin\mysqld.exe"
 $MyIni = "C:\xampp\mysql\bin\my.ini"
 

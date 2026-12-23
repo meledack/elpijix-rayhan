@@ -87,6 +87,7 @@ export const PAGE_TITLES: Record<string, string> = {
   "/app/tracking": "Lacak Pengantaran",
   "/app/lisa": "LISA AI",
   "/app/ml": "Prediksi ML",
+  "/app/swot": "Analisis SWOT",
   "/app/planning": "Target & Budget",
   "/app/audit": "Audit & Pengawasan",
   "/showcase": "Studio Timbang 3D",

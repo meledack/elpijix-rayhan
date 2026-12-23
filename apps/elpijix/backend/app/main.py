@@ -27,7 +27,7 @@ from .models import (
     ROLES,
     SOURCES,
 )
-from .routers import ai, audit, auth, bookkeeping, chat, dashboard, ml, orders, planning, stocks, transactions
+from .routers import ai, audit, auth, bookkeeping, chat, dashboard, ml, orders, planning, stocks, swot, transactions
 from .seed import seed_if_empty
 from .services.ml_engine import ML_BACKEND, MODEL_VERSION, build_bundle, invalidate_bundle
 
@@ -136,6 +136,7 @@ for registered_router in (
     planning.router,
     dashboard.router,
     ml.router,
+    swot.router,
     chat.router,
     ai.router,
     audit.router,

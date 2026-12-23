@@ -652,6 +652,55 @@ class MlInsights(BaseModel):
     forecast_timeline: list[dict[str, Any]] = Field(default_factory=list)
 
 
+class SwotItem(BaseModel):
+    tag: str
+    title: str
+    detail: str
+    score: float
+    metric: str
+
+
+class SwotQuadrant(BaseModel):
+    label: str
+    score: float
+    items: list[SwotItem]
+
+
+class SwotQuadrants(BaseModel):
+    strengths: SwotQuadrant
+    weaknesses: SwotQuadrant
+    opportunities: SwotQuadrant
+    threats: SwotQuadrant
+
+
+class SwotScores(BaseModel):
+    strengths: float
+    weaknesses: float
+    opportunities: float
+    threats: float
+
+
+class SwotStrategy(BaseModel):
+    title: str
+    detail: str
+
+
+class SwotStrategies(BaseModel):
+    so: list[SwotStrategy]
+    wo: list[SwotStrategy]
+    st: list[SwotStrategy]
+    wt: list[SwotStrategy]
+
+
+class SwotResponse(BaseModel):
+    generated_at: datetime
+    summary: str
+    scores: SwotScores
+    quadrants: SwotQuadrants
+    strategies: SwotStrategies
+    data_basis: dict[str, Any]
+
+
 class ProfitAmounts(BaseModel):
     income: float
     expense: float
@@ -858,6 +907,13 @@ __all__ = [
     "PersonaPoint",
     "PersonaSummary",
     "MlInsights",
+    "SwotItem",
+    "SwotQuadrant",
+    "SwotQuadrants",
+    "SwotScores",
+    "SwotStrategy",
+    "SwotStrategies",
+    "SwotResponse",
     "ProfitAmounts",
     "ProfitHistoryItem",
     "ProfitFactor",

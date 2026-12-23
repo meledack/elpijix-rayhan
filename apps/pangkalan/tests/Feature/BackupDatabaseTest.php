@@ -46,7 +46,7 @@ class BackupDatabaseTest extends TestCase
 
         $kontenDisposisi = (string) $response->headers->get('Content-Disposition');
         $this->assertStringContainsString('attachment;', $kontenDisposisi);
-        $this->assertStringContainsString('backup-gas_rayhan-', $kontenDisposisi);
+        $this->assertStringContainsString('backup-'.config('database.connections.mysql.database').'-', $kontenDisposisi);
         $this->assertStringContainsString('.sql', $kontenDisposisi);
     }
 }

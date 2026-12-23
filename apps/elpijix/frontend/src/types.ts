@@ -425,6 +425,60 @@ export interface DashboardOverview {
 
 export interface AuditEntry { id: number; user_id?: number | null; user_name?: string | null; action: string; entity: string; entity_id?: number | null; detail: Record<string, unknown>; created_at: string }
 
+export type SwotQuadrantKey = "strengths" | "weaknesses" | "opportunities" | "threats";
+
+export interface SwotItem {
+  tag: string;
+  title: string;
+  detail: string;
+  score: number;
+  metric: string;
+}
+
+export interface SwotQuadrant {
+  label: string;
+  score: number;
+  items: SwotItem[];
+}
+
+export interface SwotStrategy {
+  title: string;
+  detail: string;
+}
+
+export interface SwotDataBasis {
+  stocks: {
+    rows: number;
+    pangkalan: string[];
+    pangkalan_count: number;
+    variant_count: number;
+    variants: Array<{ variant: string; short: string; full: number; empty: number; capacity: number; utilization_percent: number; pangkalan_count: number }>;
+    full: number;
+    empty: number;
+    capacity: number;
+    total: number;
+    headroom: number;
+    utilization_percent: number;
+    ready_percent: number;
+    empty_percent: number;
+  };
+  transactions: { count: number; income: number; expense: number; anomalies: number };
+  orders: { total: number; active: number };
+  goals: { items: Array<{ name: string; target: number; current: number; progress: number }>; count: number; current: number; target: number; progress_percent: number };
+  budgets: { count: number; month: string; monthly_limit: number; spent_month: number };
+  recurring: { active: number; monthly_expense: number };
+  ml: { engine: string; model_version: number; data_available: boolean; transaction_count: number; anomaly_count: number; accuracy_percent: number; forecast_7_total: number | null; forecast_30_total: number | null };
+}
+
+export interface SwotResponse {
+  generated_at: string;
+  summary: string;
+  scores: Record<SwotQuadrantKey, number>;
+  quadrants: Record<SwotQuadrantKey, SwotQuadrant>;
+  strategies: { so: SwotStrategy[]; wo: SwotStrategy[]; st: SwotStrategy[]; wt: SwotStrategy[] };
+  data_basis: SwotDataBasis;
+}
+
 export const INCOME_CATEGORIES = [
   "Penjualan LPG 3 kg (Melon)",
   "Penjualan Bright Gas 5.5 kg",

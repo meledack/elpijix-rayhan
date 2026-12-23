@@ -13,7 +13,7 @@ laptop lain, atau meng-hosting-nya secara **gratis** agar bisa dibuka dari mana 
 ### Prasyarat
 | Tool | Cek versi | Unduh |
 |---|---|---|
-| PHP 8.3+ | `php -v` | https://php.new/install/windows/8.5 |
+| PHP 8.4.1+ | `php -v` | https://php.new/install/windows/8.5 |
 | Composer | `composer -V` | https://getcomposer.org/download/ |
 | MySQL/MariaDB | XAMPP → jalankan MySQL | https://www.apachefriends.org/ |
 | Git | `git --version` | https://git-scm.com/ |
@@ -44,10 +44,10 @@ php artisan key:generate
 php artisan migrate --seed
 
 # 7. Jalankan
-php artisan serve
+php artisan serve --host=0.0.0.0 --port=8080
 ```
 
-Buka `http://127.0.0.1:8000`
+Buka `http://127.0.0.1:8080`
 
 **Login:**
 - Admin: `admin@gasrayhan.test` / `password`
@@ -57,13 +57,10 @@ Buka `http://127.0.0.1:8000`
 
 ## B. Hosting Gratis (bisa dibuka dari laptop mana pun)
 
-> ✅ **Paket siap upload tersedia** di folder `deploy-paket/` (di sebelah folder project):
-> `01-app.zip`, `02-vendor.zip`, `03-public-root.zip`, `gas_rayhan.sql`,
-> `ENV-PRODUCTION.env`, dan `PANDUAN-DEPLOY.md` (langkah demi langkah, tanpa composer/artisan).
->
-> Hosting yang direkomendasikan (gratis, PHP 8.3 + MySQL, tanpa kartu, 2026):
-> **InfinityFree** (https://www.infinityfree.net) atau **ByetHost** (https://byet.host).
-> Ikuti `deploy-paket/PANDUAN-DEPLOY.md` — selesai ± 20 menit.
+> **Catatan hosting:** aplikasi membutuhkan PHP 8.4.1 atau lebih baru.
+> Pastikan hosting yang dipilih menyediakan PHP 8.4.1+; banyak hosting gratis masih
+> memakai PHP 8.2/8.3 sehingga tidak cukup. Jika panel hosting menyediakan pilihan
+> versi PHP, pilih 8.4.1+ sebelum menjalankan aplikasi.
 >
 > 📱 **Mode mobile**: aplikasi sudah responsif — di HP muncul tombol ☰ untuk membuka menu,
 > tabel bisa digeser, halaman tidak meluber (diuji Playwright viewport 390×844).
@@ -73,6 +70,8 @@ Buka `http://127.0.0.1:8000`
 2. **FreeHostia** — `https://www.freehostia.com` (cPanel, 250 MB)
 3. **AwardSpace** — `https://www.awardspace.com` (PHP + MySQL gratis)
 
+> Cek dukungan versi PHP 8.4.1+ di masing-masing hosting sebelum mendaftar.
+>
 > Alternatif modern (butuh Docker): **Render.com** / **Koyeb** — cocok kalau sudah
 > terbiasa Docker, tetapi database MySQL-nya tetap perlu layanan terpisah.
 

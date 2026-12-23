@@ -89,15 +89,15 @@ class DatabaseSeeder extends Seeder
         }
 
         $pelanggan = [
-            ['kode_pelanggan' => 'PLG-001', 'nama' => 'Budi Santoso', 'telepon' => '081234567801', 'alamat' => 'Jl. Melati No. 10, Rayhan', 'saldo' => 0, 'status' => 'aktif'],
-            ['kode_pelanggan' => 'PLG-002', 'nama' => 'Siti Aminah', 'telepon' => '081234567802', 'alamat' => 'Jl. Mawar No. 5, Rayhan', 'saldo' => 0, 'status' => 'aktif'],
-            ['kode_pelanggan' => 'PLG-003', 'nama' => 'Ahmad Hidayat', 'telepon' => '081234567803', 'alamat' => 'Jl. Anggrek No. 12, Rayhan', 'saldo' => 0, 'status' => 'aktif'],
-            ['kode_pelanggan' => 'PLG-004', 'nama' => 'Dewi Lestari', 'telepon' => '081234567804', 'alamat' => 'Jl. Kenanga No. 7, Rayhan', 'saldo' => 50000, 'status' => 'aktif'],
+            ['nama' => 'Budi Santoso', 'telepon' => '081234567801', 'alamat' => 'Jl. Melati No. 10, Rayhan', 'saldo' => 0, 'status' => 'aktif'],
+            ['nama' => 'Siti Aminah', 'telepon' => '081234567802', 'alamat' => 'Jl. Mawar No. 5, Rayhan', 'saldo' => 0, 'status' => 'aktif'],
+            ['nama' => 'Ahmad Hidayat', 'telepon' => '081234567803', 'alamat' => 'Jl. Anggrek No. 12, Rayhan', 'saldo' => 0, 'status' => 'aktif'],
+            ['nama' => 'Dewi Lestari', 'telepon' => '081234567804', 'alamat' => 'Jl. Kenanga No. 7, Rayhan', 'saldo' => 50000, 'status' => 'aktif'],
         ];
 
         $pelangganIds = [];
         foreach ($pelanggan as $baris) {
-            $pelangganIds[] = Pelanggan::create(array_merge($baris, ['tanggal_daftar' => now()->subMonths(3)->toDateString(), 'created_at' => now(), 'updated_at' => now()]))->id;
+            $pelangganIds[] = Pelanggan::create(array_merge($baris, ['kode_pelanggan' => Pelanggan::kodeBaru(), 'tanggal_daftar' => now()->subMonths(3)->toDateString(), 'created_at' => now(), 'updated_at' => now()]))->id;
         }
 
         $admin = User::where('email', 'admin@gasrayhan.test')->first();
@@ -119,7 +119,7 @@ class DatabaseSeeder extends Seeder
             [0, [[0, 2]], 'antar', 'Jl. Melati No. 10, Rayhan', 46000, -2, 'selesai'],
             [1, [[1, 1], [4, 1]], 'ambil', null, 88000, -1, 'selesai'],
             [2, [[2, 1]], 'antar', 'Jl. Anggrek No. 12, Rayhan', 100000, 0, 'diproses'],
-            [3, [[0, 1], [2, 1]], 'antar', 'Jl. Kenanga No. 7, Rayhan', 101000, 0, 'menunggu'],
+            [3, [[0, 1], [2, 1]], 'antar', 'Jl. Kenanga No. 7, Rayhan', 101000, 0, 'menunggu_konfirmasi'],
         ];
 
         foreach ($pesanans as $idx => [$plgIdx, $items, $jenis, $alamat, $dibayar, $offset, $status]) {

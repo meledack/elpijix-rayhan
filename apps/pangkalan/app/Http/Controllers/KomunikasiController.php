@@ -232,8 +232,8 @@ class KomunikasiController extends Controller
                 ?? $user->telepon
                 ?? Pelanggan::where('user_id', $user->id)->value('telepon');
             if (! empty($hp)) {
-                $whatsappUrl = 'https://wa.me/'.preg_replace('/\D/', '', $hp)
-                    .'?text='.urlencode('*'.$request->user()->name.' (E-LPG Rayhan)*%0A'.$data['isi']);
+                $whatsappUrl = 'https://wa.me/'.\App\Models\Setting::nomorWhatsappTautan($hp)
+                    .'?text='.urlencode('*'.$request->user()->name." (E-LPG Rayhan)*\n".$data['isi']);
             }
         }
 

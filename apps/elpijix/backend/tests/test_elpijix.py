@@ -2219,3 +2219,37 @@ def test_delivery_tracking_lifecycle_permissions_estimates_and_audit(
     meta = client.get("/api/meta").json()
     assert meta["delivery_tracking"]["location_status"] == "Diantar"
     assert {"to": "/app/tracking", "label": "Lacak Pengantaran"} in meta["nav_tabs"]
+
+
+def test_swot_analysis_admin_petugas_and_role_guard(
+    client: TestClient,
+    admin_headers: dict[str, str],
+    petugas_headers: dict[str, str],
+    warga_headers: dict[str, str],
+) -> None:
+    response = client.get("/api/swot", headers=admin_headers)
+    assert response.status_code == 200, response.text
+    payload = response.json()
+    assert payload["summary"]
+    assert set(payload["quadrants"]) == {"strengths", "weaknesses", "opportunities", "threats"}
+    assert set(payload["scores"]) == {"strengths", "weaknesses", "opportunities", "threats"}
+    for key, quadrant in payload["quadrants"].items():
+        assert quadrant["label"]
+        assert 0 <= quadrant["score"] <= 100
+        assert payload["scores"][key] == quadrant["score"]
+        assert len(quadrant["items"]) >= 1
+        for item in quadrant["items"]:
+            assert item["tag"] and item["title"] and item["detail"] and item["metric"]
+            assert 0 <= item["score"] <= 100
+    assert set(payload["strategies"]) == {"so", "wo", "st", "wt"}
+    for entries in payload["strategies"].values():
+        assert len(entries) >= 1
+        for entry in entries:
+            assert entry["title"] and entry["detail"]
+    basis = payload["data_basis"]
+    assert basis["stocks"]["rows"] >= 1
+    assert basis["stocks"]["full"] == sum(row["full_cylinders"] for row in client.get("/api/stocks", headers=admin_headers).json())
+    assert basis["transactions"]["count"] >= 1
+    assert basis["ml"]["engine"] in {"scikit-learn", "numpy-fallback", "unavailable"}
+    assert client.get("/api/swot", headers=petugas_headers).status_code == 200
+    assert client.get("/api/swot", headers=warga_headers).status_code == 403

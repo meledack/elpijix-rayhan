@@ -64,6 +64,7 @@ class PesananSayaController extends Controller
         try {
             $total = 0;
             $baris = [];
+            $dipesan = []; // total per produk, agar baris ganda tidak lolos cek stok
 
             foreach ($data['id_produk'] as $indeks => $idProduk) {
                 $produk = Produk::lockForUpdate()->find($idProduk);
@@ -79,7 +80,9 @@ class PesananSayaController extends Controller
                     ]);
                 }
 
-                if ($produk->stok < $jumlah) {
+                $dipesan[$produk->id] = ($dipesan[$produk->id] ?? 0) + $jumlah;
+
+                if ($produk->stok < $dipesan[$produk->id]) {
                     throw ValidationException::withMessages([
                         'jumlah.*' => 'Stok "'.$produk->nama_produk.'" tidak mencukupi (tersisa '.$produk->stok.').',
                     ]);

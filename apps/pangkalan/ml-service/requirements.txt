@@ -4,3 +4,4 @@ numpy==2.5.5
 pymysql==1.2.4
 joblib==1.6.0
 python-dotenv==1.2.1
+tzdata==2026.6

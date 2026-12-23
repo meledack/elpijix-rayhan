@@ -63,6 +63,7 @@ class PesananController extends ApiController
         $pesanan = DB::transaction(function () use ($data, $user) {
             $total = 0;
             $baris = [];
+            $dipesan = []; // total per produk, agar baris ganda tidak lolos cek stok
 
             foreach ($data['items'] as $item) {
                 $produk = Produk::lockForUpdate()->find($item['produk_id']);
@@ -79,7 +80,9 @@ class PesananController extends ApiController
 
                 $jumlah = (int) $item['jumlah'];
 
-                if ($produk->stok < $jumlah) {
+                $dipesan[$produk->id] = ($dipesan[$produk->id] ?? 0) + $jumlah;
+
+                if ($produk->stok < $dipesan[$produk->id]) {
                     throw ValidationException::withMessages([
                         'items' => 'Stok "'.$produk->nama_produk.'" tidak mencukupi (tersisa '.$produk->stok.').',
                     ]);

@@ -73,6 +73,7 @@ class PesananController extends Controller
         try {
             $total = 0;
             $baris = [];
+            $dipesan = []; // total per produk, agar baris ganda tidak lolos cek stok
 
             foreach ($data['id_produk'] as $indeks => $idProduk) {
                 $produk = Produk::lockForUpdate()->find($idProduk);
@@ -88,7 +89,9 @@ class PesananController extends Controller
                     ]);
                 }
 
-                if ($produk->stok < $jumlah) {
+                $dipesan[$produk->id] = ($dipesan[$produk->id] ?? 0) + $jumlah;
+
+                if ($produk->stok < $dipesan[$produk->id]) {
                     throw ValidationException::withMessages([
                         'jumlah.*' => 'Stok "'.$produk->nama_produk.'" tidak mencukupi (tersisa '.$produk->stok.').',
                     ]);
@@ -196,6 +199,15 @@ class PesananController extends Controller
             return back()->with('sukses', 'Status pesanan tetap '.$labelBaru.'.');
         }
 
+        // Cek stok dulu: jangan catat apa pun kalau pesanan batal tidak bisa diaktifkan lagi.
+        if ($lama === 'dibatalkan' && $baru !== 'dibatalkan') {
+            foreach ($pesanan->detail as $d) {
+                if ($d->produk->stok < $d->jumlah) {
+                    return back()->with('gagal', 'Stok "'.$d->produk->nama_produk.'" tidak mencukupi untuk mengaktifkan kembali pesanan.');
+                }
+            }
+        }
+
         if (! empty($data['catatan_admin'])) {
             $pesanan->update(['catatan_admin' => $data['catatan_admin']]);
         }
@@ -224,11 +236,6 @@ class PesananController extends Controller
         }
 
         if ($lama === 'dibatalkan' && $baru !== 'dibatalkan') {
-            foreach ($pesanan->detail as $d) {
-                if ($d->produk->stok < $d->jumlah) {
-                    return back()->with('gagal', 'Stok "'.$d->produk->nama_produk.'" tidak mencukupi untuk mengaktifkan kembali pesanan.');
-                }
-            }
             foreach ($pesanan->detail as $d) {
                 $d->produk->decrement('stok', $d->jumlah);
             }
