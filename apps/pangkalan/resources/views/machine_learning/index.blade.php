@@ -16,13 +16,8 @@
     $modelList = $models['models'] ?? [];
     $isDemo = $mode === 'demo';
 
-    $history = array_slice($forecast['history'] ?? [], -14);
+    $history = array_slice($forecast['history'] ?? [], -21);
     $series = $forecast['series'] ?? [];
-    $chartValues = array_merge(
-        array_map(fn ($item) => (float) ($item['value'] ?? 0), $history),
-        array_map(fn ($item) => (float) ($item['upper'] ?? $item['value'] ?? 0), $series)
-    );
-    $chartMax = max(1, ...($chartValues ?: [1]));
 
     $forecast7 = array_sum(array_map(fn ($item) => (float) ($item['value'] ?? 0), array_slice($series, 0, 7)));
     $stockHigh = (int) (($stock['summary']['critical'] ?? 0) + ($stock['summary']['high'] ?? 0));
@@ -202,43 +197,193 @@
             </div>
             <div class="p-5">
                 <div class="flex flex-wrap items-center gap-4 text-[11px] text-slate-500 mb-4">
-                    <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-slate-300"></span> Riwayat</span>
-                    <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-emerald-500"></span> Prediksi</span>
-                    <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm border border-emerald-300 bg-emerald-100"></span> Rentang keyakinan 95%</span>
+                    <span class="inline-flex items-center gap-1.5">
+                        <svg width="22" height="8" viewBox="0 0 22 8" aria-hidden="true"><line x1="1" y1="4" x2="21" y2="4" stroke="#64748B" stroke-width="2" stroke-linecap="round"/><circle cx="11" cy="4" r="3" fill="#64748B" stroke="#fff" stroke-width="1.2"/></svg>
+                        Riwayat (aktual)
+                    </span>
+                    <span class="inline-flex items-center gap-1.5">
+                        <svg width="22" height="8" viewBox="0 0 22 8" aria-hidden="true"><line x1="1" y1="4" x2="21" y2="4" stroke="#10B981" stroke-width="2" stroke-dasharray="4 3" stroke-linecap="round"/><circle cx="11" cy="4" r="3" fill="#10B981" stroke="#fff" stroke-width="1.2"/></svg>
+                        Prediksi
+                    </span>
+                    <span class="inline-flex items-center gap-1.5"><span class="w-4 h-2.5 rounded-sm border border-emerald-300 bg-emerald-100"></span> Rentang keyakinan 95%</span>
                 </div>
 
-                <div class="overflow-x-auto">
-                    <div class="min-w-[760px]">
-                        <div class="flex items-end gap-1.5 h-56 border-b border-slate-200 pb-0">
-                            @foreach ($history as $point)
-                                @php $height = max(2, min(100, ((float) ($point['value'] ?? 0) / $chartMax) * 100)); @endphp
-                                <div class="flex-1 min-w-[18px] h-full flex flex-col items-center justify-end group">
-                                    <span class="text-[9px] text-slate-400 opacity-0 group-hover:opacity-100 mb-1">{{ number_format((float) ($point['value'] ?? 0), 0, ',', '.') }}</span>
-                                    <div class="w-full rounded-t-sm bg-slate-300 group-hover:bg-slate-400 transition" style="height: {{ $height }}%" title="{{ $point['date'] }}: {{ $point['value'] }} tabung"></div>
-                                </div>
-                            @endforeach
-                            @foreach ($series as $point)
-                                @php
-                                    $height = max(2, min(100, ((float) ($point['value'] ?? 0) / $chartMax) * 100));
-                                    $upper = max(2, min(100, ((float) ($point['upper'] ?? $point['value'] ?? 0) / $chartMax) * 100));
-                                @endphp
-                                <div class="flex-1 min-w-[18px] h-full flex flex-col items-center justify-end group relative">
-                                    <span class="text-[9px] text-emerald-600 font-semibold opacity-0 group-hover:opacity-100 mb-1">{{ number_format((float) ($point['value'] ?? 0), 0, ',', '.') }}</span>
-                                    <div class="absolute bottom-0 w-full rounded-t-sm bg-emerald-100 border-x border-t border-emerald-200" style="height: {{ $upper }}%" title="Rentang {{ $point['lower'] }}–{{ $point['upper'] }}"></div>
-                                    <div class="relative w-full rounded-t-sm bg-emerald-500 group-hover:bg-emerald-600 transition" style="height: {{ $height }}%" title="{{ $point['date'] }}: {{ $point['value'] }} tabung ({{ $point['lower'] }}–{{ $point['upper'] }})"></div>
-                                </div>
-                            @endforeach
-                        </div>
+                @php
+                    $historyPoints = array_values($history);
+                    $seriesPoints = array_values($series);
+                    $historyCount = count($historyPoints);
+                    $seriesCount = count($seriesPoints);
+                    $totalPoints = $historyCount + $seriesCount;
+                    $chartWidth = 1000;
+                    $chartHeight = 300;
+                    $padLeft = 46;
+                    $padRight = 16;
+                    $padTop = 18;
+                    $padBottom = 32;
+                    $plotWidth = $chartWidth - $padLeft - $padRight;
+                    $plotHeight = $chartHeight - $padTop - $padBottom;
+                    $baseline = $padTop + $plotHeight;
+                    $chartValues = [];
+                    foreach ($historyPoints as $point) {
+                        $chartValues[] = (float) ($point['value'] ?? 0);
+                    }
+                    foreach ($seriesPoints as $point) {
+                        $chartValues[] = (float) ($point['upper'] ?? $point['value'] ?? 0);
+                        $chartValues[] = (float) ($point['lower'] ?? $point['value'] ?? 0);
+                    }
+                    $maxChartValue = max(1, ...($chartValues ?: [1]));
+                    $yMax = max(4, (float) (ceil(($maxChartValue * 1.12) / 4) * 4));
+                    $xFor = fn (int $index): float => $totalPoints > 1
+                        ? $padLeft + ($index / ($totalPoints - 1)) * $plotWidth
+                        : $padLeft + $plotWidth / 2;
+                    $yFor = fn (float $value): float => $padTop + $plotHeight - (max(0.0, min($yMax, $value)) / $yMax) * $plotHeight;
+                    $fmt = fn (float $value): string => number_format($value, 1, '.', '');
 
-                        <div class="flex gap-1.5 mt-2 text-[9px] text-slate-400">
-                            @foreach ($history as $point)
-                                <span class="flex-1 min-w-[18px] text-center">{{ \Carbon\Carbon::parse($point['date'])->format('d/m') }}</span>
-                            @endforeach
-                            @foreach ($series as $point)
-                                <span class="flex-1 min-w-[18px] text-center text-emerald-600">{{ \Carbon\Carbon::parse($point['date'])->format('d/m') }}</span>
-                            @endforeach
+                    $historyChart = [];
+                    foreach ($historyPoints as $index => $point) {
+                        $value = (float) ($point['value'] ?? 0);
+                        $historyChart[] = [
+                            'x' => $xFor($index),
+                            'y' => $yFor($value),
+                            'date' => $point['date'] ?? '',
+                            'value' => $value,
+                        ];
+                    }
+                    $forecastChart = [];
+                    foreach ($seriesPoints as $index => $point) {
+                        $value = (float) ($point['value'] ?? 0);
+                        $lower = (float) ($point['lower'] ?? $value);
+                        $upper = (float) ($point['upper'] ?? $value);
+                        $forecastChart[] = [
+                            'x' => $xFor($historyCount + $index),
+                            'y' => $yFor($value),
+                            'upperY' => $yFor($upper),
+                            'lowerY' => $yFor($lower),
+                            'date' => $point['date'] ?? '',
+                            'value' => $value,
+                            'lower' => $lower,
+                            'upper' => $upper,
+                        ];
+                    }
+
+                    $toPointString = fn (array $points): string => implode(' ', array_map(fn (array $point): string => $fmt($point['x']).','.$fmt($point['y']), $points));
+                    $historyLine = $toPointString($historyChart);
+                    $anchor = $historyChart ? $historyChart[count($historyChart) - 1] : null;
+                    $forecastLinePoints = $forecastChart;
+                    if ($anchor) {
+                        array_unshift($forecastLinePoints, ['x' => $anchor['x'], 'y' => $anchor['y']]);
+                    }
+                    $forecastLine = $toPointString($forecastLinePoints);
+                    $historyArea = '';
+                    if ($historyChart) {
+                        $firstHistory = $historyChart[0];
+                        $lastHistory = $historyChart[count($historyChart) - 1];
+                        $historyArea = $fmt($firstHistory['x']).','.$fmt($baseline).' '.$historyLine.' '.$fmt($lastHistory['x']).','.$fmt($baseline);
+                    }
+                    $forecastArea = '';
+                    if ($forecastChart) {
+                        $firstForecastX = $anchor ? $anchor['x'] : $forecastChart[0]['x'];
+                        $lastForecast = $forecastChart[count($forecastChart) - 1];
+                        $forecastArea = $fmt($firstForecastX).','.$fmt($baseline).' '.$forecastLine.' '.$fmt($lastForecast['x']).','.$fmt($baseline);
+                    }
+                    $bandPolygon = '';
+                    if ($forecastChart) {
+                        $bandPoints = [];
+                        if ($anchor) {
+                            $bandPoints[] = $fmt($anchor['x']).','.$fmt($anchor['y']);
+                        }
+                        foreach ($forecastChart as $point) {
+                            $bandPoints[] = $fmt($point['x']).','.$fmt($point['upperY']);
+                        }
+                        foreach (array_reverse($forecastChart) as $point) {
+                            $bandPoints[] = $fmt($point['x']).','.$fmt($point['lowerY']);
+                        }
+                        if ($anchor) {
+                            $bandPoints[] = $fmt($anchor['x']).','.$fmt($anchor['y']);
+                        }
+                        $bandPolygon = implode(' ', $bandPoints);
+                    }
+                    $gridLines = [];
+                    for ($grid = 0; $grid <= 4; $grid++) {
+                        $gridLines[] = [
+                            'y' => $padTop + $plotHeight * (1 - $grid / 4),
+                            'label' => number_format($yMax * ($grid / 4), 0, ',', '.'),
+                        ];
+                    }
+                    $xLabelStep = max(1, (int) ceil(max(1, $totalPoints) / 6));
+                    $boundaryX = $anchor ? $anchor['x'] : $padLeft;
+                @endphp
+
+                <div class="relative" data-ml-chart>
+                    <div class="overflow-x-auto">
+                        <div class="min-w-[760px]">
+                            <svg viewBox="0 0 {{ $chartWidth }} {{ $chartHeight }}" class="w-full h-auto select-none" role="img" aria-label="Grafik riwayat dan prediksi permintaan tabung LPG">
+                                <defs>
+                                    <linearGradient id="mlHistoryFill" x1="0" y1="0" x2="0" y2="1">
+                                        <stop offset="0%" stop-color="#94A3B8" stop-opacity="0.25" />
+                                        <stop offset="100%" stop-color="#94A3B8" stop-opacity="0.02" />
+                                    </linearGradient>
+                                    <linearGradient id="mlForecastFill" x1="0" y1="0" x2="0" y2="1">
+                                        <stop offset="0%" stop-color="#10B981" stop-opacity="0.22" />
+                                        <stop offset="100%" stop-color="#10B981" stop-opacity="0.02" />
+                                    </linearGradient>
+                                    <linearGradient id="mlBandFill" x1="0" y1="0" x2="0" y2="1">
+                                        <stop offset="0%" stop-color="#34D399" stop-opacity="0.22" />
+                                        <stop offset="100%" stop-color="#34D399" stop-opacity="0.04" />
+                                    </linearGradient>
+                                </defs>
+
+                                @foreach ($gridLines as $line)
+                                    <line x1="{{ $padLeft }}" x2="{{ $chartWidth - $padRight }}" y1="{{ $fmt($line['y']) }}" y2="{{ $fmt($line['y']) }}" stroke="#E2E8F0" stroke-width="1" />
+                                    <text x="{{ $padLeft - 8 }}" y="{{ $fmt($line['y'] + 3) }}" text-anchor="end" font-size="10" fill="#94A3B8">{{ $line['label'] }}</text>
+                                @endforeach
+
+                                @if ($historyArea !== '')
+                                    <polygon points="{{ $historyArea }}" fill="url(#mlHistoryFill)" />
+                                @endif
+                                @if ($forecastArea !== '')
+                                    <polygon points="{{ $forecastArea }}" fill="url(#mlForecastFill)" />
+                                @endif
+                                @if ($bandPolygon !== '')
+                                    <polygon points="{{ $bandPolygon }}" fill="url(#mlBandFill)" stroke="#34D399" stroke-opacity="0.4" stroke-width="1" />
+                                @endif
+
+                                @if ($seriesCount > 0 && $historyCount > 0)
+                                    <line x1="{{ $fmt($boundaryX) }}" x2="{{ $fmt($boundaryX) }}" y1="{{ $padTop }}" y2="{{ $baseline }}" stroke="#CBD5E1" stroke-width="1" stroke-dasharray="3 4" />
+                                    <text x="{{ $fmt($boundaryX + 6) }}" y="{{ $padTop + 10 }}" font-size="9" font-weight="700" fill="#64748B">HARI INI</text>
+                                @endif
+
+                                @if ($historyLine !== '')
+                                    <polyline points="{{ $historyLine }}" fill="none" stroke="#64748B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                                @endif
+                                @if ($forecastLine !== '')
+                                    <polyline points="{{ $forecastLine }}" fill="none" stroke="#10B981" stroke-width="2.5" stroke-dasharray="6 5" stroke-linecap="round" stroke-linejoin="round" />
+                                @endif
+
+                                @foreach (array_merge($historyChart, $forecastChart) as $index => $point)
+                                    @if ($index % $xLabelStep === 0 || $index === $totalPoints - 1)
+                                        <text x="{{ $fmt($point['x']) }}" y="{{ $chartHeight - 8 }}" text-anchor="middle" font-size="9" fill="{{ $index >= $historyCount && $seriesCount > 0 ? '#059669' : '#94A3B8' }}">{{ $point['date'] !== '' ? \Carbon\Carbon::parse($point['date'])->format('d/m') : '' }}</text>
+                                    @endif
+                                @endforeach
+
+                                @foreach ($historyChart as $point)
+                                    <g class="cursor-crosshair" data-ml-point data-kind="Riwayat" data-date="{{ $point['date'] !== '' ? \Carbon\Carbon::parse($point['date'])->format('d M Y') : '-' }}" data-value="{{ number_format($point['value'], 0, ',', '.') }} tabung">
+                                        <circle cx="{{ $fmt($point['x']) }}" cy="{{ $fmt($point['y']) }}" r="10" fill="transparent" />
+                                        <circle cx="{{ $fmt($point['x']) }}" cy="{{ $fmt($point['y']) }}" r="3" fill="#64748B" stroke="#FFFFFF" stroke-width="1.5" />
+                                        <title>{{ $point['date'] }}: {{ number_format($point['value'], 0, ',', '.') }} tabung</title>
+                                    </g>
+                                @endforeach
+                                @foreach ($forecastChart as $point)
+                                    <g class="cursor-crosshair" data-ml-point data-kind="Prediksi" data-date="{{ $point['date'] !== '' ? \Carbon\Carbon::parse($point['date'])->format('d M Y') : '-' }}" data-value="{{ number_format($point['value'], 0, ',', '.') }} tabung" data-range="Rentang 95%: {{ number_format($point['lower'], 0, ',', '.') }}?{{ number_format($point['upper'], 0, ',', '.') }} tabung">
+                                        <circle cx="{{ $fmt($point['x']) }}" cy="{{ $fmt($point['y']) }}" r="10" fill="transparent" />
+                                        <circle cx="{{ $fmt($point['x']) }}" cy="{{ $fmt($point['y']) }}" r="3.5" fill="#10B981" stroke="#FFFFFF" stroke-width="1.5" />
+                                        <title>{{ $point['date'] }}: {{ number_format($point['value'], 0, ',', '.') }} tabung ({{ number_format($point['lower'], 0, ',', '.') }}?{{ number_format($point['upper'], 0, ',', '.') }})</title>
+                                    </g>
+                                @endforeach
+                            </svg>
                         </div>
                     </div>
+                    <div data-ml-tip class="pointer-events-none absolute z-20 hidden min-w-[150px] -translate-x-1/2 -translate-y-full rounded-xl border border-slate-200 bg-white/95 px-3 py-2 text-[10px] shadow-lg backdrop-blur"></div>
                 </div>
 
                 <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-5">
@@ -499,4 +644,43 @@
         </div>
     @endif
 </div>
+
+@push('scripts')
+<script>
+document.querySelectorAll('[data-ml-chart]').forEach((wrap) => {
+    const tip = wrap.querySelector('[data-ml-tip]');
+    if (!tip) return;
+    const show = (event) => {
+        const point = event.currentTarget;
+        const wrapRect = wrap.getBoundingClientRect();
+        const pointRect = point.getBoundingClientRect();
+        const isForecast = point.dataset.kind === 'Prediksi';
+        tip.replaceChildren();
+        const kind = document.createElement('div');
+        kind.className = `text-[9px] font-bold uppercase tracking-wide ${isForecast ? 'text-emerald-600' : 'text-slate-500'}`;
+        kind.textContent = point.dataset.kind;
+        const date = document.createElement('div');
+        date.className = 'mt-0.5 font-semibold text-slate-700';
+        date.textContent = point.dataset.date;
+        const value = document.createElement('div');
+        value.className = 'mt-1 text-sm font-bold text-slate-900';
+        value.textContent = point.dataset.value;
+        tip.append(kind, date, value);
+        if (point.dataset.range) {
+            const range = document.createElement('div');
+            range.className = 'mt-0.5 text-slate-500';
+            range.textContent = point.dataset.range;
+            tip.append(range);
+        }
+        tip.style.left = `${pointRect.left + pointRect.width / 2 - wrapRect.left}px`;
+        tip.style.top = `${pointRect.top - wrapRect.top - 6}px`;
+        tip.classList.remove('hidden');
+    };
+    wrap.querySelectorAll('[data-ml-point]').forEach((point) => {
+        point.addEventListener('mouseenter', show);
+        point.addEventListener('mouseleave', () => tip.classList.add('hidden'));
+    });
+});
+</script>
+@endpush
 @endsection
