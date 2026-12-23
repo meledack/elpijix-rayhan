@@ -11,6 +11,8 @@ const DEMO_EMAILS: Record<Role, string> = {
   warga: "warga@elpijix.id",
 };
 const DEMO_PASSWORD = "demo1234";
+const SEEDED_PASSWORD = "password";
+const SEEDED_EMAILS = new Set(["gugugaga@gmail.com", "haijamet@gmail.com", "warga@gmail.com"]);
 
 interface AuthState {
   token: string;
@@ -20,7 +22,7 @@ interface AuthState {
   hydrate: () => Promise<void>;
   login: (email: string, password: string) => Promise<void>;
   register: (full_name: string, email: string, password: string, organization_name: string) => Promise<void>;
-  demoLogin: (role: Role) => Promise<void>;
+  demoLogin: (role: Role, email?: string | null) => Promise<void>;
   logout: () => void;
   refreshUser: () => Promise<void>;
   setNavStyle: (style: NavStyleMode) => Promise<void>;
@@ -93,12 +95,14 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     }
   },
 
-  async demoLogin(role) {
+  async demoLogin(role, email) {
     set({ status: "loading", error: null });
+    const bridgeEmail = (email ?? "").trim().toLowerCase();
+    const useSeeded = SEEDED_EMAILS.has(bridgeEmail);
     try {
       const response = await api.post<TokenResponse>("/api/auth/login", {
-        email: DEMO_EMAILS[role],
-        password: DEMO_PASSWORD,
+        email: useSeeded ? bridgeEmail : DEMO_EMAILS[role],
+        password: useSeeded ? SEEDED_PASSWORD : DEMO_PASSWORD,
       });
       if (response.data.user.role !== role) {
         throw new Error(`Akun demo ini terdaftar sebagai ${response.data.user.role}, bukan ${role}.`);

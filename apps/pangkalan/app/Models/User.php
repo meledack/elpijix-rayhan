@@ -85,7 +85,7 @@ class User extends Authenticatable
     public function halamanAwal(): string
     {
         return match ($this->role) {
-            'admin' => route('dashboard.admin'),
+            'admin' => route('dasbor', ['any' => 'auth', 'peran' => 'admin']),
             'warga' => route('dashboard.warga'),
             default => route('dashboard.petugas'),
         };

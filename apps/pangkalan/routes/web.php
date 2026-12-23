@@ -104,7 +104,14 @@ Route::middleware(['auth'])->group(function () {
             }
         }
 
-        return response()->file($index, [
+        $html = file_get_contents($index);
+        $bridgeEmail = auth()->user()?->email;
+        if ($bridgeEmail) {
+            $meta = '<meta name="elpijix-bridge-email" content="'.e($bridgeEmail).'">';
+            $html = str_replace('</head>', $meta.'</head>', $html);
+        }
+
+        return response($html, 200, [
             'Content-Type' => 'text/html; charset=UTF-8',
             'Cache-Control' => 'no-store, no-cache, must-revalidate',
         ]);

@@ -28,6 +28,12 @@ function isLaravelBridge(): boolean {
   return typeof window !== "undefined" && /(^|\/)dasbor\/auth\/?$/.test(window.location.pathname);
 }
 
+function laravelBridgeEmail(): string | null {
+  if (typeof document === "undefined") return null;
+  const content = document.querySelector<HTMLMetaElement>('meta[name="elpijix-bridge-email"]')?.content?.trim().toLowerCase();
+  return content || null;
+}
+
 const ROLE_HINTS: Array<{ role: Role; label: string; text: string }> = [
   { role: "admin", label: "Admin", text: "Command center, audit, dan pengawasan operasional." },
   { role: "petugas", label: "Petugas", text: "Kasir, stok tabung, pesanan, dan pengantaran." },
@@ -48,6 +54,7 @@ export function AuthPage() {
   const peranParam = searchParams.get("peran");
   const bridgeRole = isRole(peranParam) ? peranParam : null;
   const bridge = bridgeRole !== null && isLaravelBridge();
+  const bridgeEmail = bridge ? laravelBridgeEmail() : null;
   const [mode, setMode] = useState<"login" | "register">("login");
   const [fullName, setFullName] = useState("");
   const [organization, setOrganization] = useState("Rumah Tangga");
@@ -60,7 +67,9 @@ export function AuthPage() {
 
   useEffect(() => {
     const state = useAuthStore.getState();
-    if (state.status === "authenticated" && (!bridge || !bridgeRole || state.user?.role === bridgeRole)) {
+    const roleAligned = state.user?.role === bridgeRole;
+    const emailAligned = !bridgeEmail || state.user?.email?.trim().toLowerCase() === bridgeEmail;
+    if (state.status === "authenticated" && (!bridge || !bridgeRole || (roleAligned && emailAligned))) {
       navigate("/app", { replace: true });
       return;
     }
@@ -70,14 +79,14 @@ export function AuthPage() {
     autoStarted.current = true;
     setBusy(true);
     setError(null);
-    void demoLogin(bridgeRole)
+    void demoLogin(bridgeRole, bridgeEmail)
       .then(() => {
         sfx.playSuccessChime();
         navigate("/app", { replace: true });
       })
       .catch((caught) => setError(apiError(caught)))
       .finally(() => setBusy(false));
-  }, [bridge, bridgeRole, demoLogin, navigate, status]);
+  }, [bridge, bridgeEmail, bridgeRole, demoLogin, navigate, status]);
 
   const switchMode = (next: "login" | "register"): void => {
     setMode(next);

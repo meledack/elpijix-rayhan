@@ -16,16 +16,16 @@ class LoginRoleDashboardTest extends TestCase
     use DatabaseTransactions;
 
     /**
-     * Akun seeder resmi => route dasbor peran.
+     * Akun seeder resmi => tujuan dasbor peran.
      *
-     * @return array<string, array{0: string, 1: string}>
+     * @return array<string, array{0: string, 1: string, 2: array<string, string>}>
      */
     private function akunSeeder(): array
     {
         return [
-            'admin' => ['gugugaga@gmail.com', 'dashboard.admin'],
-            'petugas' => ['haijamet@gmail.com', 'dashboard.petugas'],
-            'warga' => ['warga@gmail.com', 'dashboard.warga'],
+            'admin' => ['gugugaga@gmail.com', 'dasbor', ['any' => 'auth', 'peran' => 'admin']],
+            'petugas' => ['haijamet@gmail.com', 'dashboard.petugas', []],
+            'warga' => ['warga@gmail.com', 'dashboard.warga', []],
         ];
     }
 
@@ -36,13 +36,13 @@ class LoginRoleDashboardTest extends TestCase
 
     public function test_login_akun_seeder_diarahkan_ke_dasbor_sesuai_peran(): void
     {
-        foreach ($this->akunSeeder() as $peran => [$email, $tujuan]) {
+        foreach ($this->akunSeeder() as $peran => [$email, $rute, $parameter]) {
             $this->assertSame($peran, $this->pengguna($email)->role);
 
             $this->post('/login', [
                 'email' => $email,
                 'password' => 'password',
-            ])->assertRedirect(route($tujuan));
+            ])->assertRedirect(route($rute, $parameter));
 
             $this->assertAuthenticated();
             $this->post('/logout')->assertRedirect(route('login'));
@@ -52,12 +52,13 @@ class LoginRoleDashboardTest extends TestCase
 
     public function test_halaman_awal_dan_dasbor_diarahkan_sesuai_peran(): void
     {
-        foreach ($this->akunSeeder() as [$email, $tujuan]) {
+        foreach ($this->akunSeeder() as [$email, $rute, $parameter]) {
             $user = $this->pengguna($email);
+            $tujuan = route($rute, $parameter);
 
-            $this->actingAs($user)->get('/')->assertRedirect(route($tujuan));
-            $this->actingAs($user)->get('/dashboard')->assertRedirect(route($tujuan));
-            $this->actingAs($user)->get(route($tujuan))->assertOk();
+            $this->actingAs($user)->get('/')->assertRedirect($tujuan);
+            $this->actingAs($user)->get('/dashboard')->assertRedirect($tujuan);
+            $this->actingAs($user)->get($tujuan)->assertOk();
         }
     }
 
@@ -77,6 +78,20 @@ class LoginRoleDashboardTest extends TestCase
                 $this->actingAs($user)->getJson('/dashboard/'.$lain)->assertForbidden();
             }
         }
+    }
+
+    public function test_bridge_dasbor_membawa_email_pengguna_laravel(): void
+    {
+        $admin = $this->pengguna('gugugaga@gmail.com');
+        $this->actingAs($admin)
+            ->get(route('dasbor', ['any' => 'auth', 'peran' => 'admin']))
+            ->assertOk()
+            ->assertSee('<meta name="elpijix-bridge-email" content="gugugaga@gmail.com">', false);
+
+        $petugas = $this->pengguna('haijamet@gmail.com');
+        $this->actingAs($petugas)
+            ->get(route('dasbor', ['any' => 'auth', 'peran' => 'admin']))
+            ->assertRedirect(route('dasbor', ['any' => 'auth', 'peran' => 'petugas']));
     }
 
     public function test_tamu_diarahkan_ke_login_dan_tidak_bisa_membuka_dasbor(): void

@@ -488,7 +488,7 @@
             @else
                 <p class="sidebar-label">Utama</p>
                 <x-sidebar-link :href="route('dasbor', ['any' => 'auth', 'peran' => $peranDasbor])" :active="request()->routeIs('dasbor*')" icon="sparkles">Dasbor Pintar</x-sidebar-link>
-                <x-sidebar-link :href="auth()->user()->halamanAwal()" :active="request()->routeIs('dashboard') || request()->routeIs('dashboard.*')" icon="home">Dasbor Operasional</x-sidebar-link>
+                <x-sidebar-link :href="route('dashboard.'.$peranDasbor)" :active="request()->routeIs('dashboard') || request()->routeIs('dashboard.*')" icon="home">Dasbor Operasional</x-sidebar-link>
 
                 <p class="sidebar-label">Operasional</p>
                 <x-sidebar-link :href="route('pelanggan.index')" :active="request()->routeIs('pelanggan.*')" icon="users">Pelanggan</x-sidebar-link>
