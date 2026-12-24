@@ -11,8 +11,8 @@ import {
   Sparkles,
   UserRound,
 } from "lucide-react";
-import { useEffect, useRef, useState, type FormEvent } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 import { LisaAvatar } from "../components/lisa/LisaAvatar";
 import { ServerSettings } from "../components/layout/ServerSettings";
 import { SplitRevealHeading } from "../components/motion/Motion";
@@ -23,15 +23,23 @@ import { isRole } from "../lib/roles";
 import { useAuthStore } from "../stores/authStore";
 import type { Role } from "../types";
 
-/** Sesi demo Laravel hanya diteruskan di halaman /dasbor/auth, bukan dari rute SPA lain. */
-function isLaravelBridge(): boolean {
-  return typeof window !== "undefined" && /(^|\/)dasbor\/auth\/?$/.test(window.location.pathname);
+interface BridgeMeta {
+  token: string;
+  role: Role;
+  email: string;
+  name: string;
 }
 
-function laravelBridgeEmail(): string | null {
+/** Meta SSO Laravel yang disuntikkan ke index.html V12 pada rute /dasbor. */
+function readLaravelBridge(): BridgeMeta | null {
   if (typeof document === "undefined") return null;
-  const content = document.querySelector<HTMLMetaElement>('meta[name="elpijix-bridge-email"]')?.content?.trim().toLowerCase();
-  return content || null;
+  const meta = (name: string): string =>
+    document.querySelector<HTMLMetaElement>(`meta[name="${name}"]`)?.content?.trim() ?? "";
+  const token = meta("elpijix-bridge-token");
+  const role = meta("elpijix-bridge-role");
+  const email = meta("elpijix-bridge-email").toLowerCase();
+  if (!token || !email || !isRole(role)) return null;
+  return { token, role, email, name: meta("elpijix-bridge-name") };
 }
 
 const ROLE_HINTS: Array<{ role: Role; label: string; text: string }> = [
@@ -46,15 +54,14 @@ const ROLE_HINTS: Array<{ role: Role; label: string; text: string }> = [
  */
 export function AuthPage() {
   const navigate = useNavigate();
+  const location = useLocation();
   const status = useAuthStore((state) => state.status);
   const login = useAuthStore((state) => state.login);
   const register = useAuthStore((state) => state.register);
-  const demoLogin = useAuthStore((state) => state.demoLogin);
-  const [searchParams] = useSearchParams();
-  const peranParam = searchParams.get("peran");
-  const bridgeRole = isRole(peranParam) ? peranParam : null;
-  const bridge = bridgeRole !== null && isLaravelBridge();
-  const bridgeEmail = bridge ? laravelBridgeEmail() : null;
+  const bridgeLogin = useAuthStore((state) => state.bridgeLogin);
+  const bridge = useMemo(() => readLaravelBridge(), []);
+  const from = (location.state as { from?: string } | null)?.from;
+  const target = typeof from === "string" && /^\/app(\/|$)/.test(from) ? from : "/app";
   const [mode, setMode] = useState<"login" | "register">("login");
   const [fullName, setFullName] = useState("");
   const [organization, setOrganization] = useState("Rumah Tangga");
@@ -63,30 +70,40 @@ export function AuthPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [bridgeFailed, setBridgeFailed] = useState(false);
   const autoStarted = useRef(false);
 
   useEffect(() => {
     const state = useAuthStore.getState();
-    const roleAligned = state.user?.role === bridgeRole;
-    const emailAligned = !bridgeEmail || state.user?.email?.trim().toLowerCase() === bridgeEmail;
-    if (state.status === "authenticated" && (!bridge || !bridgeRole || (roleAligned && emailAligned))) {
-      navigate("/app", { replace: true });
+    if (bridge) {
+      const roleAligned = state.user?.role === bridge.role;
+      const emailAligned = state.user?.email?.trim().toLowerCase() === bridge.email;
+      if (state.status === "authenticated" && roleAligned && emailAligned) {
+        navigate(target, { replace: true });
+        return;
+      }
+      if (state.status === "idle" || state.status === "loading") return;
+      if (autoStarted.current) return;
+      autoStarted.current = true;
+      setBusy(true);
+      setError(null);
+      setBridgeFailed(false);
+      void bridgeLogin(bridge.token, bridge.role, bridge.email)
+        .then(() => {
+          sfx.playSuccessChime();
+          navigate(target, { replace: true });
+        })
+        .catch((caught) => {
+          setError(apiError(caught));
+          setBridgeFailed(true);
+        })
+        .finally(() => setBusy(false));
       return;
     }
-    if (!bridge || !bridgeRole) return;
-    if (state.status === "idle" || state.status === "loading") return;
-    if (autoStarted.current) return;
-    autoStarted.current = true;
-    setBusy(true);
-    setError(null);
-    void demoLogin(bridgeRole, bridgeEmail)
-      .then(() => {
-        sfx.playSuccessChime();
-        navigate("/app", { replace: true });
-      })
-      .catch((caught) => setError(apiError(caught)))
-      .finally(() => setBusy(false));
-  }, [bridge, bridgeEmail, bridgeRole, demoLogin, navigate, status]);
+    if (state.status === "authenticated" && state.user) {
+      navigate(target, { replace: true });
+    }
+  }, [bridge, bridgeLogin, navigate, status, target]);
 
   const switchMode = (next: "login" | "register"): void => {
     setMode(next);
@@ -107,7 +124,7 @@ export function AuthPage() {
       }
       sfx.playSuccessChime();
       await hapticSuccess();
-      navigate("/app", { replace: true });
+      navigate(target, { replace: true });
     } catch (caught) {
       setError(apiError(caught));
       await hapticWarning();
@@ -255,7 +272,16 @@ export function AuthPage() {
 
                 {error ? (
                   <div className="rounded-xl border border-safety/25 bg-safety/10 p-3 text-xs leading-relaxed text-safety-crimson" role="alert">
-                    {error}
+                    <p>{error}</p>
+                    {bridgeFailed ? (
+                      <button
+                        type="button"
+                        className="btn-secondary mt-2 w-full py-2 text-xs"
+                        onClick={() => window.location.assign("/login")}
+                      >
+                        Muat ulang portal login
+                      </button>
+                    ) : null}
                   </div>
                 ) : null}
 
@@ -266,12 +292,9 @@ export function AuthPage() {
               </form>
 
               {mode === "login" ? (
-                <div className="mt-5 rounded-2xl border border-dashed border-emerald-200 bg-emerald-50/70 p-3 text-[10px] leading-relaxed text-emerald-900">
-                  <p className="font-bold uppercase tracking-[.14em] opacity-70">Akun demo</p>
-                  <p className="font-mono">gugugaga@gmail.com (admin) · haijamet@gmail.com (petugas) · warga@gmail.com (warga)</p>
-                  <p className="mt-0.5">Password: <span className="font-mono">password</span>. Masukkan salah satu akun, peran dikenali otomatis.</p>
-                  <p className="mt-1 opacity-80">Akun demo lama tetap aktif: admin@elpijix.id · petugas@elpijix.id · warga@elpijix.id (password <span className="font-mono">demo1234</span>).</p>
-                </div>
+                <p className="mt-4 text-center text-[11px] leading-relaxed text-slate-400">
+                  Gunakan akun portal pangkalan Anda. Peran dikenali otomatis dari database.
+                </p>
               ) : (
                 <p className="mt-4 text-center text-[11px] leading-relaxed text-slate-400">
                   Akun admin dan petugas dibuat oleh pengelola pangkalan.

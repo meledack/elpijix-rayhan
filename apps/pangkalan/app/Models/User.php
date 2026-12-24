@@ -81,14 +81,18 @@ class User extends Authenticatable
         return mb_strtoupper($awal);
     }
 
-    /** Halaman awal (dasbor) sesuai peran pengguna. */
+    /** Halaman awal V12 (satu pintu masuk untuk semua peran). */
     public function halamanAwal(): string
     {
-        return match ($this->role) {
-            'admin' => route('dasbor', ['any' => 'auth', 'peran' => 'admin']),
-            'warga' => route('dashboard.warga'),
-            default => route('dashboard.petugas'),
-        };
+        $peran = in_array($this->role, ['admin', 'petugas', 'warga'], true) ? $this->role : 'petugas';
+
+        return route('dasbor', ['any' => 'auth', 'peran' => $peran]);
+    }
+
+    /** Peran yang dipakai jembatan V12 (admin/petugas/warga). */
+    public function peranV12(): string
+    {
+        return in_array($this->role, ['admin', 'petugas', 'warga'], true) ? $this->role : 'petugas';
     }
 
     public function pelanggan()

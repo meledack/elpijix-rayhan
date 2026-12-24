@@ -100,8 +100,7 @@ export function V12Header({ page, search, onSearchChange, alerts, demoActive, on
 
   const handleLogout = (): void => {
     closePopovers();
-    logout();
-    navigate("/auth", { replace: true });
+    if (!logout()) navigate("/auth", { replace: true });
   };
 
   const goTo = (to: string): void => {

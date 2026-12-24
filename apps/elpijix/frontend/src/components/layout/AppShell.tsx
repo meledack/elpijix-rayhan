@@ -74,8 +74,7 @@ export function AppShell() {
   const handleLogout = (): void => {
     setWorkspaceOpen(false);
     sfx.playNavTick();
-    logout();
-    navigate("/auth", { replace: true });
+    if (!logout()) navigate("/auth", { replace: true });
   };
   const handleBack = (): void => {
     sfx.playNavTick();

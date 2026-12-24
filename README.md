@@ -82,8 +82,8 @@ elpijix-rayhan/
 ```
 
 - **E-LPG Rayhan** adalah aplikasi utama dan pintu masuk resmi pangkalan.
-- **Dasbor Pintar** disajikan Laravel di `http://localhost:8080/dasbor` dan tetap berada di balik sesi pangkalan. Login dasbor memakai **satu halaman masuk** (`/dasbor/auth`, email + password) yang mengenali peran akun lalu otomatis mengarahkan ke workspace sesuai peran (admin, petugas, atau warga). Sesi Laravel diteruskan lewat jembatan `/dasbor/auth?peran=...` sesuai peran sesi. Untuk pengembangan cepat, versi Vite tersedia di `http://localhost:5180`.
-- **Mesin AI & ML** menyediakan data pilot untuk Dasbor Pintar (LISA, prakiraan, simulasi, audit anomali). Data transaksi pangkalan yang sesungguhnya tetap berada di MySQL melalui REST API v1; penyatuan sumber data adalah tahap berikutnya.
+- **Dasbor Pintar V12 Unified Command Center** disajikan Laravel di `http://localhost:8080/dasbor` dan hanya bisa dibuka dari sesi pangkalan. **Login tunggal** ada di `http://localhost:8080/login` (email + password + Ingat saya); semua peran diarahkan ke `/dasbor/auth?peran=admin|petugas|warga`, lalu React bertukar token HMAC short-lived dengan FastAPI (`POST /api/auth/bridge`) untuk membuka `/dasbor/app` tanpa mengetik ulang password. Satu shell V12 memuat halaman inti (Ringkasan, Analitik, Dompet & Kartu, Pantauan Live) dan halaman operasional di panel **Ruang Kerja** (Transaksi & Stok, Lacak Pengantaran, LISA AI, Prediksi & Simulasi, Analisis SWOT, Target & Budget, Audit & Pengawasan). Untuk pengembangan cepat, versi Vite tersedia di `http://localhost:5180`.
+- **Ringkasan V12 membaca MySQL nyata** lewat snapshot bertanda tangan HMAC dari endpoint internal Laravel `GET /api/internal/v12/dashboard` (saldo, KPI, arus kas, stok, transaksi/pesanan terbaru). Data SQLite FastAPI tetap menjadi sumber untuk kuota, target, budget, LISA AI, ML, dan halaman operasional; bila Laravel tidak dapat dihubungi, dasbor kembali memakai data SQLite.
 - **REST API Pangkalan** adalah jalur integrasi resmi: aplikasi lain (mobile, dashboard, atau layanan AI) dapat memakai token Sanctum untuk membaca/menulis data pangkalan.
 - **AI Platform** dan **ML Service** adalah layanan pendukung milik E-LPG Rayhan; keduanya opsional.
 - **Neko Assistant** (`apps/neko-assistant`, port 3000) adalah chatbot mengambang dengan maskot kucing beranimasi. Widget-nya di-embed otomatis di seluruh halaman Laravel E-LPG Rayhan (kecuali `/chat`) dan di Dasbor Pintar React, memanggil API streaming `/api/chat` serta aksi administrasi `/api/admin/action`.
@@ -97,7 +97,7 @@ Detail lengkap ada di [`docs/ARSITEKTUR.md`](docs/ARSITEKTUR.md) dan [`docs/INTE
 | Layanan | URL | Keterangan |
 | --- | --- | --- |
 | **E-LPG Rayhan** | http://localhost:8080 | Aplikasi pangkalan (Laravel + Blade) |
-| **Dasbor Pintar** | http://localhost:8080/dasbor | Dasbor modern, disajikan Laravel |
+| **Dasbor Pintar (V12)** | http://localhost:8080/dasbor | Dasbor V12 Unified Command Center, disajikan Laravel di balik sesi `/login`; setelah masuk otomatis ke `/dasbor/app` |
 | Dasbor Pintar (dev) | http://localhost:5180 | Vite dev server untuk pengembangan cepat |
 | Mesin AI & ML | http://localhost:8000/docs | Swagger FastAPI (LISA, prediksi, audit) |
 | REST API Pangkalan | http://localhost:8080/api/v1 | API JSON + Sanctum |
@@ -198,8 +198,19 @@ npm run build:laravel
 ```
 
 Perintah ini membangun React dengan base `/dasbor/` lalu menyalin hasilnya ke
-`apps\pangkalan\storage\app\dasbor`. Buka `http://localhost:8080/dasbor`.
-Untuk pengembangan cepat dengan hot reload, jalankan `npm run dev -- --port 5180`.
+`apps\pangkalan\storage\app\dasbor`. Buka `http://localhost:8080/login`, masuk dengan
+akun pangkalan, lalu browser diarahkan ke `/dasbor/auth?peran=...` dan otomatis masuk ke
+shell V12 `/dasbor/app`. Untuk pengembangan cepat dengan hot reload, jalankan
+`npm run dev -- --port 5180`.
+
+Konfigurasi jembatan SSO (wajib agar login Laravel langsung membuka V12):
+
+- `apps\pangkalan\.env`: isi `ELPIJI_BRIDGE_SECRET` dengan string acak minimal 32 karakter
+  (disarankan 64 hex) dan opsional `ELPIJI_BRIDGE_TOKEN_TTL=300`.
+- `apps\elpijix\backend\.env`: isi `ELPIJI_BRIDGE_SECRET` dengan **nilai yang sama persis**,
+  lalu set `ELPIJI_LARAVEL_URL=http://127.0.0.1:8080` dan `ELPIJI_BRIDGE_TIMEOUT=2.5`.
+- Jangan pernah commit `.env`. Tanpa secret yang sama, auto-login SSO tidak aktif dan
+  halaman `/auth` menampilkan form login manual FastAPI untuk pengembangan.
 
 ### 4. Portal + semua aplikasi
 
@@ -252,35 +263,33 @@ npm start                # http://localhost:3000
 | Warga | `warga@gmail.com` | `password` |
 
 Semua peran masuk lewat **satu halaman login** `/login` (email + password + Ingat saya),
-lalu diarahkan otomatis ke dasbor sesuai peran akun: `/dashboard/admin`,
-`/dashboard/petugas`, atau `/dashboard/warga`. Role resmi di database adalah
-`admin`, `petugas`, `warga`; data lama `kasir` dipetakan ke `petugas` dan `pelanggan`
-ke `warga` lewat migrasi. Tautan `/` dan `/dashboard` lama juga mengarah ke dasbor
-sesuai peran, dan membuka dasbor peran lain menghasilkan `403`.
+lalu diarahkan otomatis ke `/dasbor/auth?peran=admin|petugas|warga` dan masuk ke shell V12
+`/dasbor/app` melalui SSO HMAC. Role resmi di database adalah `admin`, `petugas`, `warga`;
+data lama `kasir` dipetakan ke `petugas` dan `pelanggan` ke `warga` lewat migrasi. Tautan
+`/` dan `/dashboard` lama juga mengarah ke halaman awal V12 sesuai peran; membuka
+`/dashboard/<peran lain>` tetap menghasilkan `403`.
 
-### Mesin Dasbor Pintar (data pilot)
+### Dasbor Pintar V12 (SSO Laravel ke FastAPI)
 
-| Peran | Email | Password |
-| --- | --- | --- |
-| Warga | `warga@gmail.com` | `password` |
-| Warga (demo lama) | `warga@elpijix.id` | `demo1234` |
-| Petugas | `haijamet@gmail.com` | `password` |
-| Petugas (demo lama) | `petugas@elpijix.id` | `demo1234` |
-| Admin | `gugugaga@gmail.com` | `password` |
-| Admin (demo lama) | `admin@elpijix.id` | `demo1234` |
+Tidak ada tabel akun terpisah di frontend. Semua akun staf/warga masuk lewat `/login`
+Laravel; FastAPI membuat atau menyinkronkan akun SQLite (nama, email, peran) dari token
+HMAC Laravel saat pertama kali membuka `/dasbor/auth`. Login manual FastAPI `/auth` tetap
+tersedia untuk pengembangan backend, dan pendaftaran publik di sana selalu membuat akun
+`warga`.
 
-> Dasbor Pintar memakai **satu halaman login** di `/auth`: cukup masukkan email dan
-> password, tanpa memilih portal atau peran. Backend mengenali peran akun dari database
-> lalu frontend mengarahkan ke workspace sesuai peran (`admin`, `petugas`, atau `warga`);
-> tampilan, navigasi, dan fitur mengikuti peran akun tersebut. Halaman role lain yang
-> dibuka langsung (mis. warga membuka `/app/audit`) menampilkan **403 · Akses ditolak**,
-> dan backend tetap menolak akses lintas peran dengan `403`. Pendaftaran publik ada di
-> form yang sama dan selalu membuat akun `warga`.
->
-> Saat Dasbor Pintar dibuka dari sidebar E-LPG Rayhan, jembatan demo Laravel hanya
-> berlaku di `/dasbor/auth?peran=admin|petugas|warga` dan selalu mengikuti peran sesi
-> Laravel (`admin` → admin, `warga` → warga, lainnya → petugas). Tidak ada pemilih
-> peran bebas di dalam SPA; untuk berganti akun, keluar lalu masuk kembali di `/auth`.
+- **Shell V12:** rail kiri (desktop) / dock 5 tombol (mobile) untuk 4 halaman inti
+  (Ringkasan, Analitik, Dompet & Kartu, Pantauan Live) ditambah tombol **Ruang Kerja**.
+  Panel Ruang Kerja juga bisa dibuka dari ikon di header dan memuat halaman operasional
+  sesuai peran: Transaksi & Stok, Lacak Pengantaran, LISA AI, Prediksi & Simulasi,
+  Analisis SWOT, Target & Budget, dan Audit & Pengawasan.
+- **Akses halaman:** `Analisis SWOT` hanya admin/petugas, `Audit & Pengawasan` hanya admin;
+  peran lain melihat panel `403 - Akses ditolak` di dalam shell V12.
+- **Data:** ringkasan V12 menggabungkan snapshot MySQL Laravel (hero, KPI, arus kas, stok,
+  transaksi/pesanan terbaru) dengan data SQLite FastAPI (kuota, target, budget, goals).
+- **URL:** `/dasbor/app/<halaman>` menjadi sumber kebenaran halaman aktif; query seperti
+  `/dasbor/app/transactions?tab=stok` dipertahankan untuk halaman legacy.
+- **Logout:** tombol keluar mengirim form POST ke `/logout` Laravel dengan CSRF sehingga
+  sesi Laravel dan token SPA berakhir bersama.
 
 ### REST API (contoh)
 
@@ -340,16 +349,16 @@ GET    /api/v1/laporan/ringkasan
 | Dasbor Pintar `npm run typecheck` | lolos |
 | Dasbor Pintar `npm run build` | lolos |
 | Dasbor Pintar `npm run build:laravel` | lolos, tersalin ke `storage/app/dasbor` |
-| Mesin AI & ML `pytest tests -q` | 35/35 lolos (termasuk login tunggal 3 akun seeder, peran dikenali otomatis dari akun, dan endpoint demo `403`) |
-| Mesin AI & ML `verify_e2e.py --skip-build` | 56/56 lolos (riwayat sebelum perubahan login; belum dijalankan ulang) |
+| Mesin AI & ML `pytest tests -q` | 42/42 lolos (termasuk SSO `/api/auth/bridge`, merge snapshot MySQL, fallback SQLite, serta penolakan token salah/kedaluwarsa) |
+| Mesin AI & ML `verify_e2e.py --skip-build` | 56/56 lolos (riwayat sebelum V12 Unified; skrip lama belum disesuaikan dengan SSO bridge) |
 | E-LPG Rayhan REST API tests | 30/30 lolos (`tests/Feature/Api`, 152 assertion) |
-| E-LPG Rayhan `php vendor/bin/phpunit` (DB `gas_rayhan_test`) | 60/60 lolos, 434 assertion (dijalankan dari `apps/pangkalan`, termasuk `RegresiAuditTest`) |
-| Dasbor Pintar di `/dasbor` | lolos; sesi Laravel membuka `/dasbor/auth` (form tunggal), login email+password mengarah ke `/dasbor/app` sesuai peran; FastAPI CORS mengizinkan origin `http://localhost:8080` & `http://127.0.0.1:8080`; tanpa exception JS |
+| E-LPG Rayhan `php artisan test` (MySQL `gas_rayhan`, `DatabaseTransactions`) | 67/67 lolos, 519 assertion (termasuk `LoginRoleDashboardTest`, `V12InternalDashboardTest`, `RegresiAuditTest`) |
+| Dasbor Pintar V12 di `/dasbor` | lolos; sesi Laravel membuka `/dasbor/auth?peran=...` dengan meta SSO + CSRF, React menukar token HMAC ke FastAPI lalu masuk `/dasbor/app`; `/dasbor` tanpa sesi diarahkan ke `/login`; FastAPI CORS mengizinkan origin `http://localhost:8080` & `http://127.0.0.1:8080`; tanpa exception JS |
 | Karakter LISA di Dasbor Pintar | potret transparan 768px + crop wajah 320px tampil di nav dock, chat, landing, dan login; rig prosedural (kedip otonom, rig telinga kucing WebGL mesh-warp dengan kedutan mandiri + swivel pointer, parallax pointer, idle per ekspresi, efek suasana) tanpa error konsol |
 | Ekspresi otomatis LISA | lolos; tanpa pemilih manual — `thinking` saat memproses lalu otomatis berganti ke Ceria/Tenang/Tersipu sesuai emosi SSE; kedip otomatis (layer `*-blink.webp`), transisi lintas ekspresi, dan sinkronisasi dari riwayat terakhir |
-| Login tunggal & sesi Laravel | lolos; satu halaman `/login` (email + password + Ingat saya) untuk semua akun; `gugugaga@gmail.com` → `/dashboard/admin`, `haijamet@gmail.com` → `/dashboard/petugas`, `warga@gmail.com` → `/dashboard/warga`; `/` dan `/dashboard` lama redirect ke dasbor peran; `/dashboard/<peran lain>` ditolak `403` (web & JSON); logout → `/login` |
-| Login tunggal Dasbor Pintar (`/auth`) | lolos; satu form email+password + tab Daftar Akun Baru, tanpa pemilih portal; 3 akun seeder masuk ke `/dasbor/app` sesuai peran; admin membuka Audit, petugas & warga mendapat `403 · Akses ditolak`; logout → `/dasbor/auth`; tanpa exception JS (semua panggilan API `200`) |
-| QA live Chrome headless (FastAPI `:8000` + Laravel `:8080`) | lolos; login Laravel 3 peran + lintas dasbor `403`, login SPA 3 peran, audit khusus admin, logout, jembatan `?peran=` mengikuti peran sesi Laravel (`admin`→admin, `petugas`→petugas, `warga`→warga) dan menolak eskalasi peran; tanpa exception JS/request gagal |
+| Login tunggal & sesi Laravel | lolos; satu halaman `/login` (email + password + Ingat saya) untuk semua akun; `gugugaga@gmail.com` → `/dasbor/auth?peran=admin`, `haijamet@gmail.com` → `/dasbor/auth?peran=petugas`, `warga@gmail.com` → `/dasbor/auth?peran=warga`; `/` dan `/dashboard` lama redirect ke halaman awal peran; `/dashboard/<peran lain>` ditolak `403` (web & JSON); logout → `/login` |
+| Login tunggal Dasbor Pintar (`/auth` manual) | lolos; form email+password + tab Daftar Akun Baru tanpa pemilih portal; akun pilot tetap bisa masuk manual untuk pengembangan FastAPI; halaman role lain menampilkan panel V12 `403 · Akses ditolak` |
+| QA live Chrome headless V12 Unified (FastAPI `:8000` + Laravel `:8080`) | lolos; login Laravel 3 peran → auto SSO HMAC → `/dasbor/app`; ringkasan admin menampilkan saldo MySQL `-Rp10.704.000` dan stok `350`; 4 halaman inti + Ruang Kerja + halaman legacy (Transaksi & Stok, Analisis SWOT, Audit) berpindah tanpa error; logout form POST ke `/logout` Kembali ke `/login`; warga membuka `/dasbor/app/swot` dan `/dasbor/app/audit` melihat panel `403` V12; tanpa exception JS |
 | Neko Assistant `npm test` (server) | lihat `apps/neko-assistant/README.md`; `test-admin-engine.js` 32/32 lolos, `test-api.js` 19/19 lolos (tes internal mengaktifkan `NEKO_ADMIN_ENGINE=on`) |
 | Neko Assistant `GET /api/health` | `ok:true`, `aiConfigured:true` (dengan kunci di environment), `adminEngine:false`, `liveMetaConfigured:true`; chat nyata menjawab harga Rp 22.000 & stok 350 dari API Laravel |
 | Embed Neko di Laravel & Dasbor Pintar | loader `neko-embed.js` + `NekoChatbotConfig` E-LPG ada di halaman `/login`, `/dashboard`, `/dasbor`; `/chat` tanpa widget Neko; build `build:laravel` lolos |
@@ -361,9 +370,9 @@ GET    /api/v1/laporan/ringkasan
 
 - File `.env` disalin untuk kemudahan menjalankan proyek di mesin ini dan **tidak boleh** di-commit. Gunakan `.env.example` sebagai template.
 - Android debug APK belum dapat dibangun di mesin ini karena Android SDK/Gradle tidak tersedia; `npx cap sync android` sudah berhasil, termasuk potret dan crop wajah LISA.
-- Git CLI tersedia di lingkungan ini; perubahan fitur login tunggal di-commit lokal tanpa push.
+- Git CLI tersedia di lingkungan ini; perubahan di-commit dan di-push dari root repo.
 - Merek utama yang tampil di UI adalah **E-LPG Rayhan** (Pangkalan Gas Pintar). **ELPIJI-X** dipertahankan sebagai nama internal mesin visual/AI di `apps/elpijix`; tidak ada branding lama seperti coffee/merchant yang dipertahankan.
-- Dasbor Pintar saat ini memakai data pilot dari mesin AI/ML. Penyatuan penuh dengan data MySQL pangkalan (lewat REST API v1) adalah tahap integrasi berikutnya.
+- Dasbor Pintar V12 memakai snapshot MySQL Laravel (bertanda tangan HMAC) untuk ringkasan operasional (saldo, KPI, arus kas, stok, transaksi/pesanan terbaru) yang digabung dengan data SQLite FastAPI untuk kuota, target, budget, LISA AI, ML, dan halaman legacy. Bila Laravel tidak tersedia, ringkasan kembali ke SQLite.
 - Karakter LISA memakai lima potret transparan WebP di `apps/elpijix/frontend/src/assets/lisa` (Normal, Ceria, Sedih, Kesal, Tersipu) dari karakter anime rambut pink berkacamata, ditambah layer mata tertutup `*-blink.webp` (512×512) untuk animasi kedip. Latar transparan; potret penuh dipakai di panel chat, landing, dan login, sedangkan crop wajah dipakai di nav dock dan avatar pesan. Ekspresi dipilih otomatis dari emosi SSE/riwayat (tanpa tombol pilih manual); rig prosedural menjalankan kedip acak, **rig telinga kucing WebGL mesh-warp** (peta bobot `assets/lisa/warp/*-warp.png`; tiap telinga menekuk dan berkedut otonom sesuai ekspresi serta menyimpang mengikuti pointer tanpa celah potongan), parallax pointer, gerak idle per ekspresi, dan efek suasana, dengan amplitudo diperkecil saat `prefers-reduced-motion` aktif. Karena seni sumber berupa lima potret datar, rig telinga ini bersifat deformasi gambar prosedural (bukan rig anatomi/Live2D berlayer penuh).
 - Jika Windows **Smart App Control** memblokir DLL scikit-learn, mesin AI/ML otomatis beralih ke fallback NumPy dengan skema respons yang sama. `GET /api/health` menampilkan `engine` aktif (`scikit-learn` atau `numpy-fallback`).
 - **Neko Assistant** disalin sebagai sub-aplikasi mandiri di `apps/neko-assistant` (tidak bergantung pada folder asal `yang harus di kerjakan`). Kunci API asli tidak pernah disimpan di `.env` repo; `apps/neko-assistant/server/.env` hanya berisi placeholder `your_api_key_here` dan diabaikan `.gitignore`. Data runtime aksi administrasi (`server/data/`) juga diabaikan dan tidak dibuat saat server sekadar berjalan.

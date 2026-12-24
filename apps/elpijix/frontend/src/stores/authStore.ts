@@ -4,16 +4,6 @@ import { api, apiError } from "../lib/api";
 import { clearSession, persistNavStyle, persistRole, persistSession, restoreNativeSession } from "../lib/native";
 import { USER_STORAGE_KEY, TOKEN_STORAGE_KEY } from "../lib/api";
 
-/** Akun demo hasil seed awal (hanya ada bila DB pernah di-seed). */
-const DEMO_EMAILS: Record<Role, string> = {
-  admin: "admin@elpijix.id",
-  petugas: "petugas@elpijix.id",
-  warga: "warga@elpijix.id",
-};
-const DEMO_PASSWORD = "demo1234";
-const SEEDED_PASSWORD = "password";
-const SEEDED_EMAILS = new Set(["gugugaga@gmail.com", "haijamet@gmail.com", "warga@gmail.com"]);
-
 interface AuthState {
   token: string;
   user: UserProfile | null;
@@ -22,8 +12,9 @@ interface AuthState {
   hydrate: () => Promise<void>;
   login: (email: string, password: string) => Promise<void>;
   register: (full_name: string, email: string, password: string, organization_name: string) => Promise<void>;
-  demoLogin: (role: Role, email?: string | null) => Promise<void>;
-  logout: () => void;
+  bridgeLogin: (token: string, expectedRole?: Role, expectedEmail?: string) => Promise<void>;
+  /** True bila sesi ditutup lewat form Laravel (halaman dialihkan server). */
+  logout: () => boolean;
   refreshUser: () => Promise<void>;
   setNavStyle: (style: NavStyleMode) => Promise<void>;
   updateProfile: (updates: Partial<Pick<UserProfile, "monthly_income_target" | "monthly_expense_limit" | "monthly_subsidy_quota" | "organization_name" | "full_name">>) => Promise<void>;
@@ -40,6 +31,32 @@ function persist(token: string, user: UserProfile | null): void {
   if (typeof localStorage === "undefined") return;
   if (token) localStorage.setItem(TOKEN_STORAGE_KEY, token); else localStorage.removeItem(TOKEN_STORAGE_KEY);
   if (user) localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(user)); else localStorage.removeItem(USER_STORAGE_KEY);
+}
+
+function metaContent(name: string): string {
+  if (typeof document === "undefined") return "";
+  return document.querySelector<HTMLMetaElement>(`meta[name="${name}"]`)?.content?.trim() ?? "";
+}
+
+function submitBridgeLogout(): boolean {
+  const action = metaContent("elpijix-bridge-logout");
+  if (!action || typeof document === "undefined") return false;
+  const form = document.createElement("form");
+  form.method = "POST";
+  form.action = action;
+  form.style.display = "none";
+  const csrf = metaContent("csrf-token");
+  if (csrf) {
+    const input = document.createElement("input");
+    input.type = "hidden";
+    input.name = "_token";
+    input.value = csrf;
+    form.appendChild(input);
+  }
+  document.body.appendChild(form);
+  form.submit();
+  form.remove();
+  return true;
 }
 
 export const useAuthStore = create<AuthState>((set, get) => ({
@@ -95,34 +112,36 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     }
   },
 
-  async demoLogin(role, email) {
+  async bridgeLogin(token, expectedRole, expectedEmail) {
+    const hadSession = Boolean(get().token && get().user);
     set({ status: "loading", error: null });
-    const bridgeEmail = (email ?? "").trim().toLowerCase();
-    const useSeeded = SEEDED_EMAILS.has(bridgeEmail);
     try {
-      const response = await api.post<TokenResponse>("/api/auth/login", {
-        email: useSeeded ? bridgeEmail : DEMO_EMAILS[role],
-        password: useSeeded ? SEEDED_PASSWORD : DEMO_PASSWORD,
-      });
-      if (response.data.user.role !== role) {
-        throw new Error(`Akun demo ini terdaftar sebagai ${response.data.user.role}, bukan ${role}.`);
+      const response = await api.post<TokenResponse>("/api/auth/bridge", { token });
+      const user = response.data.user;
+      if (expectedRole && user.role !== expectedRole) {
+        throw new Error(`Sesi portal ini untuk peran ${expectedRole}, bukan ${user.role}.`);
       }
-      persist(response.data.access_token, response.data.user);
-      set({ token: response.data.access_token, user: response.data.user, status: "authenticated" });
-      await persistSession(response.data.access_token, JSON.stringify(response.data.user));
-      await persistRole(role);
-      await persistNavStyle(response.data.user.preferred_nav_style);
+      if (expectedEmail && user.email.trim().toLowerCase() !== expectedEmail.trim().toLowerCase()) {
+        throw new Error("Sesi portal tidak cocok dengan akun yang masuk.");
+      }
+      persist(response.data.access_token, user);
+      set({ token: response.data.access_token, user, status: "authenticated" });
+      await persistSession(response.data.access_token, JSON.stringify(user));
+      await persistRole(user.role);
+      await persistNavStyle(user.preferred_nav_style);
     } catch (error) {
       const message = apiError(error);
-      set({ status: "error", error: message });
+      set({ status: hadSession ? "authenticated" : "error", error: message });
       throw new Error(message);
     }
   },
 
   logout() {
+    const bridgeSubmitted = submitBridgeLogout();
     persist("", null);
     void clearSession();
     set({ token: "", user: null, status: "anonymous", error: null });
+    return bridgeSubmitted;
   },
 
   async refreshUser() {

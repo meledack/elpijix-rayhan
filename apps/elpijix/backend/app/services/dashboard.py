@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 import math
 from datetime import date, datetime, timedelta, timezone
 from typing import Any
@@ -25,6 +26,9 @@ from ..services.common import (
 )
 from ..services.orders import serialize_order
 from ..services.serialization import serialize_goal, serialize_transaction
+from ..services.v12_bridge import fetch_laravel_snapshot
+
+logger = logging.getLogger("elpijix.dashboard")
 
 MONTHS_ID = ("Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des")
 DAYS_ID = ("Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min")
@@ -300,6 +304,63 @@ def _greeting(name: str) -> str:
     return f"{salutation}, {first}."
 
 
+SNAPSHOT_LIST_KEYS = (
+    "weekly",
+    "cashflow",
+    "mix",
+    "recent_transactions",
+    "recent_orders",
+    "alerts",
+    "stock_summary",
+)
+SNAPSHOT_DICT_KEYS = ("hero", "vitals", "period")
+
+
+def merge_dashboard_snapshot(base: DashboardOverview, snapshot: dict[str, Any]) -> DashboardOverview:
+    """Timpa bagian operasional dasbor dengan snapshot MySQL dari Laravel."""
+    updates: dict[str, Any] = {}
+    for key in SNAPSHOT_LIST_KEYS:
+        value = snapshot.get(key)
+        if isinstance(value, list):
+            updates[key] = value
+    for key in SNAPSHOT_DICT_KEYS:
+        value = snapshot.get(key)
+        if isinstance(value, dict):
+            updates[key] = {**(getattr(base, key) or {}), **value}
+    if isinstance(snapshot.get("hero"), dict):
+        updates["hero"] = {
+            **(updates.get("hero") or base.hero),
+            "remaining_quota": base.quota.get("remaining", 0),
+        }
+    snapshot_kpis = snapshot.get("kpis")
+    if isinstance(snapshot_kpis, list) and snapshot_kpis:
+        base_by_key = {str(item.get("key")): item for item in base.kpis}
+        merged_kpis: list[dict[str, Any]] = []
+        seen: set[str] = set()
+        for item in snapshot_kpis:
+            if not isinstance(item, dict):
+                continue
+            key = str(item.get("key") or "")
+            if key == "quota" and "quota" in base_by_key:
+                item = base_by_key["quota"]
+            merged_kpis.append(item)
+            seen.add(key)
+        for item in base.kpis:
+            if str(item.get("key")) not in seen:
+                merged_kpis.append(item)
+        updates["kpis"] = merged_kpis
+    if not updates:
+        return base
+    data = base.model_dump()
+    data.update(updates)
+    data["generated_at"] = datetime.now(timezone.utc)
+    try:
+        return DashboardOverview.model_validate(data)
+    except Exception as exc:
+        logger.warning("Snapshot MySQL diabaikan karena tidak valid: %s", exc.__class__.__name__)
+        return base
+
+
 def build_dashboard(user: User, db: DbSession) -> DashboardOverview:
     now_local = local_now()
     today = now_local.date()
@@ -440,7 +501,7 @@ def build_dashboard(user: User, db: DbSession) -> DashboardOverview:
                 "trend_inverse": True,
             },
         ]
-    return DashboardOverview(
+    overview = DashboardOverview(
         generated_at=datetime.now(timezone.utc),
         role=user.role,
         user=UserOut.model_validate(user),
@@ -475,3 +536,7 @@ def build_dashboard(user: User, db: DbSession) -> DashboardOverview:
             "end": current_end.isoformat(),
         },
     )
+    snapshot = fetch_laravel_snapshot(user.email, user.role)
+    if snapshot:
+        return merge_dashboard_snapshot(overview, snapshot)
+    return overview

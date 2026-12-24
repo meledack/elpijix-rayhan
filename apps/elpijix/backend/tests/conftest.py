@@ -19,6 +19,8 @@ os.environ["ELPIJI_DATA_DIR"] = str(DATA_DIR)
 os.environ["ELPIJI_DATABASE_URL"] = f"sqlite:///{DATABASE.as_posix()}"
 os.environ["ELPIJI_SKIP_ML_WARMUP"] = "1"
 os.environ["ELPIJI_JWT_SECRET"] = "tests-secret-not-for-production-32-bytes"
+os.environ["ELPIJI_BRIDGE_SECRET"] = "tests-bridge-secret-0123456789abcdef"
+os.environ["ELPIJI_LARAVEL_URL"] = ""
 for _secret in (
     "DEEPSEEK_API_KEY",
     "OPENAI_API_KEY",

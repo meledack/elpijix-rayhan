@@ -1,0 +1,284 @@
+/* V12 Unified Command Center — panel Ruang Kerja, dock 5 kolom, dan penyelarasan halaman legacy. */
+
+.v12-dock {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  width: min(94vw, 430px);
+}
+
+.v12-workspace-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 55;
+  background: rgba(15, 23, 42, 0.18);
+  -webkit-backdrop-filter: blur(2px);
+  backdrop-filter: blur(2px);
+}
+
+.v12-workspace-panel {
+  position: fixed;
+  z-index: 60;
+  left: 82px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 292px;
+  max-height: min(78vh, 640px);
+  overflow-y: auto;
+  padding: 14px;
+  border-radius: 24px;
+  border: 1px solid var(--v12-border-subtle);
+  background: var(--v12-surface-popover);
+  -webkit-backdrop-filter: blur(var(--v12-card-blur)) saturate(1.25);
+  backdrop-filter: blur(var(--v12-card-blur)) saturate(1.25);
+  box-shadow: var(--v12-shadow-popover);
+}
+
+@media (max-width: 767px) {
+  .v12-workspace-panel {
+    left: 50%;
+    top: auto;
+    bottom: calc(env(safe-area-inset-bottom) + 88px);
+    transform: translateX(-50%);
+    width: min(92vw, 380px);
+    max-height: 58vh;
+    border-radius: 26px;
+    animation: v12WorkspaceRise 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+}
+
+@keyframes v12WorkspaceRise {
+  from { opacity: 0; transform: translate(-50%, 14px); }
+  to { opacity: 1; transform: translate(-50%, 0); }
+}
+
+.v12-workspace-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 2px 2px 0;
+}
+
+.v12-workspace-title {
+  margin: 3px 0 0;
+  font-size: 18px;
+  font-weight: 900;
+  letter-spacing: -0.03em;
+  color: var(--v12-text-primary);
+}
+
+.v12-workspace-sub {
+  margin: 2px 0 0;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.45;
+  color: var(--v12-text-muted);
+}
+
+.v12-workspace-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.v12-workspace-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 42px;
+  padding: 8px 10px;
+  border-radius: 14px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--v12-text-secondary);
+  font-size: 12px;
+  font-weight: 700;
+  text-align: left;
+  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, transform 0.2s ease;
+}
+
+.v12-workspace-item:hover {
+  background: var(--v12-accent-primary-soft);
+  border-color: var(--v12-border-subtle);
+  color: var(--v12-text-primary);
+}
+
+.v12-workspace-item.is-active {
+  background: var(--v12-cta-grad);
+  border-color: var(--v12-border-on-anchor);
+  color: var(--v12-text-inverse);
+  box-shadow: var(--v12-shadow-glow-primary), inset 0 1px 0 var(--v12-sheen);
+}
+
+.v12-workspace-icon {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  flex-shrink: 0;
+  border-radius: 10px;
+  background: var(--v12-accent-primary-soft);
+  color: var(--v12-accent-primary);
+}
+
+.v12-workspace-item.is-active .v12-workspace-icon {
+  background: rgba(255, 255, 255, 0.18);
+  color: var(--v12-text-inverse);
+}
+
+.v12-workspace-label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.v12-workspace-chevron {
+  flex-shrink: 0;
+  opacity: 0.5;
+}
+
+.v12-workspace-note {
+  margin: 0;
+  padding: 10px 4px 2px;
+  border-top: 1px solid var(--v12-border-subtle);
+  font-size: 10px;
+  font-weight: 500;
+  line-height: 1.5;
+  color: var(--v12-text-muted);
+}
+
+.v12-forbidden {
+  width: 100%;
+}
+
+/* Halaman legacy (transactions, tracking, lisa, ml, swot, planning, audit) di dalam V12Shell */
+.v12-legacy {
+  color: var(--v12-text-primary);
+}
+
+.v12-legacy .card,
+.v12-legacy .glass {
+  background: var(--v12-surface-card);
+  border: 1px solid var(--v12-border-subtle);
+  border-radius: var(--v12-card-radius);
+  box-shadow: var(--v12-card-shadow);
+  -webkit-backdrop-filter: blur(var(--v12-card-blur)) saturate(1.25);
+  backdrop-filter: blur(var(--v12-card-blur)) saturate(1.25);
+}
+
+.v12-legacy .field {
+  border: 1px solid var(--v12-border-subtle);
+  border-radius: 14px;
+  background: var(--v12-surface-input);
+  color: var(--v12-text-primary);
+  box-shadow: inset 0 1px 0 var(--v12-text-inverse);
+}
+
+.v12-legacy .field::placeholder {
+  color: var(--v12-text-muted);
+}
+
+.v12-legacy .field:focus {
+  border-color: var(--v12-accent-primary) !important;
+  box-shadow: 0 0 0 3px var(--v12-accent-primary-soft);
+}
+
+.v12-legacy .label {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--v12-text-muted);
+}
+
+.v12-legacy .btn-primary {
+  border-radius: 9999px;
+  background: var(--v12-cta-grad);
+  color: var(--v12-text-inverse);
+  font-weight: 800;
+  box-shadow: var(--v12-shadow-glow-primary), inset 0 1px 0 var(--v12-sheen);
+}
+
+.v12-legacy .btn-primary:hover {
+  box-shadow: var(--v12-card-shadow-hover), var(--v12-shadow-glow-primary);
+}
+
+.v12-legacy .btn-secondary {
+  border: 1px solid var(--v12-border-subtle);
+  border-radius: 9999px;
+  background: var(--v12-surface-card-strong);
+  color: var(--v12-text-secondary);
+  font-weight: 700;
+  box-shadow: 0 4px 14px -8px rgba(15, 23, 42, 0.18);
+}
+
+.v12-legacy .btn-secondary:hover {
+  border-color: var(--v12-border-strong);
+  color: var(--v12-text-primary);
+}
+
+.v12-legacy .btn-danger {
+  border: 1px solid rgba(220, 38, 38, 0.24);
+  border-radius: 9999px;
+  background: rgba(220, 38, 38, 0.08);
+  color: #b91c1c;
+  font-weight: 700;
+}
+
+.v12-legacy .chip {
+  border: 1px solid var(--v12-border-subtle);
+  border-radius: 9999px;
+  background: var(--v12-surface-chip);
+  color: var(--v12-text-secondary);
+  font-weight: 700;
+  box-shadow: inset 0 1px 0 var(--v12-text-inverse);
+}
+
+.v12-legacy .chip:hover {
+  border-color: var(--v12-border-strong);
+  color: var(--v12-accent-primary);
+}
+
+.v12-legacy .kbd {
+  border: 1px solid var(--v12-border-subtle);
+  border-radius: 6px;
+  background: var(--v12-surface-track);
+  color: var(--v12-text-secondary);
+}
+
+.v12-legacy h1,
+.v12-legacy h2,
+.v12-legacy h3 {
+  letter-spacing: -0.03em;
+}
+
+.v12-legacy table {
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+.v12-legacy thead th {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--v12-text-muted);
+}
+
+.v12-legacy tbody tr {
+  transition: background-color 0.18s ease;
+}
+
+.v12-legacy tbody tr:hover {
+  background: rgba(255, 255, 255, 0.5);
+}
+
+.v12-legacy :focus-visible {
+  outline: 2px solid var(--v12-accent-secondary);
+  outline-offset: 2px;
+}

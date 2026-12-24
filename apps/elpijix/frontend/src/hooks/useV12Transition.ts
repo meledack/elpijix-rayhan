@@ -35,7 +35,19 @@ export const V12_PAGE_TITLES: Record<V12PageId, string> = {
   analytics: "Analitik",
   wallet: "Dompet & Kartu",
   live: "Pantauan Live",
+  transactions: "Transaksi & Stok",
+  tracking: "Lacak Pengantaran",
+  lisa: "LISA AI",
+  ml: "Prediksi & Simulasi",
+  swot: "Analisis SWOT",
+  planning: "Target & Budget",
+  audit: "Audit & Pengawasan",
 };
+
+export interface V12TransitionOptions {
+  /** Pengalih halaman dari keyboard; bila diisi, URL menjadi sumber kebenaran transisi. */
+  onRequestPage?: (page: V12PageId) => void;
+}
 
 export function prefersReducedMotion(): boolean {
   if (typeof window === "undefined" || typeof window.matchMedia !== "function") return false;
@@ -93,7 +105,10 @@ interface UseV12TransitionResult {
  * Halo: scale 0.8→2.1, opacity 0.9→0, 0.65s.
  * Cards `.v12-carte`: y 60→0, rotateX -25→0, opacity 0→1, stagger 0.06, 0.72s back.out(1.6) at "-=0.4".
  */
-export function useV12Transition(initialPage: V12PageId = "overview"): UseV12TransitionResult {
+export function useV12Transition(
+  initialPage: V12PageId = "overview",
+  options?: V12TransitionOptions,
+): UseV12TransitionResult {
   const [active, setActive] = useState<V12Layer>({ page: initialPage, version: 1 });
   const [incoming, setIncoming] = useState<V12IncomingLayer | null>(null);
   const [halo, setHalo] = useState<V12HaloState | null>(null);
@@ -102,6 +117,8 @@ export function useV12Transition(initialPage: V12PageId = "overview"): UseV12Tra
   const haloRef = useRef<HTMLDivElement>(null);
   const activeRef = useRef(active);
   activeRef.current = active;
+  const requestPageRef = useRef(options?.onRequestPage);
+  requestPageRef.current = options?.onRequestPage;
   const busyRef = useRef(false);
   const tokenRef = useRef(0);
   const timelineRef = useRef<gsap.core.Timeline | null>(null);
@@ -216,11 +233,16 @@ export function useV12Transition(initialPage: V12PageId = "overview"): UseV12Tra
         const tag = target.tagName;
         if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || target.isContentEditable) return;
       }
+      const go = (target: V12PageId): void => {
+        const request = requestPageRef.current;
+        if (request) request(target);
+        else ouvrir(target);
+      };
       const map: Record<string, V12PageId> = { "1": "overview", "2": "analytics", "3": "wallet", "4": "live" };
       const direct = map[event.key];
       if (direct) {
         event.preventDefault();
-        ouvrir(direct);
+        go(direct);
         return;
       }
 
@@ -238,7 +260,7 @@ export function useV12Transition(initialPage: V12PageId = "overview"): UseV12Tra
       const nextPage = V12_PAGE_ORDER[nextIndex];
       if (!nextPage) return;
       event.preventDefault();
-      ouvrir(nextPage);
+      go(nextPage);
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);

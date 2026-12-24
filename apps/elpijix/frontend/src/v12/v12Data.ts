@@ -1,7 +1,18 @@
 import type { DashboardOverview, OrderPage, Role, Transaction, TransactionPage, UserProfile } from "../types";
 
 
-export type V12PageId = "overview" | "analytics" | "wallet" | "live";
+export type V12PageId =
+  | "overview"
+  | "analytics"
+  | "wallet"
+  | "live"
+  | "transactions"
+  | "tracking"
+  | "lisa"
+  | "ml"
+  | "swot"
+  | "planning"
+  | "audit";
 
 export const V12_MONTH_SHORT = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"] as const;
 

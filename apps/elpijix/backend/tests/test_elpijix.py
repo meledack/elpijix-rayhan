@@ -3,9 +3,14 @@
 from __future__ import annotations
 
 import asyncio
+import base64
+import copy
 import csv
+import hashlib
+import hmac
 import io
 import json
+import time
 from datetime import date, datetime, timedelta, timezone
 from typing import Any
 
@@ -14,7 +19,8 @@ from fastapi.testclient import TestClient
 from sqlalchemy import select
 
 from app.database import SessionLocal
-from app.models import ALL_CATEGORIES, CYLINDER_VARIANTS, EXPENSE_CATEGORIES, PAYMENT_METHODS, User
+from app.models import ALL_CATEGORIES, CYLINDER_VARIANTS, EXPENSE_CATEGORIES, PAYMENT_METHODS, AuditLog, User
+from app.schemas import DashboardOverview
 from app.services import chat as chat_service
 
 VALID_VARIANTS = set(CYLINDER_VARIANTS)
@@ -2253,3 +2259,349 @@ def test_swot_analysis_admin_petugas_and_role_guard(
     assert basis["ml"]["engine"] in {"scikit-learn", "numpy-fallback", "unavailable"}
     assert client.get("/api/swot", headers=petugas_headers).status_code == 200
     assert client.get("/api/swot", headers=warga_headers).status_code == 403
+
+
+BRIDGE_TEST_SECRET = "tests-bridge-secret-0123456789abcdef"
+
+
+def _signed_bridge_token(payload: dict[str, Any], secret: str | None = None) -> str:
+    key = BRIDGE_TEST_SECRET if secret is None else secret
+    encoded = base64.urlsafe_b64encode(
+        json.dumps(payload, separators=(",", ":")).encode("utf-8")
+    ).rstrip(b"=").decode("ascii")
+    signature = base64.urlsafe_b64encode(
+        hmac.new(key.encode("utf-8"), encoded.encode("ascii"), hashlib.sha256).digest()
+    ).rstrip(b"=").decode("ascii")
+    return f"{encoded}.{signature}"
+
+
+def test_bridge_login_upserts_user_syncs_name_role_and_audits(client: TestClient) -> None:
+    email = "bridge-sso-new@example.id"
+    now = int(time.time())
+    first = client.post(
+        "/api/auth/bridge",
+        json={
+            "token": _signed_bridge_token(
+                {"sub": email, "name": "Petugas Bridge", "role": "petugas", "iat": now, "exp": now + 300}
+            )
+        },
+    )
+    assert first.status_code == 200, first.text
+    first_user = first.json()["user"]
+    assert first.json()["access_token"]
+    assert (first_user["email"], first_user["full_name"], first_user["role"]) == (
+        email,
+        "Petugas Bridge",
+        "petugas",
+    )
+    me = client.get("/api/auth/me", headers={"Authorization": f"Bearer {first.json()['access_token']}"})
+    assert me.status_code == 200 and me.json()["role"] == "petugas"
+
+    second = client.post(
+        "/api/auth/bridge",
+        json={
+            "token": _signed_bridge_token(
+                {"sub": email.upper(), "name": "Admin Bridge", "role": "admin", "iat": now, "exp": now + 300}
+            )
+        },
+    )
+    assert second.status_code == 200, second.text
+    second_user = second.json()["user"]
+    assert (second_user["email"], second_user["full_name"], second_user["role"]) == (
+        email,
+        "Admin Bridge",
+        "admin",
+    )
+
+    with SessionLocal() as db:
+        row = db.execute(select(User).where(User.email == email)).scalar_one()
+        assert (row.full_name, row.role) == ("Admin Bridge", "admin")
+        logs = (
+            db.execute(
+                select(AuditLog).where(AuditLog.action == "auth.bridge", AuditLog.user_id == row.id)
+            )
+            .scalars()
+            .all()
+        )
+        assert len(logs) == 2
+        assert {entry.detail.get("role") for entry in logs} == {"petugas", "admin"}
+
+
+def test_bridge_login_rejects_invalid_tokens(client: TestClient) -> None:
+    now = int(time.time())
+    payload = {"sub": "bridge-invalid@example.id", "name": "Invalid", "role": "warga", "iat": now, "exp": now + 300}
+    cases = [
+        _signed_bridge_token(payload, secret="secret-yang-salah-0123456789"),
+        _signed_bridge_token({**payload, "exp": now - 120}),
+        _signed_bridge_token({**payload, "role": "superadmin"}),
+        _signed_bridge_token({**payload, "sub": "bukan-email"}),
+        _signed_bridge_token({**payload, "sub": ""}),
+        _signed_bridge_token({key: value for key, value in payload.items() if key != "exp"}),
+        "bukan-token-jembatan-panjang",
+    ]
+    for token in cases:
+        response = client.post("/api/auth/bridge", json={"token": token})
+        assert response.status_code == 401, response.text
+    assert client.post("/api/auth/bridge", json={"token": "pendek"}).status_code == 422
+    with SessionLocal() as db:
+        assert db.execute(select(User).where(User.email == payload["sub"])).scalar_one_or_none() is None
+
+
+def test_bridge_token_secret_claims_leeway_and_internal_signature() -> None:
+    from app.services.v12_bridge import sign_internal_request, verify_bridge_token
+
+    now = int(time.time())
+    payload = {"sub": "warga-bridge@example.id", "name": "Warga", "role": "warga", "iat": now, "exp": now}
+    with pytest.raises(ValueError, match="belum dikonfigurasi"):
+        verify_bridge_token(_signed_bridge_token(payload), secret="")
+    with pytest.raises(ValueError, match="belum dikonfigurasi"):
+        verify_bridge_token(_signed_bridge_token(payload), secret="   ")
+    assert verify_bridge_token(_signed_bridge_token({**payload, "exp": now - 5}))["email"] == payload["sub"]
+    with pytest.raises(ValueError, match="kedaluwarsa"):
+        verify_bridge_token(_signed_bridge_token({**payload, "exp": now - 60}))
+    with pytest.raises(ValueError, match="tidak valid"):
+        verify_bridge_token(_signed_bridge_token(payload).split(".")[0] + ".abc")
+
+    first = sign_internal_request("Admin@Example.id", "admin", 1_700_000_000)
+    second = sign_internal_request("admin@example.id", "admin", 1_700_000_000)
+    assert len(first) == 64 and first == second
+    assert first != sign_internal_request("admin@example.id", "petugas", 1_700_000_000)
+    assert sign_internal_request("admin@example.id", "admin", 1_700_000_000, "   ") == ""
+
+
+def test_fetch_laravel_snapshot_disabled_without_laravel_url() -> None:
+    from app.config import settings
+    from app.services.v12_bridge import fetch_laravel_snapshot
+
+    assert settings.laravel_bridge_url == ""
+    assert fetch_laravel_snapshot("admin@elpijix.id", "admin") is None
+
+
+def test_merge_dashboard_snapshot_prefers_mysql_and_keeps_sqlite_quota(
+    client: TestClient, warga_headers: dict[str, str]
+) -> None:
+    from app.services.dashboard import merge_dashboard_snapshot
+
+    base = DashboardOverview.model_validate(client.get("/api/dashboard", headers=warga_headers).json())
+    base_quota_kpi = next(item for item in base.kpis if item["key"] == "quota")
+    snapshot = {
+        "hero": {
+            "value": 396000.0,
+            "balance": -10704000.0,
+            "growth": 0.0,
+            "label": "Total Belanja & Kuota Gas",
+            "subtitle": "MySQL",
+            "cash_balance": -10704000.0,
+            "current_income": 0.0,
+            "current_expense": 225000.0,
+            "monthly_spent": 225000.0,
+            "remaining_quota": 99,
+        },
+        "kpis": [
+            {
+                "key": "spending",
+                "label": "Total Belanja Bulan Ini",
+                "value": 225000.0,
+                "delta": 0.0,
+                "format": "currency",
+                "hint": "MySQL",
+            },
+            {
+                "key": "quota",
+                "label": "Kuota dari snapshot (diabaikan)",
+                "value": 99,
+                "delta": 0.0,
+                "format": "number",
+                "hint": "diabaikan",
+            },
+            {
+                "key": "orders_done",
+                "label": "Pesanan Selesai Bulan Ini",
+                "value": 2,
+                "delta": 0.0,
+                "format": "number",
+                "hint": "MySQL",
+            },
+        ],
+        "weekly": [
+            {
+                "day": "Sen",
+                "date": "2026-12-21",
+                "label": "Sen",
+                "income": 150000.0,
+                "expense": 0.0,
+                "net": 150000.0,
+                "cylinders": 3,
+                "top_item": "MySQL",
+            }
+        ],
+        "cashflow": [
+            {
+                "month": "2026-12",
+                "name": "Des 2026",
+                "label": "Des 2026",
+                "income": 396000.0,
+                "expense": 0.0,
+                "net": 396000.0,
+            }
+        ],
+        "mix": [
+            {"name": "LPG 3 kg (Melon)", "value": 7.0, "variant": "LPG 3 kg (Melon)"},
+            {"name": "Bright Gas 5.5 kg", "value": 0.0, "variant": "Bright Gas 5.5 kg"},
+            {"name": "Elpiji 12 kg", "value": 0.0, "variant": "Elpiji 12 kg"},
+        ],
+        "vitals": {"health_score": 64, "daily_burn": 1000.0, "waveform": [0.2] * 24},
+        "recent_transactions": [],
+        "recent_orders": [],
+        "alerts": [],
+        "stock_summary": [],
+        "period": {"month": "2026-12", "start": "2026-12-01", "end": "2027-01-01"},
+        "goals": [{"id": 999, "name": "Diabaikan"}],
+        "budgets": [{"id": 999}],
+    }
+    merged = merge_dashboard_snapshot(base, snapshot)
+    assert merged.hero["value"] == 396000.0
+    assert merged.hero["cash_balance"] == -10704000.0
+    assert merged.hero["remaining_quota"] == base.quota["remaining"]
+    assert [item["key"] for item in merged.kpis] == ["spending", "quota", "orders_done", "orders"]
+    quota_item = next(item for item in merged.kpis if item["key"] == "quota")
+    assert quota_item == base_quota_kpi
+    assert next(item for item in merged.kpis if item["key"] == "spending")["hint"] == "MySQL"
+    assert merged.weekly[0]["top_item"] == "MySQL"
+    assert merged.cashflow[0]["net"] == 396000.0
+    assert merged.mix[0]["value"] == 7.0
+    assert merged.vitals["health_score"] == 64
+    assert merged.stock_summary == []
+    assert merged.period["end"] == "2027-01-01"
+    assert [goal.name for goal in merged.goals] == [goal.name for goal in base.goals]
+    assert merged.budgets == base.budgets
+
+    invalid = merge_dashboard_snapshot(base, {"stock_summary": [{"variant": "Tidak Ada"}]})
+    assert invalid.hero["value"] == base.hero["value"]
+    assert invalid.stock_summary == base.stock_summary
+
+
+def test_dashboard_endpoint_merges_mysql_snapshot_and_falls_back(
+    client: TestClient, admin_headers: dict[str, str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import app.services.dashboard as dashboard_service
+
+    fallback = client.get("/api/dashboard", headers=admin_headers).json()
+    assert fallback["hero"]["label"] == "Saldo Kas Agen / Pangkalan"
+    snapshot = copy.deepcopy(
+        {
+            "hero": {
+                **fallback["hero"],
+                "value": -10704000.0,
+                "balance": -10704000.0,
+                "cash_balance": -10704000.0,
+                "label": "Saldo Kas Agen / Pangkalan (MySQL)",
+                "subtitle": "MySQL",
+                "remaining_quota": 777,
+            },
+            "kpis": [
+                {
+                    "key": "income",
+                    "label": "Total Pemasukan Penjualan",
+                    "value": 396000.0,
+                    "delta": 0.0,
+                    "format": "currency",
+                    "hint": "MySQL",
+                },
+                {
+                    "key": "stock",
+                    "label": "Stok Tabung Tersedia",
+                    "value": 350,
+                    "delta": 0.0,
+                    "format": "number",
+                    "hint": "MySQL",
+                },
+            ],
+            "weekly": [{**row, "top_item": "MySQL"} for row in fallback["weekly"]],
+            "cashflow": [
+                {**row, "income": 396000.0, "expense": 11100000.0, "net": -10704000.0}
+                for row in fallback["cashflow"]
+            ],
+            "mix": [
+                {**row, "value": 18.0 if row["variant"] == "LPG 3 kg (Melon)" else 0.0}
+                for row in fallback["mix"]
+            ],
+            "vitals": {"health_score": 55, "daily_burn": 2048.0},
+            "recent_transactions": [],
+            "recent_orders": [],
+            "alerts": [],
+            "stock_summary": [
+                {
+                    "variant": "LPG 3 kg (Melon)",
+                    "full_cylinders": 350,
+                    "empty_cylinders": 4,
+                    "max_capacity": 500,
+                    "unit_price": 22000.0,
+                    "low_stock": False,
+                    "pangkalan_count": 1,
+                },
+                {
+                    "variant": "Bright Gas 5.5 kg",
+                    "full_cylinders": 0,
+                    "empty_cylinders": 0,
+                    "max_capacity": 0,
+                    "unit_price": 0.0,
+                    "low_stock": False,
+                    "pangkalan_count": 0,
+                },
+                {
+                    "variant": "Elpiji 12 kg",
+                    "full_cylinders": 0,
+                    "empty_cylinders": 0,
+                    "max_capacity": 0,
+                    "unit_price": 0.0,
+                    "low_stock": False,
+                    "pangkalan_count": 0,
+                },
+            ],
+            "period": {"month": "2026-12", "start": "2026-12-01", "end": "2027-01-01"},
+        }
+    )
+    calls: list[tuple[str, str]] = []
+
+    def fake_fetch(email: str, role: str) -> dict[str, Any]:
+        calls.append((email, role))
+        return snapshot
+
+    monkeypatch.setattr(dashboard_service, "fetch_laravel_snapshot", fake_fetch)
+    response = client.get("/api/dashboard", headers=admin_headers)
+    assert response.status_code == 200, response.text
+    payload = response.json()
+    assert calls == [("admin@elpijix.id", "admin")]
+    assert payload["hero"]["cash_balance"] == -10704000.0
+    assert payload["hero"]["label"] == "Saldo Kas Agen / Pangkalan (MySQL)"
+    assert payload["hero"]["remaining_quota"] == fallback["quota"]["remaining"]
+    assert payload["kpis"][0] == {
+        "key": "income",
+        "label": "Total Pemasukan Penjualan",
+        "value": 396000.0,
+        "delta": 0.0,
+        "format": "currency",
+        "hint": "MySQL",
+    }
+    assert [item["key"] for item in payload["kpis"]] == ["income", "stock", "expense", "alerts"]
+    assert payload["stock_summary"][0]["full_cylinders"] == 350
+    assert payload["cashflow"][0]["net"] == -10704000.0
+    assert payload["vitals"]["health_score"] == 55
+    assert payload["period"]["month"] == "2026-12"
+    assert payload["goals"] == fallback["goals"]
+    assert payload["budgets"] == fallback["budgets"]
+    assert payload["quota"] == fallback["quota"]
+
+    monkeypatch.setattr(dashboard_service, "fetch_laravel_snapshot", lambda email, role: None)
+    assert client.get("/api/dashboard", headers=admin_headers).json()["hero"]["label"] == fallback["hero"]["label"]
+
+    monkeypatch.setattr(
+        dashboard_service,
+        "fetch_laravel_snapshot",
+        lambda email, role: {"stock_summary": [{"variant": "Tidak Valid"}]},
+    )
+    broken = client.get("/api/dashboard", headers=admin_headers)
+    assert broken.status_code == 200
+    assert broken.json()["hero"]["label"] == fallback["hero"]["label"]
+    assert broken.json()["stock_summary"] == fallback["stock_summary"]

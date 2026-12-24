@@ -36,5 +36,6 @@
         <env name="PULSE_ENABLED" value="false"/>
         <env name="TELESCOPE_ENABLED" value="false"/>
         <env name="NIGHTWATCH_ENABLED" value="false"/>
+        <env name="ELPIJI_BRIDGE_SECRET" value="phpunit-bridge-secret-0123456789abcdef0123456789abcdef"/>
     </php>
 </phpunit>

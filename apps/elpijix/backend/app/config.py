@@ -169,6 +169,16 @@ class Settings:
     demo_login_enabled: bool = field(
         default_factory=lambda: _env_bool("ELPIJI_ENABLE_DEMO_LOGIN", False)
     )
+    bridge_secret: str = field(
+        default_factory=lambda: os.getenv("ELPIJI_BRIDGE_SECRET", "").strip()
+    )
+    bridge_token_leeway_seconds: int = 15
+    laravel_bridge_url: str = field(
+        default_factory=lambda: os.getenv("ELPIJI_LARAVEL_URL", "").strip()
+    )
+    bridge_timeout_seconds: float = field(
+        default_factory=lambda: float(os.getenv("ELPIJI_BRIDGE_TIMEOUT", "2.5") or 2.5)
+    )
     schema_version: str = "elpijix_schema_v4"
     seed_days: int = 180
     timezone: str = "Asia/Jakarta"

@@ -5,20 +5,20 @@ Dokumen ini mencatat apa yang digabungkan, apa yang sengaja dipertahankan terpis
 ## 1. Yang Digabungkan
 
 - **Satu folder root** `elpijix-rayhan` berisi kedua codebase.
-- **Satu produk utama E-LPG Rayhan** dengan **Dasbor Pintar** React di `/dasbor`, disajikan Laravel dari `storage/app/dasbor`.
+- **Satu produk utama E-LPG Rayhan** dengan **Dasbor Pintar V12 Unified Command Center** React di `/dasbor`, disajikan Laravel dari `storage/app/dasbor` dan hanya terbuka dari sesi `/login` (SSO token HMAC ke FastAPI).
 - **Satu README** dengan arsitektur, port, akun demo, dan quick start.
 - **Satu set launcher** PowerShell untuk menjalankan mesin dasbor, E-LPG Rayhan, portal, dan layanan AI/ML.
 - **Satu portal** statis sebagai pintu masuk E-LPG Rayhan.
 - **Neko Assistant** (`apps/neko-assistant`) sebagai chatbot E-LPG Rayhan mengambang dengan maskot kucing beranimasi, streaming Gemini, knowledge base E-LPG, dan harga/stok live dari API Laravel; di-embed di Laravel (kecuali `/chat`) dan Dasbor Pintar React.
 - **Dokumentasi arsitektur & integrasi** di `docs/`.
-- **REST API Pangkalan** di `apps/pangkalan/routes/api.php` sebagai jalur integrasi resmi.
+- **REST API Pangkalan** di `apps/pangkalan/routes/api.php` sebagai jalur integrasi resmi, ditambah endpoint internal `GET /api/internal/v12/dashboard` (HMAC) untuk snapshot MySQL ke FastAPI.
 - **Build khusus Laravel** lewat `npm run build:laravel` / `.\build-dasbor.ps1`.
 
 ## 2. Yang Tidak Diubah
 
-- UI, routing, state management, 3D viewer, dan animasi dasbor (kini bermerek E-LPG Rayhan).
-- Backend FastAPI dan skema SQLite `elpijix_schema_v5`.
-- Seluruh halaman Blade, controller web, dan alur bisnis E-LPG Rayhan.
+- UI, routing, state management, 3D viewer, dan animasi dasbor (kini bermerek E-LPG Rayhan); shell V12 menyatukan 4 halaman inti dan halaman legacy lewat panel Ruang Kerja.
+- Backend FastAPI dan skema SQLite `elpijix_schema_v5` (ditambah sinkronisasi user dari SSO bridge dan penggabungan snapshot MySQL pada ringkasan V12).
+- Seluruh halaman Blade, controller web, dan alur bisnis E-LPG Rayhan; halaman legacy dipertahankan dan kini dirender di dalam shell V12.
 - Skema MySQL `gas_rayhan` yang sudah ada (kecuali tabel token Sanctum).
 - Konfigurasi AI/ML yang sudah berjalan.
 
@@ -47,8 +47,9 @@ Dependency yang disalin agar langsung dapat dijalankan:
 ## 4. Perubahan Konfigurasi
 
 - E-LPG Rayhan dijalankan di **port 8080** (sebelumnya 8000) agar tidak bentrok dengan FastAPI mesin dasbor.
-- **Dasbor Pintar** disajikan di `http://localhost:8080/dasbor`; asetnya dibangun dengan base `/dasbor/`.
-- Vite dev server untuk pengembangan dasbor dijalankan di **port 5180**.
+- **Dasbor Pintar V12** (satu shell untuk 4 halaman inti + Ruang Kerja) disajikan di `http://localhost:8080/dasbor`; asetnya dibangun dengan base `/dasbor/`. Halaman `/login` Laravel menjadi satu pintu masuk semua peran, lalu mengarah ke `/dasbor/auth?peran=...` dan otomatis membuka `/dasbor/app`.
+- Jembatan SSO memakai `ELPIJI_BRIDGE_SECRET` yang **sama persis** di `apps/pangkalan/.env` dan `apps/elpijix/backend/.env` (minimal 32 karakter acak); `ELPIJI_LARAVEL_URL=http://127.0.0.1:8080` di backend FastAPI untuk mengambil snapshot MySQL. Tanpa secret yang sama, bridge gagal dan halaman login menampilkan tombol muat ulang portal.
+- Vite dev server untuk pengembangan dasbor dijalankan di **port 5180**; preview build Laravel di **port 4173** (`npm run preview -- --host 127.0.0.1 --port 4173`).
 - Portal di **port 5500**.
 - AI Platform di **port 8020** (backend) dan **5174** (frontend).
 - ML Service tetap di **port 8100**.
@@ -66,12 +67,11 @@ Nilai port dapat diubah lewat script launcher atau environment variable.
 - Password di-hash dengan bcrypt.
 - Endpoint tulis dibatasi middleware peran.
 - FastAPI hanya menerima origin yang terdaftar di `ELPIJI_CORS_ORIGINS`; default dan `.env.example` mencakup Dasbor Pintar di `/dasbor` (`http://localhost:8080`, `http://127.0.0.1:8080`), Vite dev/preview (`5173`, `5180`, `4173`), serta aplikasi native.
-- Aset dan halaman `/dasbor` hanya dilayani untuk sesi Laravel yang sudah login.
-- Jembatan demo `?peran=` hanya berlaku di `/dasbor/auth` dan mengikuti peran sesi
-  Laravel (`admin` → admin, `warga` → warga, lainnya → petugas). Permintaan peran
-  lain diarahkan ke peran sesi yang sesuai, sehingga URL tidak bisa menaikkan
-  hak akses. Di luar `/dasbor/auth`, `?peran=` tidak memicu auto-login; halaman `/auth`
-  adalah satu-satunya halaman login (tanpa pemilih portal) dan parameter itu diabaikan.
+- Aset dan halaman `/dasbor` hanya dilayani untuk sesi Laravel yang sudah login; tamu diarahkan ke `/login`.
+- Jembatan SSO Laravel → FastAPI memakai token `base64url(payload).base64url(HMAC-SHA256)` berumur pendek (default 300 detik, klaim `sub`, `name`, `role`, `iat`, `exp`) yang ditandatangani `ELPIJI_BRIDGE_SECRET`; FastAPI menolak tanda tangan salah, token kedaluwarsa, atau klaim peran tidak valid. Query `?peran=` tidak bisa menaikkan hak akses: bila tidak cocok dengan peran sesi Laravel, Laravel me-redirect ke `/dasbor/auth?peran=<peran sesi>`.
+- Endpoint internal `GET /api/internal/v12/dashboard` dilindungi signature HMAC (`X-Elpijix-Email`, `X-Elpijix-Role`, `X-Elpijix-Timestamp`, `X-Elpijix-Signature`) dengan toleransi ±120 detik dan validasi peran/akun; rate-limit 120/menit.
+- Halaman legacy di dalam shell V12 tetap tunduk pada pemeriksaan peran: `Analisis SWOT` hanya admin/petugas, `Audit & Pengawasan` hanya admin; role lain melihat panel `403 - Akses ditolak` dan API tetap menolak `403`.
+- Frontend tidak menyimpan password atau email demo hardcoded; logout mengirim form POST `/logout` Laravel dengan CSRF lalu membersihkan token lokal.
 - File `.env` berisi kredensial lokal; sudah masuk `.gitignore`.
 - Kunci Gemini Neko Assistant asli tidak disimpan di repo: `apps/neko-assistant/server/.env` hanya placeholder `your_api_key_here` dan diabaikan `.gitignore`. Kunci asli diberikan lewat environment saat menjalankan server (tidak pernah dicetak/di-commit).
 - Data runtime aksi administrasi Neko (`apps/neko-assistant/server/data/`) diabaikan `.gitignore` dan tidak dibuat saat server hanya berjalan.
@@ -100,14 +100,15 @@ npm test
 # lalu cek http://localhost:3000/api/health saat server berjalan
 ```
 
-Cek embed: buka `http://localhost:8080/login` dan `http://localhost:8080/dasbor`; loader `http://localhost:3000/js/neko-embed.js` harus termuat dan launcher maskot tampil di kanan bawah. Di halaman `/chat`, widget disembunyikan. Saat mencetak halaman, widget juga disembunyikan.
+Cek embed: login di `http://localhost:8080/login` hingga masuk ke `/dasbor/app`; loader `http://localhost:3000/js/neko-embed.js` harus termuat dan launcher maskot tampil di kanan bawah. Di halaman `/chat`, widget disembunyikan. Saat mencetak halaman, widget juga disembunyikan.
+
+Cek SSO & snapshot: setelah login sebagai `gugugaga@gmail.com`, `haijamet@gmail.com`, atau `warga@gmail.com`, halaman `/dasbor/auth?peran=...` memuat meta `elpijix-bridge-token`/`elpijix-bridge-role`/`elpijix-bridge-logout`; SPA memanggil `POST /api/auth/bridge` dan membuka `/dasbor/app` tanpa mengetik password ulang. Ringkasan admin/petugas harus menampilkan saldo MySQL `-Rp10.704.000` dan stok `350`. Tombol keluar mengirim form POST `/logout` dan kembali ke `/login`. Membuka `/dasbor/app/swot` atau `/dasbor/app/audit` sebagai warga menampilkan panel `403` V12.
 
 Cek integrasi E-LPG: buka widget lalu tanyakan "Berapa harga gas 3 kg sekarang?" — jawaban harus menyebut harga dari Pengaturan Harga (mis. Rp 22.000) dan stok dari `/api/v1/meta`, bukan layanan NekoWeb. `GET http://localhost:3000/api/health` harus menunjukkan `adminEngine:false` dan `liveMetaConfigured:true`.
 
 ## 7. Roadmap Integrasi Lanjutan
 
-1. **Penyatuan data** — Dasbor Pintar membaca data pangkalan asli lewat `/api/v1` (produk, pesanan, transaksi, stok) alih-alih data pilot.
-2. **SSO penuh** — sesi Laravel langsung menjadi identitas dasbor tanpa demo bridge `?peran=`.
-3. **Webhook & antrean** — notifikasi perubahan pesanan/stok antara Laravel dan mesin dasbor.
-4. **API versi 2** — penambahan endpoint khusus sinkronisasi.
-5. **Android** — arahkan `VITE_API_URL` ke API pangkalan atau mesin dasbor sesuai modul.
+1. **Data operasional lain** — perluas snapshot MySQL ke halaman legacy yang masih memakai SQLite (transaksi, stok, pesanan) tanpa migrasi besar; REST API `/api/v1` tetap tersedia sebagai kontrak resmi.
+2. **Webhook & antrean** — notifikasi perubahan pesanan/stok antara Laravel dan mesin dasbor.
+3. **API versi 2** — penambahan endpoint khusus sinkronisasi.
+4. **Android** — arahkan `VITE_API_URL` ke API pangkalan atau mesin dasbor sesuai modul.

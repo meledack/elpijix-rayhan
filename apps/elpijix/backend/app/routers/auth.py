@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+import secrets
 from typing import Literal
 
 from fastapi import APIRouter, HTTPException, status
@@ -11,6 +12,7 @@ from sqlalchemy import select
 from ..config import settings
 from ..models import ROLES, User
 from ..schemas import (
+    BridgeLogin,
     DemoLogin,
     PreferencesUpdate,
     ProfileUpdate,
@@ -28,6 +30,7 @@ from ..security import (
 )
 from ..seed import seed_if_empty
 from ..services.common import log_action
+from ..services.v12_bridge import verify_bridge_token
 
 router = APIRouter(prefix="/auth", tags=["Auth"])
 
@@ -88,6 +91,46 @@ def login(payload: UserLogin, db: DbSession) -> TokenResponse:
         raise HTTPException(status_code=401, detail="Email atau password salah.")
     log_action(db, user, "auth.login", "user", user.id, {"role": user.role})
     db.commit()
+    return _token_response(user)
+
+
+@router.post("/bridge", response_model=TokenResponse)
+def bridge_login(payload: BridgeLogin, db: DbSession) -> TokenResponse:
+    """Login SSO dari sesi Laravel melalui token HMAC short-lived (tanpa password)."""
+    try:
+        claims = verify_bridge_token(payload.token)
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=str(exc)) from exc
+
+    email = claims["email"]
+    role = claims["role"]
+    name = claims["name"]
+    user = db.execute(select(User).where(User.email == email)).scalar_one_or_none()
+    if user is None:
+        display_name = name or email.split("@", 1)[0]
+        user = User(
+            full_name=display_name,
+            email=email,
+            hashed_password=hash_password(secrets.token_urlsafe(48)),
+            role=role,
+            organization_name="Rumah Tangga" if role == "warga" else "Pangkalan LPG",
+            avatar_initials=_initials(display_name),
+            monthly_income_target=0.0,
+            monthly_expense_limit=0.0,
+            monthly_subsidy_quota=4 if role == "warga" else 0,
+            preferred_nav_style="floating_button",
+        )
+        db.add(user)
+        db.flush()
+    else:
+        if name and user.full_name != name:
+            user.full_name = name
+            user.avatar_initials = _initials(name)
+        if user.role != role:
+            user.role = role
+    log_action(db, user, "auth.bridge", "user", user.id, {"role": user.role, "email": user.email})
+    db.commit()
+    db.refresh(user)
     return _token_response(user)
 
 

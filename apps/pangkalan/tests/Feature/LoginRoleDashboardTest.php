@@ -3,13 +3,15 @@
 namespace Tests\Feature;
 
 use App\Models\User;
+use App\Services\V12Bridge;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
 
 /**
  * Login tunggal: satu halaman /login (email + password) untuk semua peran.
- * Setelah masuk, pengguna diarahkan ke dasbor sesuai peran akun, dan akses ke
- * dasbor peran lain ditolak tegas 403.
+ * Setelah masuk, semua peran diarahkan ke Dasbor V12 terpadu (/dasbor/auth?peran=...)
+ * dan dasbor peran lama tetap menolak akses lintas peran dengan 403.
  */
 class LoginRoleDashboardTest extends TestCase
 {
@@ -24,14 +26,29 @@ class LoginRoleDashboardTest extends TestCase
     {
         return [
             'admin' => ['gugugaga@gmail.com', 'dasbor', ['any' => 'auth', 'peran' => 'admin']],
-            'petugas' => ['haijamet@gmail.com', 'dashboard.petugas', []],
-            'warga' => ['warga@gmail.com', 'dashboard.warga', []],
+            'petugas' => ['haijamet@gmail.com', 'dasbor', ['any' => 'auth', 'peran' => 'petugas']],
+            'warga' => ['warga@gmail.com', 'dasbor', ['any' => 'auth', 'peran' => 'warga']],
         ];
     }
 
     private function pengguna(string $email): User
     {
         return User::where('email', $email)->firstOrFail();
+    }
+
+    private function tujuanDasbor(string $peran): string
+    {
+        return route('dasbor', ['any' => 'auth', 'peran' => $peran]);
+    }
+
+    private function metaContent(TestResponse $response, string $name): string
+    {
+        $html = (string) $response->getContent();
+        if (! preg_match('/<meta name="'.preg_quote($name, '/').'" content="([^"]*)">/', $html, $match)) {
+            return '';
+        }
+
+        return html_entity_decode($match[1], ENT_QUOTES | ENT_HTML5, 'UTF-8');
     }
 
     public function test_login_akun_seeder_diarahkan_ke_dasbor_sesuai_peran(): void
@@ -80,24 +97,52 @@ class LoginRoleDashboardTest extends TestCase
         }
     }
 
-    public function test_bridge_dasbor_membawa_email_pengguna_laravel(): void
+    public function test_bridge_dasbor_membawa_meta_sso_dan_token_bertanda_tangan(): void
     {
-        $admin = $this->pengguna('gugugaga@gmail.com');
-        $this->actingAs($admin)
-            ->get(route('dasbor', ['any' => 'auth', 'peran' => 'admin']))
-            ->assertOk()
-            ->assertSee('<meta name="elpijix-bridge-email" content="gugugaga@gmail.com">', false);
+        $bridge = app(V12Bridge::class);
+
+        foreach ($this->akunSeeder() as $peran => [$email, $rute, $parameter]) {
+            $user = $this->pengguna($email);
+            $response = $this->actingAs($user)->get(route($rute, $parameter));
+
+            $response->assertOk()
+                ->assertSee('<meta name="csrf-token"', false)
+                ->assertSee('<meta name="elpijix-bridge-logout" content="'.e(route('logout')).'">', false)
+                ->assertSee('<meta name="elpijix-bridge-email" content="'.e(strtolower($email)).'">', false)
+                ->assertSee('<meta name="elpijix-bridge-role" content="'.$peran.'">', false)
+                ->assertSee('<meta name="elpijix-bridge-exp"', false);
+
+            $token = $this->metaContent($response, 'elpijix-bridge-token');
+            $this->assertNotSame('', $token);
+            $claims = $bridge->verifyToken($token);
+            $this->assertNotNull($claims);
+            $this->assertSame(strtolower($email), $claims['sub']);
+            $this->assertSame($peran, $claims['role']);
+            $this->assertSame($user->name, $claims['name']);
+        }
 
         $petugas = $this->pengguna('haijamet@gmail.com');
         $this->actingAs($petugas)
             ->get(route('dasbor', ['any' => 'auth', 'peran' => 'admin']))
-            ->assertRedirect(route('dasbor', ['any' => 'auth', 'peran' => 'petugas']));
+            ->assertRedirect($this->tujuanDasbor('petugas'));
+    }
+
+    public function test_token_bridge_kedaluwarsa_atau_berubah_ditolak(): void
+    {
+        $bridge = app(V12Bridge::class);
+        $admin = $this->pengguna('gugugaga@gmail.com');
+        $expired = $bridge->issueToken($admin, -3600);
+
+        $this->assertNull($bridge->verifyToken($expired));
+        $this->assertNull($bridge->verifyToken($bridge->issueToken($admin).'x'));
+        $this->assertNull($bridge->verifyToken('bukan-token'));
     }
 
     public function test_tamu_diarahkan_ke_login_dan_tidak_bisa_membuka_dasbor(): void
     {
         $this->get('/')->assertRedirect(route('login'));
 
+        $this->get('/dasbor/auth')->assertRedirect(route('login'));
         foreach (['admin', 'petugas', 'warga'] as $peran) {
             $this->get('/dashboard/'.$peran)->assertRedirect(route('login'));
         }
@@ -113,11 +158,11 @@ class LoginRoleDashboardTest extends TestCase
     public function test_halaman_lain_tetap_dialihkan_ke_dasbor_sesuai_peran(): void
     {
         $warga = $this->pengguna('warga@gmail.com');
-        $this->actingAs($warga)->get('/backup-database')->assertRedirect(route('dashboard.warga'));
+        $this->actingAs($warga)->get('/backup-database')->assertRedirect($this->tujuanDasbor('warga'));
         $this->actingAs($warga)->getJson('/backup-database')->assertForbidden();
 
         $petugas = $this->pengguna('haijamet@gmail.com');
-        $this->actingAs($petugas)->get('/backup-database')->assertRedirect(route('dashboard.petugas'));
+        $this->actingAs($petugas)->get('/backup-database')->assertRedirect($this->tujuanDasbor('petugas'));
         $this->actingAs($petugas)->getJson('/backup-database')->assertForbidden();
     }
 }

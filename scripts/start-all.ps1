@@ -24,14 +24,16 @@ if ($WithAi) {
 }
 
 Start-Sleep -Seconds 3
-Start-Process "http://localhost:5500"
+Start-Process "http://localhost:8080/login"
 
 Write-Host ""
 Write-Host "Semua jendela sudah dibuka." -ForegroundColor Green
 Write-Host "  Portal        : http://localhost:5500"
-Write-Host "  Dasbor Pintar : http://localhost:8080/dasbor"
+Write-Host "  Login Tunggal : http://localhost:8080/login"
+Write-Host "  Dasbor V12    : http://localhost:8080/dasbor/app (via /login)"
 Write-Host "  Pangkalan     : http://localhost:8080"
 Write-Host "  Neko Assistant: http://localhost:3000"
 Write-Host "  Dasbor dev    : http://localhost:5180"
 if ($WithAi) { Write-Host "  AI/ML    : http://localhost:5174 / http://127.0.0.1:8020/docs" }
 Write-Host ""
+Write-Host "Catatan: samakan ELPIJI_BRIDGE_SECRET di apps\pangkalan\.env dan apps\elpijix\backend\.env." -ForegroundColor Yellow

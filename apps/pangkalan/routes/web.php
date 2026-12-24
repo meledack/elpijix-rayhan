@@ -62,9 +62,7 @@ Route::middleware(['auth'])->group(function () {
         $index = $root.DIRECTORY_SEPARATOR.'index.html';
         abort_unless(is_file($index), 404, 'Dasbor pintar belum dibangun. Jalankan npm run build:laravel.');
 
-        $mappedPeran = auth()->user()?->isAdmin()
-            ? 'admin'
-            : (auth()->user()?->isPelanggan() ? 'warga' : 'petugas');
+        $mappedPeran = auth()->user()?->peranV12() ?? 'petugas';
         $requestedPeran = $request->query('peran');
         if ($requestedPeran !== null && $requestedPeran !== $mappedPeran) {
             return redirect()->route('dasbor', ['any' => 'auth', 'peran' => $mappedPeran]);
@@ -105,11 +103,20 @@ Route::middleware(['auth'])->group(function () {
         }
 
         $html = file_get_contents($index);
-        $bridgeEmail = auth()->user()?->email;
-        if ($bridgeEmail) {
-            $meta = '<meta name="elpijix-bridge-email" content="'.e($bridgeEmail).'">';
-            $html = str_replace('</head>', $meta.'</head>', $html);
+        $bridge = app(\App\Services\V12Bridge::class);
+        $meta = '<meta name="csrf-token" content="'.e(csrf_token()).'">';
+        $meta .= '<meta name="elpijix-bridge-logout" content="'.e(route('logout')).'">';
+        $bridgeUser = auth()->user();
+        if ($bridgeUser) {
+            $meta .= '<meta name="elpijix-bridge-email" content="'.e(strtolower((string) $bridgeUser->email)).'">';
+            $meta .= '<meta name="elpijix-bridge-name" content="'.e((string) $bridgeUser->name).'">';
+            $meta .= '<meta name="elpijix-bridge-role" content="'.e($bridgeUser->peranV12()).'">';
+            if ($bridge->enabled()) {
+                $meta .= '<meta name="elpijix-bridge-token" content="'.e($bridge->issueToken($bridgeUser)).'">';
+                $meta .= '<meta name="elpijix-bridge-exp" content="'.e((string) (time() + $bridge->ttl())).'">';
+            }
         }
+        $html = str_replace('</head>', $meta.'</head>', $html);
 
         return response($html, 200, [
             'Content-Type' => 'text/html; charset=UTF-8',

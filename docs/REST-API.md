@@ -390,8 +390,9 @@ Pengajuan yang sudah diproses tidak dapat disetujui/ditolak lagi (`409`).
 
 Akun warga dapat dibuat melalui `/auth/register` (role `warga`). Nilai role lama
 `kasir` dan `pelanggan` sudah dimigrasikan ke `petugas` dan `warga`. Semua peran
-masuk lewat satu halaman login web `/login` (email + password) dan diarahkan ke
-dasbor sesuai peran.
+masuk lewat satu halaman login web `/login` (email + password), lalu diarahkan ke
+`/dasbor/auth?peran=<peran>` yang menerbitkan token SSO HMAC dan membuka shell
+Dasbor Pintar V12 di `/dasbor/app` (FastAPI menukar token lewat `POST /api/auth/bridge`).
 
 ## Menjalankan dan menguji
 

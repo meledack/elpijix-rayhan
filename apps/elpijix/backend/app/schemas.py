@@ -114,6 +114,10 @@ class DemoLogin(BaseModel):
     role: Role
 
 
+class BridgeLogin(BaseModel):
+    token: str = Field(min_length=16, max_length=4096)
+
+
 
 
 class TransactionBase(BaseModel):

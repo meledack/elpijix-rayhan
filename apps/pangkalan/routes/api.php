@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\Internal\V12DashboardController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\DashboardController;
 use App\Http\Controllers\Api\V1\HealthController;
@@ -12,6 +13,10 @@ use App\Http\Controllers\Api\V1\StokMasukController;
 use App\Http\Controllers\Api\V1\TransaksiController;
 use Illuminate\Support\Facades\Route;
 
+
+Route::get('internal/v12/dashboard', V12DashboardController::class)
+    ->middleware('throttle:120,1')
+    ->name('internal.v12.dashboard');
 
 Route::prefix('v1')->middleware('throttle:120,1')->group(function () {
     Route::get('health', HealthController::class);

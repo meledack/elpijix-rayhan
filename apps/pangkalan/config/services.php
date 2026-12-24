@@ -28,4 +28,9 @@ return [
         'api_url' => env('NEKO_CHAT_URL', 'http://localhost:3000'),
     ],
 
+    'elpijix_bridge' => [
+        'secret' => env('ELPIJI_BRIDGE_SECRET', ''),
+        'ttl' => (int) env('ELPIJI_BRIDGE_TOKEN_TTL', 300),
+    ],
+
 ];
