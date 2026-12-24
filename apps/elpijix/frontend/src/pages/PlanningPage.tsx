@@ -7,7 +7,6 @@ import { sfx } from "../lib/audio";
 import { hapticSuccess } from "../lib/native";
 import { useInvalidateFinanceData } from "../hooks/useInvalidateFinanceData";
 import { Modal } from "../components/Modal";
-import { SplitRevealHeading } from "../components/motion/Motion";
 import { CircularRing } from "./DashboardPage";
 import { useAuthStore } from "../stores/authStore";
 import type { CategoryBudget, CylinderVariant, PaymentMethod, RecurringRule, Role, SavingsGoal, TxType } from "../types";
@@ -19,12 +18,7 @@ function currentMonth(): string { return today().slice(0, 7); }
 export function PlanningPage() {
   const role = useAuthStore((state) => state.user?.role) ?? "warga";
   const [tab, setTab] = useState<"goals" | "budgets" | "recurring">("goals");
-  const copy = role === "admin"
-    ? { eyebrow: "Perencanaan agen · target & budget", title: "Target, budget, jadwal agen", subtitle: "Kelola target konsolidasi agen, batas budget kategori, dan jadwal operasional lintas pangkalan." }
-    : role === "petugas"
-    ? { eyebrow: "Perencanaan pangkalan · target & budget", title: "Target, budget, jadwal pangkalan", subtitle: "Kelola modal penebusan LO, cadangan tabung, armada, biaya operasi, dan penjadwalan rutin." }
-    : { eyebrow: "Perencanaan rumah tangga · target & budget", title: "Target dana, budget, jadwal belanja", subtitle: "Atur target dana keluarga, batas belanja bulanan, dan jadwal pembelian LPG rutin." };
-  return <div className="space-y-5"><div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end"><div><p className="text-[10px] font-bold uppercase tracking-[.18em] text-melon-dark">{copy.eyebrow}</p><SplitRevealHeading tag="h1" className="mt-1 text-3xl font-black tracking-[-.04em]" text={copy.title} /><p className="mt-1 text-sm text-slate-500">{copy.subtitle}</p></div><div className="flex rounded-2xl border border-slate-200 bg-white p-1 shadow-glass">{(["goals", "budgets", "recurring"] as const).map((value) => <button key={value} type="button" className={cn("rounded-xl px-3 py-2 text-xs font-bold", tab === value ? "bg-slate-950 text-white" : "text-slate-500")} onClick={() => setTab(value)}>{value === "goals" ? "Target" : value === "budgets" ? "Budget" : "Jadwal"}</button>)}</div></div>{tab === "goals" ? <GoalsSection role={role} /> : tab === "budgets" ? <BudgetsSection role={role} /> : <RecurringSection role={role} />}</div>;
+  return <div className="space-y-5"><div className="flex justify-end"><div className="flex rounded-2xl border border-slate-200 bg-white p-1 shadow-glass">{(["goals", "budgets", "recurring"] as const).map((value) => <button key={value} type="button" className={cn("rounded-xl px-3 py-2 text-xs font-bold", tab === value ? "bg-slate-950 text-white" : "text-slate-500")} onClick={() => setTab(value)}>{value === "goals" ? "Target" : value === "budgets" ? "Budget" : "Jadwal"}</button>)}</div></div>{tab === "goals" ? <GoalsSection role={role} /> : tab === "budgets" ? <BudgetsSection role={role} /> : <RecurringSection role={role} />}</div>;
 }
 
 function GoalsSection({ role }: { role: Role }) {

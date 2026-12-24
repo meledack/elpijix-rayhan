@@ -1,6 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
 import { AlertTriangle, ArrowRight, Lightbulb, RefreshCw, Target, TrendingDown, TrendingUp } from "lucide-react";
-import { SplitRevealHeading } from "../components/motion/Motion";
 import { api, apiError } from "../lib/api";
 import { cn, formatCurrency, formatDateTime, formatNumber } from "../lib/format";
 import { useAuthStore } from "../stores/authStore";
@@ -90,16 +89,7 @@ export function SwotPage() {
 
   return (
     <div className="space-y-5">
-      <section className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-        <div>
-          <p className="text-[10px] font-bold uppercase tracking-[.18em] text-melon-dark">
-            {role === "admin" ? "Perencanaan strategis · analisis 4 kuadran agen" : "Perencanaan strategis · analisis 4 kuadran pangkalan"}
-          </p>
-          <SplitRevealHeading tag="h1" className="mt-1 text-3xl font-black tracking-[-.04em]" text="Analisis SWOT" />
-          <p className="mt-1 max-w-2xl text-sm text-slate-500">
-            Ringkasan kekuatan, kelemahan, peluang, dan ancaman yang dihitung otomatis dari stok, keuangan, target, anggaran, serta model machine learning.
-          </p>
-        </div>
+      <section className="flex justify-end">
         <button type="button" className="btn-primary px-4 py-3" onClick={refresh} disabled={query.isFetching}>
           <RefreshCw className={cn("h-4 w-4", query.isFetching && "animate-spin")} />
           Hitung ulang

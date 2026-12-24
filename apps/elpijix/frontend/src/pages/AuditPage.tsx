@@ -3,7 +3,6 @@ import { motion } from "framer-motion";
 import { Activity, ArrowLeft, Clock3, Database, Filter, RefreshCw, Search, ShieldCheck, UserRound } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { SplitRevealHeading } from "../components/motion/Motion";
 import { api, apiError } from "../lib/api";
 import { sfx } from "../lib/audio";
 import { cn, formatDateTime } from "../lib/format";
@@ -54,12 +53,7 @@ export function AuditPage() {
   const refresh = (): void => { sfx.playNavTick(); void query.refetch(); };
 
   return <div className="space-y-5">
-    <section className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-      <div>
-        <p className="text-[10px] font-bold uppercase tracking-[.18em] text-indigo-700">Khusus Admin · Jejak operasional agen</p>
-        <SplitRevealHeading tag="h1" className="mt-1 text-3xl font-black tracking-[-.04em]" text="Audit & Pengawasan" />
-        <p className="mt-1 max-w-2xl text-sm text-slate-500">Pantau seluruh aktivitas transaksi, stok, pesanan, LISA, dan perubahan data lintas peran. Halaman ini hanya tersedia untuk akun admin.</p>
-      </div>
+    <section className="flex justify-end">
       <div className="flex flex-wrap gap-2">
         <button type="button" className="btn-secondary" onClick={() => navigate("/app")}><ArrowLeft className="h-4 w-4" />Beranda</button>
         <button type="button" className="btn-primary" onClick={refresh} disabled={query.isFetching}>

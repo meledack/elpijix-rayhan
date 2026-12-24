@@ -11,7 +11,6 @@ import { useInvalidateFinanceData } from "../hooks/useInvalidateFinanceData";
 import { useAuthStore } from "../stores/authStore";
 import { LisaAvatar, LisaFace, LisaMoodStatus } from "../components/lisa/LisaAvatar";
 import { ErrorBoundary } from "../components/ErrorBoundary";
-import { SplitRevealHeading } from "../components/motion/Motion";
 import { TypewriterStreamText } from "../components/lisa/TypewriterStreamText";
 import type { ChatMessage, EmotionState } from "../types";
 
@@ -136,7 +135,7 @@ export function LisaPage() {
   const stop = (): void => { controllerRef.current?.abort(); };
   const clear = async (): Promise<void> => { controllerRef.current?.abort(); await api.delete("/api/chat/history", { params: { session_id: sessionId } }); setMessages([]); await historyQuery.refetch(); };
 
-  return <ErrorBoundary title="LISA perlu dipulihkan"><div className="space-y-5"><div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end"><div><p className="text-[10px] font-bold uppercase tracking-[.18em] text-melon-dark">{role === "admin" ? "Asisten admin · studi database read-only · kas · stok · prediksi" : role === "petugas" ? "Asisten pangkalan · suara · stok · kas · prediksi" : "Asisten rumah tangga · kuota · belanja · hemat"}</p><SplitRevealHeading tag="h1" className="mt-1 text-3xl font-black tracking-[-.04em]" text="LISA AI" /><p className="mt-1 text-sm text-slate-500">{role === "warga" ? "Tanya sisa kuota, catat belanja LPG, pesan tabung, dan minta simulasi penghematan keluarga." : role === "admin" ? "Studi database read-only (katalog, tabel, query terstruktur, agregasi), konsolidasi kas & stok, prediksi, dan audit anomali. Mode offline tetap siap." : "Perintah pencatatan, verifikasi pesanan, kuota, prediksi, anomali. Mode offline tetap siap."}</p></div><div className="flex gap-2"><button type="button" className="btn-secondary px-3 py-2 text-xs" onClick={() => void clear()}><Trash2 className="h-3.5 w-3.5" />Hapus Riwayat Chat</button></div></div>
+  return <ErrorBoundary title="LISA perlu dipulihkan"><div className="space-y-5"><div className="flex justify-end"><div className="flex gap-2"><button type="button" className="btn-secondary px-3 py-2 text-xs" onClick={() => void clear()}><Trash2 className="h-3.5 w-3.5" />Hapus Riwayat Chat</button></div></div>
     <div className="grid gap-4 lg:grid-cols-12">
       <div className="min-w-0 lg:col-span-4">
         <div className="hidden lg:block">

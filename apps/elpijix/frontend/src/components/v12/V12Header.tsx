@@ -19,7 +19,6 @@ import { ROLE_META } from "../../lib/roles";
 import type { V12Alert } from "../../lib/v12Data";
 import { useAuthStore } from "../../stores/authStore";
 import type { Role } from "../../types";
-import { RoleBadge } from "../layout/RoleBadge";
 import { WORKSPACE_LINKS } from "../layout/workspaceLinks";
 
 interface V12HeaderProps {
@@ -112,10 +111,6 @@ export function V12Header({ page, search, onSearchChange, alerts, demoActive, on
     <header className="v12-header">
       <div className="v12-container v12-header-inner">
         <div className="order-1 min-w-0 flex-1">
-          <div className="v12-header-identity">
-            <p className="v12-eyebrow">ELPIJI-X · Dashboard V12</p>
-            <RoleBadge />
-          </div>
           <h1 className="v12-page-title">{V12_PAGE_TITLES[page]}</h1>
         </div>
 

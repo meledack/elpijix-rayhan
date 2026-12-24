@@ -5,7 +5,6 @@ import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { api, apiError, downloadBookkeepingXlsx, downloadCsv } from "../lib/api";
 import { cn, formatCurrency, formatDateTime, formatNumber } from "../lib/format";
-import { ROLE_META } from "../lib/roles";
 import { sfx } from "../lib/audio";
 import { hapticSuccess, hapticWarning } from "../lib/native";
 import { useInvalidateFinanceData } from "../hooks/useInvalidateFinanceData";
@@ -14,7 +13,7 @@ import { Modal } from "../components/Modal";
 import { emitConfirmation } from "../components/interaction/GlobalClickFeedbackLayer";
 import { StockPanel } from "../components/StockPanel";
 import { TransactionForm, type TransactionFormValue } from "../components/TransactionForm";
-import { AnimatedCounter, SplitRevealHeading } from "../components/motion/Motion";
+import { AnimatedCounter } from "../components/motion/Motion";
 import type { CategoryBudget, CylinderVariant, PaymentMethod, Source, Transaction, TransactionPage, TxType } from "../types";
 import { CYLINDER_VARIANTS, PAYMENT_METHODS } from "../types";
 
@@ -40,12 +39,11 @@ export function TransactionsPage() {
     if (next === "stock") params.delete("anomalies");
     setSearchParams(params, { replace: true });
   };
-  const user = useAuthStore((state) => state.user); const role = user?.role ?? "warga"; const meta = ROLE_META[role];
-  const subtitle = role === "admin" ? "Pantau ledger, stok multi-pangkalan, pesanan, dan distribusi seluruh agen." : role === "petugas" ? "Kelola penjualan harian, stok tabung, restock, dan pesanan warga." : "Catat pembelian LPG, pantau kuota, dan lacak pesanan tabung Anda.";
+  const user = useAuthStore((state) => state.user); const role = user?.role ?? "warga";
   const ledgerLabel = role === "warga" ? "Catatan Belanja" : "Buku Kas & Transaksi";
   const stockLabel = role === "warga" ? "Pesanan & Stok Terdekat" : role === "admin" ? "Stok & Pesanan Multi-Pangkalan" : "Stok Tabung & Pesanan Warga";
   const pill = "relative flex-1 rounded-xl px-4 py-2 text-xs font-bold transition sm:flex-none";
-  return <div className="space-y-5"><div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end"><div><p className="text-[10px] font-bold uppercase tracking-[.18em] text-melon-dark">{meta.eyebrow}</p><SplitRevealHeading tag="h1" className="mt-1 text-3xl font-black tracking-[-.04em]" text="Transaksi & Stok" /><p className="mt-1 text-sm text-slate-500">{subtitle}</p></div><div className="flex rounded-2xl border border-slate-200 bg-white p-1 shadow-glass"><button type="button" className={pill} onClick={() => selectTab("ledger")} aria-pressed={tab === "ledger"}>{tab === "ledger" ? <motion.span layoutId="transactions-mode-pill" className="absolute inset-0 rounded-xl bg-slate-950 shadow-lift" transition={{ type: "spring", stiffness: 380, damping: 30 }} /> : null}<span className={cn("relative z-10", tab === "ledger" ? "text-white" : "text-slate-500")}>{ledgerLabel}</span></button><button type="button" className={pill} onClick={() => selectTab("stock")} aria-pressed={tab === "stock"}>{tab === "stock" ? <motion.span layoutId="transactions-mode-pill" className="absolute inset-0 rounded-xl bg-slate-950 shadow-lift" transition={{ type: "spring", stiffness: 380, damping: 30 }} /> : null}<span className={cn("relative z-10", tab === "stock" ? "text-white" : "text-slate-500")}>{stockLabel}</span></button></div></div>
+  return <div className="space-y-5"><div className="flex justify-end"><div className="flex rounded-2xl border border-slate-200 bg-white p-1 shadow-glass"><button type="button" className={pill} onClick={() => selectTab("ledger")} aria-pressed={tab === "ledger"}>{tab === "ledger" ? <motion.span layoutId="transactions-mode-pill" className="absolute inset-0 rounded-xl bg-slate-950 shadow-lift" transition={{ type: "spring", stiffness: 380, damping: 30 }} /> : null}<span className={cn("relative z-10", tab === "ledger" ? "text-white" : "text-slate-500")}>{ledgerLabel}</span></button><button type="button" className={pill} onClick={() => selectTab("stock")} aria-pressed={tab === "stock"}>{tab === "stock" ? <motion.span layoutId="transactions-mode-pill" className="absolute inset-0 rounded-xl bg-slate-950 shadow-lift" transition={{ type: "spring", stiffness: 380, damping: 30 }} /> : null}<span className={cn("relative z-10", tab === "stock" ? "text-white" : "text-slate-500")}>{stockLabel}</span></button></div></div>
     {tab === "ledger" ? <TransactionsLedger /> : <StockPanel role={role} />}
     {searchParams.get("action") || searchParams.get("create") ? <span className="sr-only">Membuka formulir transaksi</span> : null}
   </div>;
