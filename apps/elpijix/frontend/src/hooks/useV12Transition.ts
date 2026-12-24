@@ -47,6 +47,8 @@ export const V12_PAGE_TITLES: Record<V12PageId, string> = {
 export interface V12TransitionOptions {
   /** Pengalih halaman dari keyboard; bila diisi, URL menjadi sumber kebenaran transisi. */
   onRequestPage?: (page: V12PageId) => void;
+  /** Batasi halaman yang dapat dituju lewat pintasan keyboard; default semua halaman. */
+  canNavigate?: (page: V12PageId) => boolean;
 }
 
 export function prefersReducedMotion(): boolean {
@@ -119,6 +121,8 @@ export function useV12Transition(
   activeRef.current = active;
   const requestPageRef = useRef(options?.onRequestPage);
   requestPageRef.current = options?.onRequestPage;
+  const canNavigateRef = useRef(options?.canNavigate);
+  canNavigateRef.current = options?.canNavigate;
   const busyRef = useRef(false);
   const tokenRef = useRef(0);
   const timelineRef = useRef<gsap.core.Timeline | null>(null);
@@ -233,7 +237,9 @@ export function useV12Transition(
         const tag = target.tagName;
         if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || target.isContentEditable) return;
       }
+      const canNavigate = canNavigateRef.current;
       const go = (target: V12PageId): void => {
+        if (canNavigate && !canNavigate(target)) return;
         const request = requestPageRef.current;
         if (request) request(target);
         else ouvrir(target);
@@ -241,10 +247,14 @@ export function useV12Transition(
       const map: Record<string, V12PageId> = { "1": "overview", "2": "analytics", "3": "wallet", "4": "live" };
       const direct = map[event.key];
       if (direct) {
+        if (canNavigate && !canNavigate(direct)) return;
         event.preventDefault();
         go(direct);
         return;
       }
+
+      const order = V12_PAGE_ORDER.filter((page) => !canNavigate || canNavigate(page));
+      if (order.length === 0) return;
 
       const desktop = typeof window !== "undefined" && typeof window.matchMedia === "function"
         ? window.matchMedia("(min-width: 768px)").matches
@@ -253,11 +263,11 @@ export function useV12Transition(
       const goesForward = desktop ? event.key === "ArrowDown" : event.key === "ArrowRight";
       if (!goesBack && !goesForward) return;
 
-      const currentIndex = V12_PAGE_ORDER.indexOf(activeRef.current.page);
+      const currentIndex = order.indexOf(activeRef.current.page);
       const safeIndex = currentIndex >= 0 ? currentIndex : 0;
       const step = goesForward ? 1 : -1;
-      const nextIndex = (safeIndex + step + V12_PAGE_ORDER.length) % V12_PAGE_ORDER.length;
-      const nextPage = V12_PAGE_ORDER[nextIndex];
+      const nextIndex = (safeIndex + step + order.length) % order.length;
+      const nextPage = order[nextIndex];
       if (!nextPage) return;
       event.preventDefault();
       go(nextPage);

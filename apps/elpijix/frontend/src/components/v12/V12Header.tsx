@@ -13,9 +13,9 @@ import {
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
-import { V12_PAGE_TITLES, type V12PageId } from "../../hooks/useV12Transition";
+import { V12_PAGE_ORDER, V12_PAGE_TITLES, type V12PageId } from "../../hooks/useV12Transition";
 import { cn, initials } from "../../lib/format";
-import { ROLE_META } from "../../lib/roles";
+import { canAccessV12Page, ROLE_META } from "../../lib/roles";
 import type { V12Alert } from "../../lib/v12Data";
 import { useAuthStore } from "../../stores/authStore";
 import type { Role } from "../../types";
@@ -61,6 +61,8 @@ export function V12Header({ page, search, onSearchChange, alerts, demoActive, on
   const displayName = user?.full_name?.trim() || "Pengguna";
   const displayEmail = user?.email?.trim() || "—";
   const workspaceLinks = WORKSPACE_LINKS[role];
+  const demoPages = V12_PAGE_ORDER.filter((item) => canAccessV12Page(item, role));
+  const demoLabels = demoPages.map((item) => V12_PAGE_TITLES[item]).join(" → ");
 
   useEffect(() => {
     if (!searchOpen) return;
@@ -285,11 +287,11 @@ export function V12Header({ page, search, onSearchChange, alerts, demoActive, on
                   ) : (
                     <Play className="h-4 w-4" style={{ color: "var(--v12-accent-primary)" }} aria-hidden="true" />
                   )}
-                  <span className="flex-1">{demoActive ? "Hentikan Tur Demo" : "Putar Tur Demo 4 Halaman"}</span>
+                  <span className="flex-1">{demoActive ? "Hentikan Tur Demo" : `Putar Tur Demo ${demoPages.length} Halaman`}</span>
                   {demoActive ? <span className="v12-demo-indicator">Aktif</span> : null}
                 </button>
                 <p className="v12-popover-note">
-                  Tur berpindah otomatis: Ringkasan → Analitik → Dompet &amp; Kartu → Pantauan Live.
+                  {`Tur berpindah otomatis: ${demoLabels}.`}
                 </p>
                 <div className="my-1.5 h-px" style={{ background: "var(--v12-border-subtle)" }} />
                 <button type="button" role="menuitem" className="v12-popover-item translate-x-0" onClick={() => goTo("/")}>

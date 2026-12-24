@@ -1,4 +1,5 @@
 import type { Role } from "../types";
+import type { V12PageId } from "./v12Data";
 
 export interface RoleMeta {
   label: string;
@@ -79,10 +80,22 @@ export const ROLE_META: Record<Role, RoleMeta> = {
   },
 };
 
-export const ADMIN_ONLY_PATHS = ["/app/audit"];
+export const ADMIN_ONLY_PATHS = ["/app/analytics", "/app/audit"];
+
+export const V12_PAGE_ACCESS: Partial<Record<V12PageId, Role[]>> = {
+  analytics: ["admin"],
+  swot: ["admin", "petugas"],
+  audit: ["admin"],
+};
+
+export function canAccessV12Page(page: V12PageId, role: Role): boolean {
+  const allowed = V12_PAGE_ACCESS[page];
+  return !allowed || allowed.includes(role);
+}
 
 export const PAGE_TITLES: Record<string, string> = {
   "/app": "Beranda",
+  "/app/analytics": "Analitik",
   "/app/transactions": "Transaksi & Stok",
   "/app/tracking": "Lacak Pengantaran",
   "/app/lisa": "LISA AI",

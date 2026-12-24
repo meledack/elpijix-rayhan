@@ -1,6 +1,8 @@
+import { useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
-import { useV12Dashboard } from "../../hooks/useV12Dashboard";
+import { api } from "../../lib/api";
 import type { V12PageProps } from "../../pages/v12/pageProps";
+import type { DashboardOverview } from "../../types";
 import { ActivityHeatmapCard } from "../components/analytics/ActivityHeatmapCard";
 import { AnnualComparisonCard } from "../components/analytics/AnnualComparisonCard";
 import { BreakdownProgressCard } from "../components/analytics/BreakdownProgressCard";
@@ -110,8 +112,14 @@ function resolveCardState(id: AnalyticsCardId, tokens: string[]): AnalyticsSearc
  * kartu/baris cocok.
  */
 export function AnalyticsPage({ search, revealVersion }: V12PageProps) {
-  const dashboard = useV12Dashboard();
-  const data = useMemo<NovaAnalyticsData>(() => buildNovaAnalytics(dashboard.data), [dashboard.data]);
+  const analyticsQuery = useQuery<DashboardOverview>({
+    queryKey: ["analytics", "overview"],
+    queryFn: async () => (await api.get<DashboardOverview>("/api/analytics/overview")).data,
+    staleTime: 60_000,
+    retry: 0,
+    refetchOnWindowFocus: false,
+  });
+  const data = useMemo<NovaAnalyticsData>(() => buildNovaAnalytics(analyticsQuery.data), [analyticsQuery.data]);
 
   const tokens = useMemo(
     () =>

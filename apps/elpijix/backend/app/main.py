@@ -27,7 +27,7 @@ from .models import (
     ROLES,
     SOURCES,
 )
-from .routers import ai, audit, auth, bookkeeping, chat, dashboard, ml, orders, planning, stocks, swot, transactions
+from .routers import ai, analytics, audit, auth, bookkeeping, chat, dashboard, ml, orders, planning, stocks, swot, transactions
 from .seed import seed_if_empty
 from .services.ml_engine import ML_BACKEND, MODEL_VERSION, build_bundle, invalidate_bundle
 
@@ -129,6 +129,7 @@ app.add_middleware(
 
 for registered_router in (
     auth.router,
+    analytics.router,
     bookkeeping.router,
     transactions.router,
     stocks.router,

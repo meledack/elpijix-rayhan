@@ -2016,6 +2016,41 @@ def test_bookkeeping_xlsx_access_filters_formulas_and_audit(
     assert PROFIT_TEST_API_KEY not in json.dumps(meta)
 
 
+def test_admin_only_analytics_and_audit_reject_petugas_and_warga(
+    client: TestClient,
+    admin_headers: dict[str, str],
+    petugas_headers: dict[str, str],
+    warga_headers: dict[str, str],
+) -> None:
+    assert client.get("/api/analytics/overview").status_code == 401
+    assert client.get("/api/audit").status_code == 401
+    audit_endpoints = ("/api/audit", "/api/audit/", "/api/audit/audit-trail")
+    for endpoint in audit_endpoints:
+        assert client.get(endpoint).status_code == 401
+
+    analytics = client.get("/api/analytics/overview", headers=admin_headers)
+    assert analytics.status_code == 200, analytics.text
+    payload = analytics.json()
+    assert payload["role"] == "admin"
+    assert payload["hero"]["label"]
+    assert isinstance(payload["stock_summary"], list)
+    for headers in (petugas_headers, warga_headers):
+        assert client.get("/api/analytics/overview", headers=headers).status_code == 403
+
+    for path in audit_endpoints:
+        admin_rows = client.get(path, headers=admin_headers, params={"limit": 5})
+        assert admin_rows.status_code == 200, admin_rows.text
+        assert isinstance(admin_rows.json(), list)
+        for headers in (petugas_headers, warga_headers):
+            denied = client.get(path, headers=headers)
+            assert denied.status_code == 403, (path, denied.status_code, denied.text)
+
+    for endpoint in ("/api/bookkeeping/export.xlsx", "/api/transactions/export.xlsx", "/api/bookkeeping/export"):
+        for headers in (petugas_headers, warga_headers):
+            denied_bookkeeping = client.get(endpoint, headers=headers)
+            assert denied_bookkeeping.status_code == 403, (endpoint, denied_bookkeeping.status_code)
+
+
 def test_bookkeeping_key_falls_back_to_profit_and_groq_keys(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

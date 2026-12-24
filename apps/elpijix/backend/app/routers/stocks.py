@@ -137,7 +137,7 @@ def update_stock(stock_id: int, payload: StockUpdate, db: DbSession, user: Opera
         raise HTTPException(status_code=422, detail="Jumlah tabung tidak boleh negatif.")
     _refresh_stock_metrics(row)
     db.flush()
-    log_action(db, user, "stock.update", "cylinder_stock", row.id, sorted(fields))
+    log_action(db, user, "stock.update", "cylinder_stock", row.id, {"fields": sorted(fields)})
     db.commit()
     db.refresh(row)
     invalidate_bundle()

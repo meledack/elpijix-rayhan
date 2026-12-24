@@ -12,7 +12,7 @@ import {
 } from "../../hooks/useV12Transition";
 import { buildV12Live } from "../../lib/v12Data";
 import { cn } from "../../lib/format";
-import { ROLE_META } from "../../lib/roles";
+import { canAccessV12Page, ROLE_META, V12_PAGE_ACCESS } from "../../lib/roles";
 import type { Role } from "../../types";
 import type { V12PageProps } from "../../pages/v12/pageProps";
 import { AuditPage } from "../../pages/AuditPage";
@@ -45,16 +45,6 @@ const NAV_ITEMS: V12NavItem[] = [
   { id: "wallet", label: "Dompet & Kartu", short: "Dompet", keyLabel: "3", icon: Wallet },
   { id: "live", label: "Pantauan Live", short: "Live", keyLabel: "4", icon: Activity },
 ];
-
-const FORBIDDEN_ROLES: Partial<Record<V12PageId, Role[]>> = {
-  swot: ["admin", "petugas"],
-  audit: ["admin"],
-};
-
-function canAccessPage(page: V12PageId, role: Role): boolean {
-  const allowed = FORBIDDEN_ROLES[page];
-  return !allowed || allowed.includes(role);
-}
 
 function V12Ambient() {
   return (
@@ -89,7 +79,7 @@ function V12PageView({ page, search, revealVersion, onSearchChange }: V12PagePro
 }
 
 function ForbiddenPanel({ page, role, onBack }: { page: V12PageId; role: Role; onBack: () => void }) {
-  const allowed = (FORBIDDEN_ROLES[page] ?? []).map((item) => ROLE_META[item].label).join(" / ");
+  const allowed = (V12_PAGE_ACCESS[page] ?? []).map((item) => ROLE_META[item].label).join(" / ");
   return (
     <section className="v12-glass-card v12-carte v12-forbidden mx-auto my-8 flex max-w-xl flex-col items-center gap-3 p-8 text-center" role="alert">
       <span className="v12-icon-tile is-amber">
@@ -134,7 +124,7 @@ function PageLayer({
   onToggleDemo,
   onBackToOverview,
 }: PageLayerProps) {
-  const allowed = canAccessPage(layer.page, userRole);
+  const allowed = canAccessV12Page(layer.page, userRole);
   return (
     <div
       className={cn("v12-page-layer", role === "active" ? "v12-page-active" : "v12-page-incoming")}
@@ -226,17 +216,23 @@ export function V12Shell() {
   const routePage = pageFromPathname(location.pathname);
   const canonicalPath = pagePath(routePage);
 
-  const requestPageRef = useRef<(page: V12PageId) => void>(() => undefined);
-  const initialPageRef = useRef<V12PageId>(routePage);
-  const { active, incoming, halo, stageRef, haloRef, ouvrir } = useV12Transition(initialPageRef.current, {
-    onRequestPage: (page) => requestPageRef.current(page),
-  });
-
   const [search, setSearch] = useState("");
   const user = useAuthStore((state) => state.user);
   const role: Role = user?.role ?? "warga";
   const meta = ROLE_META[role];
+  const roleRef = useRef(role);
+  roleRef.current = role;
+
+  const requestPageRef = useRef<(page: V12PageId) => void>(() => undefined);
+  const initialPageRef = useRef<V12PageId>(routePage);
+  const { active, incoming, halo, stageRef, haloRef, ouvrir } = useV12Transition(initialPageRef.current, {
+    onRequestPage: (page) => requestPageRef.current(page),
+    canNavigate: (page) => canAccessV12Page(page, roleRef.current),
+  });
+
   const workspaceLinks = WORKSPACE_LINKS[role];
+  const navItems = useMemo(() => NAV_ITEMS.filter((item) => canAccessV12Page(item.id, role)), [role]);
+  const demoPages = useMemo(() => V12_PAGE_ORDER.filter((page) => canAccessV12Page(page, role)), [role]);
   const dashboard = useV12Dashboard();
   const alerts = useMemo(() => buildV12Live(dashboard.data).alerts, [dashboard.data]);
   const highlightedPage = incoming ? incoming.page : active.page;
@@ -262,6 +258,7 @@ export function V12Shell() {
 
   const requestPage = useCallback(
     (page: V12PageId, origin?: OuvrirTarget) => {
+      if (!canAccessV12Page(page, roleRef.current)) return;
       const targetPath = pagePath(page);
       if (currentPathRef.current === targetPath) {
         if (!ouvrirRef.current(page, origin)) queuedRef.current = { page, origin };
@@ -316,15 +313,15 @@ export function V12Shell() {
   }, [activePage, incoming, routePage]);
 
   useEffect(() => {
-    if (!demoActive || incoming !== null) return;
+    if (!demoActive || incoming !== null || demoPages.length === 0) return;
     let timer = 0;
     const tick = (): void => {
       if (document.hidden) {
         timer = window.setTimeout(tick, 1500);
         return;
       }
-      const nextIndex = (demoIndexRef.current + 1) % V12_PAGE_ORDER.length;
-      const next = V12_PAGE_ORDER[nextIndex];
+      const nextIndex = (demoIndexRef.current + 1) % demoPages.length;
+      const next = demoPages[nextIndex];
       if (next) {
         demoIndexRef.current = nextIndex;
         setDemoStep((step) => step + 1);
@@ -335,7 +332,7 @@ export function V12Shell() {
     };
     timer = window.setTimeout(tick, 3500);
     return () => window.clearTimeout(timer);
-  }, [demoActive, demoStep, incoming, requestPage]);
+  }, [demoActive, demoPages, demoStep, incoming, requestPage]);
 
   useEffect(() => {
     const onDemoKey = (event: KeyboardEvent): void => {
@@ -376,7 +373,7 @@ export function V12Shell() {
         className="v12-rail fixed left-4 top-1/2 z-40 hidden w-[62px] -translate-y-1/2 flex-col items-center gap-3 rounded-[26px] px-2 py-3 md:flex"
         aria-label="Navigasi utama Dashboard V12"
       >
-        {NAV_ITEMS.map((item) => {
+        {navItems.map((item) => {
           const Icon = item.icon;
           const isActive = highlightedPage === item.id;
           return (
@@ -411,7 +408,7 @@ export function V12Shell() {
       </nav>
 
       <nav className="v12-dock" aria-label="Navigasi utama Dashboard V12 (mobile)">
-        {NAV_ITEMS.map((item) => {
+        {navItems.map((item) => {
           const Icon = item.icon;
           const isActive = highlightedPage === item.id;
           return (

@@ -195,7 +195,7 @@ def profile(payload: ProfileUpdate, db: DbSession, user: CurrentUser) -> UserOut
         user.monthly_expense_limit = payload.monthly_expense_limit
     if "monthly_subsidy_quota" in fields and payload.monthly_subsidy_quota is not None:
         user.monthly_subsidy_quota = payload.monthly_subsidy_quota
-    log_action(db, user, "profile.update", "user", user.id, sorted(fields))
+    log_action(db, user, "profile.update", "user", user.id, {"fields": sorted(fields)})
     db.commit()
     db.refresh(user)
     return _user_out(user)

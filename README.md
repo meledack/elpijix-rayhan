@@ -277,13 +277,19 @@ HMAC Laravel saat pertama kali membuka `/dasbor/auth`. Login manual FastAPI `/au
 tersedia untuk pengembangan backend, dan pendaftaran publik di sana selalu membuat akun
 `warga`.
 
-- **Shell V12:** rail kiri (desktop) / dock 5 tombol (mobile) untuk 4 halaman inti
-  (Ringkasan, Analitik, Dompet & Kartu, Pantauan Live) ditambah tombol **Ruang Kerja**.
-  Panel Ruang Kerja juga bisa dibuka dari ikon di header dan memuat halaman operasional
-  sesuai peran: Transaksi & Stok, Lacak Pengantaran, LISA AI, Prediksi & Simulasi,
-  Analisis SWOT, Target & Budget, dan Audit & Pengawasan.
-- **Akses halaman:** `Analisis SWOT` hanya admin/petugas, `Audit & Pengawasan` hanya admin;
-  peran lain melihat panel `403 - Akses ditolak` di dalam shell V12.
+- **Shell V12:** rail kiri (desktop) / dock (mobile) untuk halaman inti sesuai peran
+  ditambah tombol **Ruang Kerja**. Admin melihat 4 halaman inti (Ringkasan, Analitik,
+  Dompet & Kartu, Pantauan Live); petugas dan warga hanya melihat 3 halaman tanpa
+  Analitik, sehingga menu, tombol, pintasan keyboard, dan tur demo fitur admin tidak
+  pernah tampil untuk mereka. Panel Ruang Kerja juga bisa dibuka dari ikon di header dan
+  memuat halaman operasional sesuai peran: Transaksi & Stok, Lacak Pengantaran, LISA AI,
+  Prediksi & Simulasi, Analisis SWOT, Target & Budget, dan Audit & Pengawasan.
+- **Akses halaman & fitur admin:** `Analitik` dan `Audit & Pengawasan` hanya admin,
+  `Analisis SWOT` hanya admin/petugas; peran lain melihat panel `403 - Akses ditolak` di
+  dalam shell V12 saat membuka URL langsung. API khusus admin juga menolak petugas/warga
+  dengan `403`: `GET /api/analytics/overview`, `GET /api/audit`,
+  `GET /api/audit/audit-trail`, serta unduhan Excel `/api/bookkeeping/export.xlsx`
+  (beserta aliasnya). Tombol **Unduh Excel** hanya dirender untuk admin.
 - **Data:** ringkasan V12 menggabungkan snapshot MySQL Laravel (hero, KPI, arus kas, stok,
   transaksi/pesanan terbaru) dengan data SQLite FastAPI (kuota, target, budget, goals).
 - **URL:** `/dasbor/app/<halaman>` menjadi sumber kebenaran halaman aktif; query seperti

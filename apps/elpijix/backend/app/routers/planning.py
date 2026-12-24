@@ -105,7 +105,7 @@ def update_goal(goal_id: int, payload: GoalUpdate, db: DbSession, user: CurrentU
             setattr(row, field, value)
     if row.current_amount > row.target_amount:
         raise HTTPException(status_code=422, detail="Saldo tidak boleh melebihi target.")
-    log_action(db, user, "goal.update", "savings_goal", row.id, sorted(fields))
+    log_action(db, user, "goal.update", "savings_goal", row.id, {"fields": sorted(fields)})
     db.commit()
     db.refresh(row)
     return GoalOut.model_validate(serialize_goal(row, user.full_name))
@@ -227,7 +227,7 @@ def update_budget(budget_id: int, payload: BudgetUpdate, db: DbSession, user: Cu
     if "monthly_limit" in fields and payload.monthly_limit is not None:
         row.monthly_limit = payload.monthly_limit
     db.flush()
-    log_action(db, user, "budget.update", "category_budget", row.id, sorted(fields))
+    log_action(db, user, "budget.update", "category_budget", row.id, {"fields": sorted(fields)})
     db.commit()
     db.refresh(row)
     return BudgetOut.model_validate(enrich_budgets(db, user, [row])[0])
@@ -298,7 +298,7 @@ def update_recurring(rule_id: int, payload: RecurringUpdate, db: DbSession, user
             if value is not None:
                 setattr(row, field, value)
     db.flush()
-    log_action(db, user, "recurring.update", "recurring_rule", row.id, sorted(fields))
+    log_action(db, user, "recurring.update", "recurring_rule", row.id, {"fields": sorted(fields)})
     db.commit()
     db.refresh(row)
     return row
